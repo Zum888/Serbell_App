@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronLeft } from "lucide-react";
+import { Check, ChevronLeft, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Isotipo, Wordmark } from "@/components/mobile/brand";
@@ -12,6 +12,12 @@ import {
   businessSchema,
   codeSchema,
   companySchema,
+  DEMO_BASICS,
+  DEMO_BUSINESS,
+  DEMO_CODE,
+  DEMO_EIN,
+  DEMO_EMAIL,
+  DEMO_PASSWORD,
   firstError,
   INDUSTRIES,
   passwordProblems,
@@ -22,7 +28,7 @@ import {
   type Business,
   type CompanyProfile,
 } from "@/lib/mobile/onboarding";
-import { updateApp, useAppState, type AppState } from "@/lib/mobile/store";
+import { resetApp, updateApp, useAppState, type AppState } from "@/lib/mobile/store";
 import { cn } from "@/lib/utils";
 
 type Step = "welcome" | "signup" | "signin" | "verify" | "basics" | "business" | "company" | "banks" | "ready";
@@ -44,6 +50,7 @@ export function OnboardingFlow() {
   const router = useRouter();
   const state = useAppState();
   const [step, setStep] = useState<Step>(() => resumeStep(state));
+  const restart = () => { resetApp(); setStep("welcome"); };
 
   useEffect(() => {
     if (state.onboarded) router.replace("/app");
@@ -57,14 +64,15 @@ export function OnboardingFlow() {
         mode={step}
         onSwitch={() => setStep(step === "signup" ? "signin" : "signup")}
         onBack={() => setStep("welcome")}
+        onRestart={restart}
         onSignedUp={(email) => { updateApp({ email, verified: false }); setStep("verify"); }}
         onSignedIn={(email) => {
           updateApp({
             email,
             verified: true,
-            basics: { firstName: DEMO_OWNER, lastName: "", phone: "+1 (212) 555-0142", role: "Dueño" },
-            business: { industry: "Construcción", description: "Albercas y remodelaciones residenciales" },
-            company: { legalName: DEMO_COMPANY_NAME, state: "New York", ein: "", currency: "USD", quickbooks: false },
+            basics: { firstName: DEMO_OWNER, ...DEMO_BASICS },
+            business: { ...DEMO_BUSINESS },
+            company: { legalName: DEMO_COMPANY_NAME, state: "New York", ein: DEMO_EIN, currency: "USD", quickbooks: false },
             connectedAccounts: ["acct_chase", "acct_boa", "acct_mercury", "acct_chase_ink"],
           });
           setStep("ready");
@@ -72,7 +80,7 @@ export function OnboardingFlow() {
       />
     );
   }
-  if (step === "verify") return <CognitoVerify email={state.email ?? ""} onBack={() => setStep("signup")} onVerified={() => { updateApp({ verified: true }); setStep("basics"); }} />;
+  if (step === "verify") return <CognitoVerify email={state.email ?? ""} onBack={() => setStep("signup")} onRestart={restart} onVerified={() => { updateApp({ verified: true }); setStep("basics"); }} />;
 
   return (
     <div className="flex h-full flex-col">
@@ -91,7 +99,7 @@ export function OnboardingFlow() {
               <span key={index} className={cn("h-1 flex-1 rounded-full transition-colors duration-300", index <= (PROGRESS[step] ?? 0) ? "bg-(--m-primary)" : "bg-(--m-border)")} />
             ))}
           </div>
-          <span className="w-11" />
+          <RestartButton onRestart={restart} />
         </div>
       ) : null}
       <div className="scroll-area min-h-0 flex-1 overflow-y-auto px-6">
@@ -114,7 +122,7 @@ export function OnboardingFlow() {
             </button>
           </div>
         ) : null}
-        {step === "ready" ? <Ready name={state.basics?.firstName ?? DEMO_OWNER} onEnter={() => { updateApp({ onboarded: true }); router.replace("/app"); }} /> : null}
+        {step === "ready" ? <Ready name={state.basics?.firstName ?? DEMO_OWNER} onRestart={restart} onEnter={() => { updateApp({ onboarded: true }); router.replace("/app"); }} /> : null}
       </div>
     </div>
   );
@@ -146,11 +154,12 @@ function Welcome({ onCreate, onSignIn }: { onCreate: () => void; onSignIn: () =>
  * Stands in for Amazon Cognito's managed login page. That page only lets us
  * change the logo, colors, fonts and some copy, so this keeps its layout.
  */
-function CognitoShell({ children, onBack }: { children: React.ReactNode; onBack: () => void }) {
+function CognitoShell({ children, onBack, onRestart }: { children: React.ReactNode; onBack: () => void; onRestart: () => void }) {
   return (
     <div className="flex h-full flex-col bg-[#f2f1ee]" data-testid="cognito-screen">
-      <div className="flex h-12 shrink-0 items-center px-2">
+      <div className="flex h-12 shrink-0 items-center justify-between px-2">
         <button type="button" onClick={onBack} aria-label="Atrás" className="grid size-11 place-items-center rounded-full"><ChevronLeft className="size-6" /></button>
+        <RestartButton onRestart={onRestart} />
       </div>
       <div className="scroll-area min-h-0 flex-1 overflow-y-auto px-5 pb-6">
         <div className="rounded-lg border border-[#dcd8d0] bg-white px-6 py-7 shadow-[0_1px_3px_rgb(0_0_0/0.06)]">
@@ -172,18 +181,20 @@ function CognitoAuth({
   mode,
   onSwitch,
   onBack,
+  onRestart,
   onSignedUp,
   onSignedIn,
 }: {
   mode: "signup" | "signin";
   onSwitch: () => void;
   onBack: () => void;
+  onRestart: () => void;
   onSignedUp: (email: string) => void;
   onSignedIn: (email: string) => void;
 }) {
-  const [email, setEmail] = useState(mode === "signin" ? "padrino@constructorany.example" : "");
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
+  const [email, setEmail] = useState(DEMO_EMAIL);
+  const [password, setPassword] = useState(DEMO_PASSWORD);
+  const [confirm, setConfirm] = useState(DEMO_PASSWORD);
   const [error, setError] = useState<string | null>(null);
   const problems = passwordProblems(password);
 
@@ -201,7 +212,7 @@ function CognitoAuth({
   }
 
   return (
-    <CognitoShell onBack={onBack}>
+    <CognitoShell onBack={onBack} onRestart={onRestart}>
       <form onSubmit={submit} noValidate>
         <h1 className="mt-6 text-center text-[20px] font-semibold">{mode === "signup" ? "Crear cuenta" : "Iniciar sesión"}</h1>
         <label className="mt-6 block text-[14px] font-medium">
@@ -230,7 +241,7 @@ function CognitoAuth({
             </label>
           </>
         ) : (
-          <p className="mt-2 text-[12.5px] text-(--m-muted)">Demo: escribe cualquier contraseña para entrar con Constructora New York.</p>
+          <p className="mt-2 text-[12.5px] text-(--m-muted)">Demo: los datos ya están llenos. Entras con Constructora New York.</p>
         )}
         {error ? <p className="mt-3 text-[13px] text-(--m-error)" role="alert">{error}</p> : null}
         <button type="submit" className={cognitoButton} data-testid="cognito-submit">{mode === "signup" ? "Crear cuenta" : "Iniciar sesión"}</button>
@@ -245,12 +256,12 @@ function CognitoAuth({
   );
 }
 
-function CognitoVerify({ email, onBack, onVerified }: { email: string; onBack: () => void; onVerified: () => void }) {
-  const [code, setCode] = useState("");
+function CognitoVerify({ email, onBack, onRestart, onVerified }: { email: string; onBack: () => void; onRestart: () => void; onVerified: () => void }) {
+  const [code, setCode] = useState(DEMO_CODE);
   const [error, setError] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
   return (
-    <CognitoShell onBack={onBack}>
+    <CognitoShell onBack={onBack} onRestart={onRestart}>
       <form
         noValidate
         onSubmit={(event) => {
@@ -273,7 +284,7 @@ function CognitoVerify({ email, onBack, onVerified }: { email: string; onBack: (
             data-testid="cognito-code"
           />
         </label>
-        <p className="mt-2 text-[12.5px] text-(--m-muted)">Demo: no se envía ningún correo. Escribe cualquier código de 6 dígitos.</p>
+        <p className="mt-2 text-[12.5px] text-(--m-muted)">Demo: no se envía ningún correo. El código ya está lleno; cualquier código de 6 dígitos sirve.</p>
         {error ? <p className="mt-3 text-[13px] text-(--m-error)" role="alert">{error}</p> : null}
         <button type="submit" className={cognitoButton} data-testid="cognito-verify">Confirmar cuenta</button>
         <button type="button" onClick={() => setResent(true)} className="mt-4 w-full text-center text-[14px] font-medium text-(--m-primary)">
@@ -325,8 +336,8 @@ function Chips<T extends string>({ options, value, onChange, testId }: { options
 
 function BasicsStep({ initial, onNext }: { initial: Basics | null; onNext: (basics: Basics) => void }) {
   const [firstName, setFirstName] = useState(initial?.firstName ?? DEMO_OWNER);
-  const [lastName, setLastName] = useState(initial?.lastName ?? "");
-  const [phone, setPhone] = useState(initial?.phone ?? "");
+  const [lastName, setLastName] = useState(initial?.lastName ?? DEMO_BASICS.lastName);
+  const [phone, setPhone] = useState(initial?.phone ?? DEMO_BASICS.phone);
   const [role, setRole] = useState<Basics["role"] | null>(initial?.role ?? "Dueño");
   const [error, setError] = useState<string | null>(null);
   return (
@@ -356,8 +367,8 @@ function BasicsStep({ initial, onNext }: { initial: Basics | null; onNext: (basi
 }
 
 function BusinessStep({ initial, onNext }: { initial: Business | null; onNext: (business: Business) => void }) {
-  const [industry, setIndustry] = useState<Business["industry"] | null>(initial?.industry ?? null);
-  const [description, setDescription] = useState(initial?.description ?? "");
+  const [industry, setIndustry] = useState<Business["industry"] | null>(initial?.industry ?? DEMO_BUSINESS.industry);
+  const [description, setDescription] = useState(initial?.description ?? DEMO_BUSINESS.description);
   const [error, setError] = useState<string | null>(null);
   return (
     <form
@@ -386,7 +397,7 @@ function BusinessStep({ initial, onNext }: { initial: Business | null; onNext: (
 function CompanyStep({ initial, onNext }: { initial: CompanyProfile | null; onNext: (company: CompanyProfile) => void }) {
   const [legalName, setLegalName] = useState(initial?.legalName ?? DEMO_COMPANY_NAME);
   const [state, setState] = useState<CompanyProfile["state"] | null>(initial?.state ?? "New York");
-  const [ein, setEin] = useState(initial?.ein ?? "");
+  const [ein, setEin] = useState(initial?.ein ?? DEMO_EIN);
   const [currency, setCurrency] = useState<CompanyProfile["currency"]>(initial?.currency ?? "USD");
   const [quickbooks, setQuickbooks] = useState(initial?.quickbooks ?? false);
   const [error, setError] = useState<string | null>(null);
@@ -432,7 +443,22 @@ function CompanyStep({ initial, onNext }: { initial: CompanyProfile | null; onNe
   );
 }
 
-function Ready({ name, onEnter }: { name: string; onEnter: () => void }) {
+function RestartButton({ onRestart }: { onRestart: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onRestart}
+      title="Empezar de nuevo desde la bienvenida"
+      className="flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13.5px] font-medium text-(--m-muted) transition-colors hover:text-(--m-text)"
+      data-testid="onboarding-restart"
+    >
+      <RotateCcw className="size-4" />
+      Reiniciar
+    </button>
+  );
+}
+
+function Ready({ name, onEnter, onRestart }: { name: string; onEnter: () => void; onRestart: () => void }) {
   const [reviewing, setReviewing] = useState(true);
   useEffect(() => {
     const timer = setTimeout(() => setReviewing(false), 1400);
@@ -447,6 +473,9 @@ function Ready({ name, onEnter }: { name: string; onEnter: () => void }) {
       </div>
       <button type="button" disabled={reviewing} onClick={onEnter} className="h-[52px] w-full rounded-full bg-(--m-primary) text-[16px] font-medium text-white transition-opacity disabled:opacity-0" data-testid="onboarding-enter">
         Entrar a Serbell
+      </button>
+      <button type="button" onClick={onRestart} className="mt-2 h-12 w-full text-[15px] font-medium text-(--m-muted)" data-testid="onboarding-restart-ready">
+        Empezar de nuevo
       </button>
     </div>
   );

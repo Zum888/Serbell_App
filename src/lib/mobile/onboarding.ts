@@ -61,3 +61,13 @@ export type CompanyProfile = z.infer<typeof companySchema>;
 export function firstError(result: { success: boolean; error?: { issues: { message: string }[] } }): string | null {
   return result.success ? null : result.error?.issues[0]?.message ?? "Revisa los datos.";
 }
+
+/** Prefilled so a demo walkthrough never needs typing; every field stays editable. */
+export const DEMO_EMAIL = "padrino@constructorany.example";
+export const DEMO_PASSWORD = "Serbell#2026";
+export const DEMO_CODE = "123456";
+export const DEMO_PLAID_USER = "user_good";
+export const DEMO_PLAID_PASSWORD = "pass_good";
+export const DEMO_BASICS = { lastName: "", phone: "+1 (212) 555-0142", role: "Dueño" } as const;
+export const DEMO_BUSINESS = { industry: "Construcción", description: "Albercas y remodelaciones residenciales" } as const;
+export const DEMO_EIN = "84-2719305";

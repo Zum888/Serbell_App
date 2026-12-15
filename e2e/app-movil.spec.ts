@@ -3,35 +3,38 @@ import { expect, test, type Page } from "@playwright/test";
 async function onboard(page: Page) {
   await page.getByTestId("welcome-create").click();
   await expect(page.getByTestId("cognito-screen")).toBeVisible();
-  await page.getByTestId("cognito-email").fill("padrino@constructorany.example");
+  await expect(page.getByTestId("cognito-email")).toHaveValue("padrino@constructorany.example");
   await page.getByTestId("cognito-password").fill("weak");
   await page.getByTestId("cognito-submit").click();
   await expect(page.locator("p[role=alert]")).toContainText("política");
   await page.getByTestId("cognito-password").fill("Serbell#2026");
-  await page.getByTestId("cognito-confirm").fill("Serbell#2026");
   await page.getByTestId("cognito-submit").click();
 
-  await page.getByTestId("cognito-code").fill("123456");
+  await expect(page.getByTestId("cognito-code")).toHaveValue("123456");
   await page.getByTestId("cognito-verify").click();
 
   await expect(page.getByTestId("basics-first")).toHaveValue("Padrino");
-  await page.getByTestId("basics-phone").fill("+1 (212) 555-0142");
+  await expect(page.getByTestId("basics-phone")).toHaveValue("+1 (212) 555-0142");
   await page.getByTestId("basics-next").click();
 
-  await page.getByTestId("business-next").click();
-  await expect(page.locator("p[role=alert]")).toContainText("a qué se dedica");
-  await page.getByTestId("industry-Construcción").click();
+  await expect(page.getByTestId("industry-Construcción")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("business-next").click();
 
   await expect(page.getByTestId("company-name")).toHaveValue("Constructora New York");
+  await page.getByTestId("onboarding-restart").click();
+  await expect(page.getByTestId("onboarding-welcome")).toBeVisible();
+  await page.getByTestId("welcome-create").click();
+  await page.getByTestId("cognito-submit").click();
+  await page.getByTestId("cognito-verify").click();
+  await page.getByTestId("basics-next").click();
+  await page.getByTestId("business-next").click();
   await page.getByTestId("company-next").click();
 
   for (const bank of ["Chase", "Bank of America", "Mercury"]) {
     if (bank === "Chase") await page.getByTestId("plaid-continue").click();
     else await page.getByTestId("plaid-another").click();
     await page.getByTestId("plaid-bank").filter({ hasText: bank }).click();
-    await page.getByTestId("plaid-user").fill("demo");
-    await page.getByTestId("plaid-password").fill("demo");
+    await expect(page.getByTestId("plaid-user")).toHaveValue("user_good");
     await page.getByTestId("plaid-login").click();
     await page.getByTestId("plaid-connect").click();
     await expect(page.getByTestId("plaid-done")).toContainText(`${bank} quedó conectado`);
@@ -105,7 +108,6 @@ test("the web opens the mobile app, onboarding leads to a home that matches the 
 test("a photo too small to read is saved as illegible, and a PDF can be linked to a purchase", async ({ page }) => {
   await page.goto("/app/bienvenida");
   await page.getByTestId("welcome-signin").click();
-  await page.getByTestId("cognito-password").fill("x");
   await page.getByTestId("cognito-submit").click();
   await page.getByTestId("onboarding-enter").click();
   await expect(page.getByTestId("priority-receipts")).toContainText("4 compras");

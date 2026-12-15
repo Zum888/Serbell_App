@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Check, Lock, Search, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
+import { DEMO_PLAID_PASSWORD, DEMO_PLAID_USER } from "@/lib/mobile/onboarding";
 import { BankLogo } from "@/components/mobile/bank-logo";
 import { localToday } from "@/lib/mobile/dates";
 import { buildDemo, DEMO_BANKS, type BankAccount } from "@/lib/mobile/demo";
@@ -18,8 +19,8 @@ export function PlaidDemo({ connected, onConnect, onDone }: { connected: string[
   const [step, setStep] = useState<Step>("intro");
   const [bank, setBank] = useState<Institution | null>(null);
   const [query, setQuery] = useState("");
-  const [user, setUser] = useState("");
-  const [password, setPassword] = useState("");
+  const [user, setUser] = useState(DEMO_PLAID_USER);
+  const [password, setPassword] = useState(DEMO_PLAID_PASSWORD);
   const [picked, setPicked] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -69,7 +70,7 @@ export function PlaidDemo({ connected, onConnect, onDone }: { connected: string[
                   <button
                     type="button"
                     data-testid="plaid-bank"
-                    onClick={() => { setBank(name); setUser(""); setPassword(""); setError(null); setStep("login"); }}
+                    onClick={() => { setBank(name); setUser(DEMO_PLAID_USER); setPassword(DEMO_PLAID_PASSWORD); setError(null); setStep("login"); }}
                     className="flex h-16 w-full items-center gap-3 text-left"
                   >
                     <BankLogo institution={name} size={36} />
