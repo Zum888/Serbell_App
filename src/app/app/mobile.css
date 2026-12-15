@@ -1,0 +1,74 @@
+.serbell-app {
+  --m-bg: #f7f6f4;
+  --m-surface: #ffffff;
+  --m-sunken: #efede8;
+  --m-border: #e6e1d8;
+  --m-primary: #24577d;
+  --m-text: #152d44;
+  --m-muted: #68747e;
+  --m-select: #dde8f0;
+  --m-positive: #39765b;
+  --m-warning: #b17b48;
+  --m-error: #b65542;
+  --m-shadow: 0 1px 2px rgb(21 45 68 / 0.04), 0 8px 24px -12px rgb(21 45 68 / 0.12);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  color: var(--m-text);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+
+.serbell-app .num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.serbell-app .display {
+  letter-spacing: -0.025em;
+}
+
+/* SF Pro is only reachable through the system font keyword, which other platforms map to their own UI font. */
+@supports (font: -apple-system-body) {
+  .serbell-app {
+    font-family: -apple-system, var(--font-inter), sans-serif;
+  }
+}
+
+.serbell-app .scroll-area {
+  scrollbar-width: none;
+}
+
+.serbell-app .scroll-area::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes m-sheet-in {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes m-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes m-rise {
+  from { transform: translateY(6px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes m-think {
+  0%, 100% { transform: translateX(0) scaleX(1); opacity: 1; }
+  50% { transform: translateX(2px) scaleX(0.96); opacity: 0.55; }
+}
+
+.serbell-app .sheet-in { animation: m-sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.serbell-app .fade-in { animation: m-fade-in 180ms ease-out; }
+.serbell-app .rise { animation: m-rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.serbell-app .thinking { animation: m-think 1.4s ease-in-out infinite; transform-origin: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .serbell-app .sheet-in,
+  .serbell-app .fade-in,
+  .serbell-app .rise,
+  .serbell-app .thinking { animation: none; }
+}

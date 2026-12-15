@@ -1,0 +1,28 @@
+"use client";
+
+import { useMemo } from "react";
+import { localToday } from "@/lib/mobile/dates";
+import { buildDemo, DEMO_COMPANY_NAME, DEMO_OWNER, type DemoCompany } from "@/lib/mobile/demo";
+import { useAppState, type AppState } from "@/lib/mobile/store";
+
+export type ActiveCompany = DemoCompany & { ownerName: string; today: string; app: AppState };
+
+/** Demo company as the signed-in owner sees it: only the bank accounts they connected. */
+export function useCompany(): ActiveCompany {
+  const state = useAppState();
+  const today = localToday();
+  const demo = useMemo(() => buildDemo(today), [today]);
+  return useMemo(() => {
+    const connected = new Set(state.connectedAccounts);
+    const linked = new Set(state.captures.map((capture) => capture.transactionId).filter(Boolean));
+    return {
+      ...demo,
+      transactions: demo.transactions.map((tx) => (linked.has(tx.id) ? { ...tx, hasReceipt: true } : tx)),
+      legalName: state.company?.legalName || DEMO_COMPANY_NAME,
+      accounts: demo.accounts.filter((account) => connected.has(account.id)),
+      ownerName: state.basics?.firstName || DEMO_OWNER,
+      today,
+      app: state,
+    };
+  }, [demo, state, today]);
+}

@@ -1,0 +1,103 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import type { Basics, Business, CompanyProfile } from "@/lib/mobile/onboarding";
+
+export type CaptureStatus = "pendiente" | "ilegible";
+
+export type Capture = {
+  id: string;
+  fileName: string;
+  kind: "foto" | "pdf";
+  savedAt: string;
+  status: CaptureStatus;
+  preview: string | null;
+  transactionId: string | null;
+};
+
+export type ManualExpense = {
+  id: string;
+  vendor: string;
+  amountCents: number;
+  day: string;
+  category: string;
+  paidWith: "empresa" | "personal";
+};
+
+export type AppState = {
+  email: string | null;
+  verified: boolean;
+  basics: Basics | null;
+  business: Business | null;
+  company: CompanyProfile | null;
+  connectedAccounts: string[];
+  onboarded: boolean;
+  captures: Capture[];
+  expenses: ManualExpense[];
+};
+
+const KEY = "serbell-app-v1";
+
+export const EMPTY_STATE: AppState = {
+  email: null,
+  verified: false,
+  basics: null,
+  business: null,
+  company: null,
+  connectedAccounts: [],
+  onboarded: false,
+  captures: [],
+  expenses: [],
+};
+
+let cached: AppState | null = null;
+const listeners = new Set<() => void>();
+
+function read(): AppState {
+  if (cached) return cached;
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    cached = raw ? { ...EMPTY_STATE, ...(JSON.parse(raw) as Partial<AppState>) } : EMPTY_STATE;
+  } catch {
+    cached = EMPTY_STATE;
+  }
+  return cached;
+}
+
+export function updateApp(patch: Partial<AppState> | ((state: AppState) => Partial<AppState>)) {
+  const current = read();
+  const next = { ...current, ...(typeof patch === "function" ? patch(current) : patch) };
+  cached = next;
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(next));
+  } catch {
+    // Storage full (large previews): keep the state in memory for this visit.
+  }
+  listeners.forEach((listener) => listener());
+}
+
+export function resetApp() {
+  cached = EMPTY_STATE;
+  try {
+    window.localStorage.removeItem(KEY);
+  } catch {}
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== KEY) return;
+    cached = null;
+    listener();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+export function useAppState(): AppState {
+  return useSyncExternalStore(subscribe, read, () => EMPTY_STATE);
+}
