@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { Conversation } from "@/lib/mobile/conversations";
 import type { Basics, Business, CompanyProfile } from "@/lib/mobile/onboarding";
 
 export type CaptureStatus = "pendiente" | "ilegible";
@@ -34,6 +35,8 @@ export type AppState = {
   onboarded: boolean;
   captures: Capture[];
   expenses: ManualExpense[];
+  chats: Conversation[];
+  chatsSeeded: boolean;
 };
 
 const KEY = "serbell-app-v1";
@@ -48,6 +51,8 @@ export const EMPTY_STATE: AppState = {
   onboarded: false,
   captures: [],
   expenses: [],
+  chats: [],
+  chatsSeeded: false,
 };
 
 let cached: AppState | null = null;
@@ -74,6 +79,11 @@ export function updateApp(patch: Partial<AppState> | ((state: AppState) => Parti
     // Storage full (large previews): keep the state in memory for this visit.
   }
   listeners.forEach((listener) => listener());
+}
+
+export function saveConversation(conversation: Omit<Conversation, "at">) {
+  const saved = { ...conversation, at: Date.now() };
+  updateApp((state) => ({ chats: [saved, ...state.chats.filter((chat) => chat.id !== conversation.id)] }));
 }
 
 export function resetApp() {

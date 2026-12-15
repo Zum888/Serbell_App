@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Wordmark } from "@/components/mobile/brand";
 import { Sheet } from "@/components/mobile/sheet";
+import { MenuButton } from "@/components/mobile/sidebar";
 import { useCompany } from "@/components/mobile/use-company";
 
 export function AppHeader() {
@@ -13,8 +14,11 @@ export function AppHeader() {
   const [switcher, setSwitcher] = useState(false);
   const [alerts, setAlerts] = useState(false);
   return (
-    <header className="flex h-14 items-center justify-between gap-2 pl-5 pr-2">
-      <Wordmark />
+    <header className="flex h-14 items-center justify-between gap-1 pl-1 pr-1.5">
+      <div className="flex shrink-0 items-center">
+        <MenuButton />
+        <Wordmark />
+      </div>
       <div className="flex min-w-0 items-center">
         <button
           type="button"

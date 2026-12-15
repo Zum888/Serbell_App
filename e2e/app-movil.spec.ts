@@ -129,3 +129,47 @@ test("a photo too small to read is saved as illegible, and a PDF can be linked t
   await page.getByTestId("vault-filter-pendientes").click();
   await expect(page.getByTestId("vault-row").filter({ hasText: "ticket.png" })).toBeVisible();
 });
+
+test("the left sidebar keeps chats, follow-ups, shortcuts, search and the account", async ({ page }) => {
+  await page.goto("/app/bienvenida");
+  await page.getByTestId("welcome-signin").click();
+  await page.getByTestId("cognito-submit").click();
+  await page.getByTestId("onboarding-enter").click();
+
+  await page.getByTestId("sidebar-open").click();
+  const sidebar = page.getByTestId("sidebar");
+  await expect(sidebar.getByTestId("followup").first()).toContainText("Recordatorio a Hudson Yards Homes");
+  await expect(sidebar.getByTestId("chat-history-item")).toHaveText(["Gastos en Home Depot", "Resumen semanal", "Rentabilidad por proyecto"]);
+
+  await page.getByTestId("sidebar-search").fill("hudson");
+  await expect(sidebar.getByTestId("search-result").filter({ hasText: "Hudson Yards Homes" }).first()).toBeVisible();
+  await page.getByTestId("sidebar-search").fill("");
+
+  await page.getByTestId("shortcut-liquidez").click();
+  await expect(page.getByTestId("chat-answer").first()).toContainText("cerrarías la semana con unos $77,450");
+  await page.getByTestId("chat-input").fill("¿Cuánto me deben mis clientes?");
+  await page.getByTestId("chat-send").click();
+  await expect(page.getByTestId("chat-answer").last()).toContainText("$32,400");
+  await expect(page).toHaveURL(/\/app\/chat\?c=chat_/);
+
+  await page.getByTestId("sidebar-open").click();
+  await expect(sidebar.getByTestId("chat-group").first()).toContainText("Hoy");
+  await expect(sidebar.locator("[aria-current=page]")).toHaveText("Flujo de caja");
+  await sidebar.getByTestId("chat-history-item").filter({ hasText: "Rentabilidad por proyecto" }).click();
+  await expect(page.getByTestId("chat-title")).toHaveText("Rentabilidad por proyecto");
+  await expect(page.getByTestId("chat-answer").first()).toContainText("Alberca Casa Y");
+
+  await page.getByTestId("chat-new").click();
+  await expect(page.getByTestId("chat-suggestion").first()).toBeVisible();
+
+  await page.getByTestId("sidebar-open").click();
+  await page.getByTestId("sidebar-home").click();
+  await expect(page.getByTestId("home-greeting")).toBeVisible();
+
+  await page.getByTestId("tab-finanzas").click();
+  await page.getByTestId("sidebar-open").click();
+  await page.getByTestId("sidebar-profile").click();
+  await expect(page.getByTestId("account-sheet")).toContainText("Fase 2");
+  await page.getByTestId("account-reset").click();
+  await expect(page.getByTestId("onboarding-welcome")).toBeVisible();
+});

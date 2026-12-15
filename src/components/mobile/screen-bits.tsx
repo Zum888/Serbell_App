@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { MenuButton } from "@/components/mobile/sidebar";
 import { cn } from "@/lib/utils";
 
 export function ScreenTitle({ title, back, children }: { title: string; back?: string; children?: React.ReactNode }) {
@@ -9,7 +10,7 @@ export function ScreenTitle({ title, back, children }: { title: string; back?: s
         <Link href={back} className="-ml-3 mb-1 flex h-11 w-fit items-center gap-0.5 pr-3 text-[15px] text-(--m-primary)" data-testid="screen-back">
           <ChevronLeft className="size-5" /> Atrás
         </Link>
-      ) : <div className="h-3" />}
+      ) : <MenuButton className="-ml-3 mb-1" />}
       <div className="flex items-end justify-between gap-3">
         <h1 className="display text-[30px] font-semibold leading-tight">{title}</h1>
         {children}

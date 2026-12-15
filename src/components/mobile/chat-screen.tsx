@@ -1,25 +1,30 @@
 "use client";
 
-import { ArrowUp, ChevronLeft } from "lucide-react";
+import { ArrowUp, SquarePen } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Isotipo } from "@/components/mobile/brand";
+import { MenuButton, SidebarProvider, useNewChat } from "@/components/mobile/sidebar";
 import { useCompany } from "@/components/mobile/use-company";
-import { answer, SUGGESTIONS, topicIntro, type ChatReply, type Topic } from "@/lib/mobile/chat";
-import { useAppState } from "@/lib/mobile/store";
+import { answer, SUGGESTIONS, topicIntro, type Topic } from "@/lib/mobile/chat";
+import { conversationTitle, newConversationId, type ChatMessage } from "@/lib/mobile/conversations";
+import { saveConversation, useAppState } from "@/lib/mobile/store";
 import { cn } from "@/lib/utils";
 
-type Message = { id: number; role: "user" | "assistant"; text: string; reply?: ChatReply };
-
-export function ChatScreen({ topic }: { topic: Topic | null }) {
+export function ChatScreen({ conversationId, topic }: { conversationId: string | null; topic: Topic | null }) {
   const router = useRouter();
-  const { onboarded } = useAppState();
+  const { onboarded, chats } = useAppState();
   const company = useCompany();
-  const [messages, setMessages] = useState<Message[]>(() => {
+  const newChat = useNewChat();
+  const [stored] = useState(() => (conversationId ? chats.find((chat) => chat.id === conversationId) ?? null : null));
+  const [id] = useState(() => stored?.id ?? newConversationId());
+  const chatTopic = stored ? stored.topic : topic;
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    if (stored) return stored.messages;
     if (!topic) return [];
     const reply = topicIntro(topic, company, company.today);
-    return [{ id: 1, role: "assistant", text: reply.text, reply }];
+    return [{ role: "assistant", text: reply.text, reply }];
   });
   const [draft, setDraft] = useState("");
   const [thinking, setThinking] = useState(false);
@@ -33,34 +38,47 @@ export function ChatScreen({ topic }: { topic: Topic | null }) {
     end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, thinking]);
   useEffect(() => {
-    if (!topic) input.current?.focus();
-  }, [topic]);
+    if (!chatTopic && messages.length === 0) input.current?.focus();
+  }, [chatTopic, messages.length]);
+
+  function persist(list: ChatMessage[]) {
+    saveConversation({ id, title: stored?.title ?? conversationTitle(list, chatTopic, company), topic: chatTopic, day: company.today, messages: list });
+    if (!window.location.search.includes(`c=${id}`)) window.history.replaceState(null, "", `/app/chat?c=${id}`);
+  }
 
   function send(text: string) {
     const question = text.trim();
     if (!question || thinking) return;
     setDraft("");
-    setMessages((list) => [...list, { id: list.length + 1, role: "user", text: question }]);
+    const asked: ChatMessage[] = [...messages, { role: "user", text: question }];
+    setMessages(asked);
+    persist(asked);
     setThinking(true);
     setTimeout(() => {
       const reply = answer(question, company, company.today);
-      setMessages((list) => [...list, { id: list.length + 1, role: "assistant", text: reply.text, reply }]);
+      const answered: ChatMessage[] = [...asked, { role: "assistant", text: reply.text, reply }];
+      setMessages(answered);
+      persist(answered);
       setThinking(false);
     }, 550);
   }
 
   if (!onboarded) return null;
   return (
+    <SidebarProvider activeChatId={id} showHome>
     <div className="flex h-full flex-col" data-testid="chat-screen">
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-(--m-border) px-3">
-        <Link href="/app" aria-label="Volver a Inicio" className="grid size-11 place-items-center rounded-full" data-testid="chat-back">
-          <ChevronLeft className="size-6" />
-        </Link>
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-(--m-border) pl-1 pr-1.5">
+        <MenuButton />
         <Isotipo className="h-[15px] w-auto" />
-        <span className="min-w-0">
-          <span className="display block text-[16px] font-semibold leading-tight">Serbell</span>
+        <span className="min-w-0 flex-1">
+          <span className="display block truncate text-[16px] font-semibold leading-tight" data-testid="chat-title">
+            {messages.length ? stored?.title ?? conversationTitle(messages, chatTopic, company) : "Serbell"}
+          </span>
           <span className="block truncate text-[12px] text-(--m-muted)">{company.legalName}</span>
         </span>
+        <button type="button" onClick={newChat} aria-label="Nuevo chat" className="grid size-11 shrink-0 place-items-center rounded-full" data-testid="chat-new">
+          <SquarePen className="size-[20px]" strokeWidth={1.8} />
+        </button>
       </header>
       <div className="scroll-area min-h-0 flex-1 overflow-y-auto px-5 py-5">
         {messages.length === 0 ? (
@@ -77,11 +95,11 @@ export function ChatScreen({ topic }: { topic: Topic | null }) {
           </div>
         ) : (
           <div className="space-y-5">
-            {messages.map((message) =>
+            {messages.map((message, index) =>
               message.role === "user" ? (
-                <p key={message.id} className="rise ml-auto w-fit max-w-[80%] rounded-[20px] rounded-br-md bg-(--m-select) px-4 py-2.5 text-[15.5px]">{message.text}</p>
+                <p key={index} className="rise ml-auto w-fit max-w-[80%] rounded-[20px] rounded-br-md bg-(--m-select) px-4 py-2.5 text-[15.5px]">{message.text}</p>
               ) : (
-                <div key={message.id} className="rise" data-testid="chat-answer">
+                <div key={index} className="rise" data-testid="chat-answer">
                   <p className="text-[15.5px] leading-relaxed">{message.text}</p>
                   {message.reply?.rows?.length ? (
                     <ul className="mt-3 divide-y divide-(--m-border) rounded-[18px] border border-(--m-border) bg-(--m-surface) px-4">
@@ -129,5 +147,6 @@ export function ChatScreen({ topic }: { topic: Topic | null }) {
         </div>
       </form>
     </div>
+    </SidebarProvider>
   );
 }

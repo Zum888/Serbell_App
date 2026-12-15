@@ -1,5 +1,5 @@
-import { relativeDue, type Day } from "@/lib/mobile/dates";
-import type { DemoCompany } from "@/lib/mobile/demo";
+import { addDays, relativeDue, type Day } from "@/lib/mobile/dates";
+import type { DemoCompany, Transaction } from "@/lib/mobile/demo";
 import {
   bankSummary,
   missingReceipts,
@@ -18,6 +18,16 @@ export type ChatReply = { text: string; rows?: ChatRow[]; actions?: { label: str
 export const TOPICS = ["cobrar", "pagar", "comprobantes", "bancos", "rentabilidad", "semanal", "liquidez"] as const;
 export type Topic = (typeof TOPICS)[number];
 
+export const TOPIC_TITLES: Record<Topic, string> = {
+  cobrar: "Cobranza pendiente",
+  pagar: "Pagos de esta semana",
+  comprobantes: "Compras sin comprobante",
+  bancos: "Saldo en bancos",
+  rentabilidad: "Rentabilidad por proyecto",
+  semanal: "Resumen semanal",
+  liquidez: "Flujo de caja",
+};
+
 export const SUGGESTIONS = [
   "¿Cuánto tengo en bancos?",
   "¿Cuánto me deben mis clientes?",
@@ -35,28 +45,62 @@ export function isTopic(value: string | undefined): value is Topic {
   return Boolean(value && (TOPICS as readonly string[]).includes(value));
 }
 
+type Intent =
+  | { kind: "merchant"; merchant: Transaction }
+  | { kind: "topic"; topic: Topic }
+  | { kind: "month" }
+  | { kind: "hire" }
+  | { kind: "unknown" };
+
+function merchantKey(merchant: string): string {
+  return normalize(merchant).split(" ")[0];
+}
+
+export function classify(question: string, company: Pick<DemoCompany, "transactions">): Intent {
+  const q = normalize(question);
+  const merchant = company.transactions.find((tx) => tx.amountCents < 0 && merchantKey(tx.merchant).length > 3 && q.includes(merchantKey(tx.merchant)));
+  if (merchant && /gast|compr|pag/.test(q)) return { kind: "merchant", merchant };
+  if (/flujo|liquidez|alcanza/.test(q)) return { kind: "topic", topic: "liquidez" };
+  if (/deben|cobrar|clientes|cobranza/.test(q)) return { kind: "topic", topic: "cobrar" };
+  if (/debo|pagar|proveedor|vence/.test(q)) return { kind: "topic", topic: "pagar" };
+  if (/comprobante|ticket|recibo|identificar/.test(q)) return { kind: "topic", topic: "comprobantes" };
+  if (/banco|saldo|tengo|efectivo|dinero/.test(q)) return { kind: "topic", topic: "bancos" };
+  if (/proyecto|rentab|obra|casa/.test(q)) return { kind: "topic", topic: "rentabilidad" };
+  if (/semana|resumen/.test(q)) return { kind: "topic", topic: "semanal" };
+  if (/gane|ganancia|utilidad|resultado|mes/.test(q)) return { kind: "month" };
+  if (/contratar|emplead/.test(q)) return { kind: "hire" };
+  return { kind: "unknown" };
+}
+
+/** Conversation title in the sidebar, named after what was asked rather than echoing it. */
+export function titleFor(question: string, company: Pick<DemoCompany, "transactions">): string {
+  const intent = classify(question, company);
+  if (intent.kind === "merchant") return `Gastos en ${intent.merchant.merchant}`;
+  if (intent.kind === "topic") return TOPIC_TITLES[intent.topic];
+  if (intent.kind === "month") return "Resultado del mes";
+  if (intent.kind === "hire") return "Contratar a alguien";
+  const clean = question.replace(/[¿?¡!]/g, "").trim();
+  const text = clean.charAt(0).toUpperCase() + clean.slice(1);
+  if (text.length <= 36) return text;
+  return `${text.slice(0, 36).replace(/\s+\S*$/, "")}…`;
+}
+
 /** Answers come from the same functions the screens use; nothing is estimated by a model. */
 export function answer(question: string, company: DemoCompany, today: Day): ChatReply {
-  const q = normalize(question);
   const money = (cents: number) => formatMoney(cents, company.currency);
+  const intent = classify(question, company);
 
-  const merchant = company.transactions.find((tx) => tx.amountCents < 0 && q.includes(normalize(tx.merchant).split(" ")[0]) && normalize(tx.merchant).split(" ")[0].length > 3);
-  if (merchant && /gast|compr|pag/.test(q)) {
-    const key = normalize(merchant.merchant).split(" ")[0];
+  if (intent.kind === "merchant") {
+    const key = merchantKey(intent.merchant.merchant);
     const rows = company.transactions.filter((tx) => tx.amountCents < 0 && normalize(tx.merchant).startsWith(key));
     const total = rows.reduce((sum, tx) => sum - tx.amountCents, 0);
     return {
-      text: `En los últimos 90 días gastaste ${money(total)} en ${merchant.merchant}, en ${rows.length === 1 ? "1 compra" : `${rows.length} compras`}.`,
+      text: `En los últimos 90 días gastaste ${money(total)} en ${intent.merchant.merchant}, en ${rows.length === 1 ? "1 compra" : `${rows.length} compras`}.`,
       rows: rows.map((tx) => ({ label: `${tx.day} · ${tx.category}`, value: money(-tx.amountCents), tone: tx.hasReceipt ? undefined : "warning" })),
     };
   }
-  if (/deben|cobrar|clientes|cobranza/.test(q)) return topicIntro("cobrar", company, today);
-  if (/debo|pagar|proveedor|vence/.test(q)) return topicIntro("pagar", company, today);
-  if (/comprobante|ticket|recibo|identificar/.test(q)) return topicIntro("comprobantes", company, today);
-  if (/banco|saldo|tengo|efectivo|dinero/.test(q)) return topicIntro("bancos", company, today);
-  if (/proyecto|rentab|obra|casa/.test(q)) return topicIntro("rentabilidad", company, today);
-  if (/semana|resumen/.test(q)) return topicIntro("semanal", company, today);
-  if (/gane|ganancia|utilidad|resultado|mes/.test(q)) {
+  if (intent.kind === "topic") return topicIntro(intent.topic, company, today);
+  if (intent.kind === "month") {
     const month = periodSummary(company.transactions, today, 30);
     return {
       text: `En los últimos 30 días el resultado operativo estimado es ${money(month.operatingCents)}, con margen de ${formatBps(month.marginBps)}. Sale de los movimientos bancarios: no es la utilidad neta contable.`,
@@ -67,7 +111,7 @@ export function answer(question: string, company: DemoCompany, today: Day): Chat
       ],
     };
   }
-  if (/contratar|emplead/.test(q)) {
+  if (intent.kind === "hire") {
     return {
       text: "Para responder eso necesito el sueldo que piensas pagar y desde qué mes. Con eso comparo contra tu resultado de los últimos meses y lo que tienes por cobrar.",
     };
@@ -156,9 +200,28 @@ export function topicIntro(topic: Topic, company: DemoCompany, today: Day): Chat
       };
     }
     case "liquidez": {
-      const bank = bankSummary(company.accounts);
-      const ap = payables(company.bills, today);
-      return { text: `Tienes ${money(bank.cashCents)} y vencen ${money(ap.dueSoonCents + ap.overdueCents)} esta semana.` };
+      const flow = cashFlow(company, today);
+      return {
+        text: `Hoy tienes ${money(flow.cashCents)}. En los próximos 7 días ${flow.inflowCents > 0 ? `vencen cobros por ${money(flow.inflowCents)}` : "no vence ningún cobro"} y ${flow.outflowCents > 0 ? `debes pagar ${money(flow.outflowCents)}` : "no vence ningún pago"}, así que cerrarías la semana con unos ${money(flow.projectedCents)}.${flow.overdueInCents > 0 ? ` No cuento los ${money(flow.overdueInCents)} vencidos de clientes porque no sé cuándo pagan.` : ""}`,
+        rows: [
+          { label: "Saldo en bancos hoy", value: money(flow.cashCents) },
+          { label: "Cobros que vencen esta semana", value: flow.inflowCents > 0 ? `+${money(flow.inflowCents)}` : "Ninguno", tone: flow.inflowCents > 0 ? "positive" : undefined },
+          { label: "Pagos que vencen o ya vencieron", value: flow.outflowCents > 0 ? `−${money(flow.outflowCents)}` : "Ninguno" },
+          { label: "Saldo proyectado en 7 días", value: money(flow.projectedCents), tone: flow.projectedCents < 0 ? "error" : undefined },
+        ],
+        actions: [{ label: "Ver cuentas por pagar", href: "/app/finanzas?vista=pagar" }],
+      };
     }
   }
+}
+
+/** Seven-day projection: today's cash plus invoices due this week, minus bills due or overdue. */
+export function cashFlow(company: Pick<DemoCompany, "accounts" | "invoices" | "bills">, today: Day) {
+  const cashCents = bankSummary(company.accounts).cashCents;
+  const ar = receivables(company.invoices, today);
+  const ap = payables(company.bills, today);
+  const end = addDays(today, 6);
+  const inflowCents = ar.open.filter((invoice) => invoice.dueOn >= today && invoice.dueOn <= end).reduce((sum, invoice) => sum + openCents(invoice), 0);
+  const outflowCents = ap.dueSoonCents + ap.overdueCents;
+  return { cashCents, inflowCents, outflowCents, overdueInCents: ar.overdueCents, projectedCents: cashCents + inflowCents - outflowCents };
 }
