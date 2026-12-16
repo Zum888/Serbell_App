@@ -143,6 +143,30 @@ test("a photo too small to read is saved as illegible, and a PDF can be linked t
   await expect(page.getByTestId("document-link")).toHaveCount(0);
 });
 
+test("a sample US receipt from the gallery is read and linked to its bank purchase", async ({ page }) => {
+  await page.goto("/app/bienvenida");
+  await page.getByTestId("welcome-signin").click();
+  await page.getByTestId("cognito-submit").click();
+  await page.getByTestId("onboarding-enter").click();
+  await expect(page.getByTestId("priority-receipts")).toContainText("4 compras");
+
+  await page.getByTestId("composer-plus").click();
+  await page.getByTestId("capture-gallery").click();
+  await expect(page.getByTestId("sample-receipt")).toHaveCount(3);
+  await page.getByTestId("sample-receipt").filter({ hasText: "Home Depot" }).click();
+  await expect(page.getByTestId("sample-read")).toContainText("$780");
+  await expect(page.getByTestId("sample-match")).toContainText("Home Depot");
+  await page.getByTestId("sample-link").click();
+  await expect(page.getByTestId("capture-linked")).toContainText("Home Depot");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("priority-receipts")).toContainText("3 compras");
+
+  await page.getByTestId("tab-documentos").click();
+  await page.getByTestId("vault-row").filter({ hasText: "Home Depot" }).first().click();
+  await expect(page.getByTestId("receipt-line")).toHaveCount(4);
+  await expect(page.getByTestId("document-state")).toContainText("Ligado a Home Depot");
+});
+
 test("the left sidebar keeps chats, follow-ups, shortcuts, search and the account", async ({ page }) => {
   await page.goto("/app/bienvenida");
   await page.getByTestId("welcome-signin").click();

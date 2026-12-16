@@ -2,6 +2,7 @@
 
 import type { ActiveCompany } from "@/components/mobile/use-company";
 import type { DocType } from "@/lib/mobile/demo";
+import { receiptDay, sampleById, totalCents } from "@/lib/mobile/sample-receipts";
 
 export type VaultItem = {
   id: string;
@@ -17,6 +18,7 @@ export type VaultItem = {
   preview: string | null;
   source: "demo" | "captura" | "manual";
   note: string | null;
+  sampleId?: string;
 };
 
 export const TYPE_LABEL: Record<VaultItem["type"], string> = {
@@ -61,20 +63,22 @@ export function vaultItems(company: ActiveCompany): VaultItem[] {
   const tx = new Map(company.transactions.map((item) => [item.id, item]));
   const captures: VaultItem[] = company.app.captures.map((capture) => {
     const linked = capture.transactionId ? tx.get(capture.transactionId) : undefined;
+    const sample = sampleById(capture.sampleId);
     return {
       id: capture.id,
       type: "capture",
       title: linked ? linked.category : capture.kind === "pdf" ? "PDF" : "Foto",
-      party: linked?.merchant ?? capture.fileName,
-      day: capture.savedAt.slice(0, 10),
-      amountCents: linked ? -linked.amountCents : null,
+      party: linked?.merchant ?? sample?.merchant ?? capture.fileName,
+      day: sample ? receiptDay(sample, company.transactions, company.today) : capture.savedAt.slice(0, 10),
+      amountCents: linked ? -linked.amountCents : sample ? totalCents(sample) : null,
       projectName: linked?.projectId ? project.get(linked.projectId) ?? null : null,
       category: linked?.category ?? null,
       status: capture.status === "ilegible" ? "ilegible" : linked ? "conciliado" : "pendiente",
       transactionId: capture.transactionId,
       preview: capture.preview,
       source: "captura",
-      note: linked ? null : "La lectura automática (OCR) aún no está conectada en la demo.",
+      note: linked || sample ? null : "La lectura automática (OCR) aún no está conectada en la demo.",
+      sampleId: capture.sampleId,
     };
   });
   const expenses: VaultItem[] = company.app.expenses.map((expense) => ({

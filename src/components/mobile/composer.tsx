@@ -8,15 +8,18 @@ import { onOpenCapture } from "@/components/mobile/capture-events";
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany } from "@/components/mobile/use-company";
 import { checkUpload } from "@/lib/mobile/capture";
-import { formatShortDay } from "@/lib/mobile/dates";
+import { formatShortDay, type Day } from "@/lib/mobile/dates";
+import type { Transaction } from "@/lib/mobile/demo";
 import { missingReceipts } from "@/lib/mobile/finance";
 import { formatMoney } from "@/lib/mobile/money";
 import { parseMoneyToCents } from "@/lib/money";
+import { matchTransaction, receiptDay, receiptSvg, SAMPLE_RECEIPTS, subtotalCents, totalCents, type SampleReceipt } from "@/lib/mobile/sample-receipts";
 import { updateApp, type Capture } from "@/lib/mobile/store";
 import { cn } from "@/lib/utils";
 
 type Flow =
   | { step: "reading"; fileName: string }
+  | { step: "read"; sample: SampleReceipt; day: Day; preview: string; tx: Transaction | undefined }
   | { step: "saved"; capture: Capture }
   | { step: "linked"; capture: Capture; merchant: string }
   | { step: "failed"; message: string; illegible: boolean };
@@ -56,6 +59,7 @@ export function Composer() {
   const [menu, setMenu] = useState(false);
   const [expense, setExpense] = useState(false);
   const [flow, setFlow] = useState<Flow | null>(null);
+  const [samples, setSamples] = useState<"camera" | "gallery" | null>(null);
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const documentInput = useRef<HTMLInputElement>(null);
@@ -91,9 +95,35 @@ export function Composer() {
     setFlow({ step: "linked", capture: { ...capture, transactionId }, merchant });
   }
 
+  function chooseSample(sample: SampleReceipt) {
+    setSamples(null);
+    const day = receiptDay(sample, company.transactions, company.today);
+    const read: Flow = { step: "read", sample, day, preview: receiptSvg(sample, day), tx: matchTransaction(sample, company.transactions) };
+    setFlow({ step: "reading", fileName: sample.fileName });
+    setTimeout(() => setFlow((current) => (current?.step === "reading" ? read : current)), 1400);
+  }
+
+  function saveSample(read: Extract<Flow, { step: "read" }>, linkIt: boolean) {
+    const transactionId = linkIt && read.tx ? read.tx.id : null;
+    const capture: Capture = {
+      id: `cap_${Date.now().toString(36)}`,
+      fileName: read.sample.fileName,
+      kind: "foto",
+      savedAt: new Date().toISOString(),
+      status: "pendiente",
+      preview: read.preview,
+      transactionId,
+      sampleId: read.sample.id,
+    };
+    updateApp((state) => ({ captures: [capture, ...state.captures] }));
+    setFlow(transactionId ? { step: "linked", capture, merchant: read.sample.merchant } : { step: "saved", capture });
+  }
+
   function pick(action: (typeof OPTIONS)[number]["action"]) {
-    if (action === "camera") camera.current?.click();
-    if (action === "gallery") gallery.current?.click();
+    if (action === "camera" || action === "gallery") {
+      setMenu(false);
+      setSamples(action);
+    }
     if (action === "document") documentInput.current?.click();
     if (action === "expense") {
       setMenu(false);
@@ -159,13 +189,98 @@ export function Composer() {
         </ul>
       </Sheet>
 
+      <Sheet open={samples !== null} onClose={() => setSamples(null)} title="Tickets de muestra" testId="sample-sheet">
+        <p className="-mt-1 text-[14px] leading-relaxed text-(--m-muted)">Para la demo, elige una foto. Serbell la lee y busca la compra en tu banco.</p>
+        <div className="mt-4 grid grid-cols-3 gap-3">
+          {SAMPLE_RECEIPTS.map((sample) => {
+            const day = receiptDay(sample, company.transactions, company.today);
+            const matched = Boolean(matchTransaction(sample, company.transactions));
+            return (
+              <button key={sample.id} type="button" onClick={() => chooseSample(sample)} className="text-left active:opacity-70" data-testid="sample-receipt">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={receiptSvg(sample, day)} alt={`Ticket de ${sample.merchant}`} className="aspect-[3/4] w-full rounded-lg bg-[#fdfcf8] object-contain shadow-[0_1px_3px_rgba(16,24,32,0.14)]" />
+                <span className="mt-2 block truncate text-[14px] font-medium">{sample.merchant}</span>
+                <span className="num block text-[13px] text-(--m-muted)">{formatMoney(totalCents(sample))}</span>
+                {!matched ? <span className="block text-[12px] text-(--m-muted)">Ya ligado</span> : null}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            const source = samples;
+            setSamples(null);
+            (source === "camera" ? camera : gallery).current?.click();
+          }}
+          className="mt-5 h-12 w-full rounded-full bg-(--m-sunken) text-[15px] font-medium"
+          data-testid="sample-real"
+        >
+          {samples === "camera" ? "Usar la cámara de verdad" : "Usar una foto real"}
+        </button>
+      </Sheet>
+
       <Sheet open={flow !== null} onClose={() => setFlow(null)} testId="capture-flow">
         <div className="pb-2 pt-6 text-center">
           {flow?.step === "reading" ? (
             <div data-testid="capture-reading">
               <Isotipo thinking className="mx-auto h-7 w-auto" />
-              <p className="display mt-5 text-[19px] font-semibold">Guardando tu comprobante</p>
+              <p className="display mt-5 text-[19px] font-semibold">Leyendo tu comprobante</p>
               <p className="mt-1 truncate text-[14px] text-(--m-muted)">{flow.fileName}</p>
+            </div>
+          ) : null}
+          {flow?.step === "read" ? (
+            <div data-testid="sample-read" className="text-left">
+              <div className="flex gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={flow.preview} alt="" className="h-32 w-24 shrink-0 rounded-lg bg-[#fdfcf8] object-contain shadow-[0_1px_3px_rgba(16,24,32,0.14)]" />
+                <div className="min-w-0 pt-1">
+                  <p className="text-[13px] font-medium text-(--m-positive)">Leí tu ticket</p>
+                  <p className="display mt-0.5 text-[19px] font-semibold">{flow.sample.merchant}</p>
+                  <p className="text-[14px] text-(--m-muted)">{formatShortDay(flow.day)} · {flow.sample.time}</p>
+                  <p className="num display mt-2 text-[26px] font-semibold">{formatMoney(totalCents(flow.sample))}</p>
+                </div>
+              </div>
+              <dl className="mt-5 divide-y divide-(--m-border) text-[14.5px]">
+                {[
+                  ["Artículos", `${flow.sample.lines.reduce((sum, line) => sum + line.quantity, 0)} en ${flow.sample.lines.length} renglones`],
+                  ["Subtotal", formatMoney(subtotalCents(flow.sample))],
+                  ["Impuesto", flow.sample.taxCents ? `${formatMoney(flow.sample.taxCents)} (8.875%)` : "Incluido en el precio"],
+                  ["Pago", flow.sample.card],
+                ].map(([label, value]) => (
+                  <div key={label} className="flex justify-between gap-4 py-2.5">
+                    <dt className="text-(--m-muted)">{label}</dt>
+                    <dd className="num text-right">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {flow.tx ? (
+                <>
+                  <p className="mt-5 text-[13px] font-medium text-(--m-muted)">Coincide con tu compra del banco</p>
+                  <div className="mt-2 flex items-center gap-3 rounded-2xl bg-(--m-sunken) px-4 py-3" data-testid="sample-match">
+                    <Check className="size-5 shrink-0 text-(--m-positive)" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-medium">{flow.tx.merchant}</span>
+                      <span className="text-[13px] text-(--m-muted)">{formatShortDay(flow.tx.day)} · {flow.tx.category}</span>
+                    </span>
+                    <span className="num text-[15px] font-medium">{formatMoney(-flow.tx.amountCents)}</span>
+                  </div>
+                  <button type="button" onClick={() => saveSample(flow, true)} className="mt-5 h-12 w-full rounded-full bg-(--m-primary) text-[15px] font-medium text-white" data-testid="sample-link">
+                    Ligar y guardar
+                  </button>
+                  <button type="button" onClick={() => saveSample(flow, false)} className="mt-2 h-11 w-full text-[15px] font-medium text-(--m-muted)" data-testid="sample-save-only">
+                    Solo guardar
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="mt-5 text-[14px] leading-relaxed text-(--m-muted)">Esta compra ya tiene comprobante en tu banco, así que lo guardo sin ligar.</p>
+                  <button type="button" onClick={() => saveSample(flow, false)} className="mt-5 h-12 w-full rounded-full bg-(--m-primary) text-[15px] font-medium text-white" data-testid="sample-save-only">
+                    Guardar en Documentos
+                  </button>
+                </>
+              )}
+              <p className="mt-3 text-center text-[12px] text-(--m-muted)">Demo: lectura simulada con un ticket de muestra.</p>
             </div>
           ) : null}
           {flow?.step === "saved" ? (

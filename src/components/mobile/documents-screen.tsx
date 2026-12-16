@@ -11,6 +11,7 @@ import { docState, TYPE_LABEL, vaultItems, type DocState, type VaultItem } from 
 import { formatDay, formatMonth, formatShortDay } from "@/lib/mobile/dates";
 import { missingReceipts } from "@/lib/mobile/finance";
 import { formatMoney } from "@/lib/mobile/money";
+import { sampleById } from "@/lib/mobile/sample-receipts";
 import { updateApp } from "@/lib/mobile/store";
 import { cn } from "@/lib/utils";
 
@@ -201,10 +202,11 @@ export function DocumentDetail({ id }: { id: string }) {
     );
   }
   const state = docState(item);
+  const receipt = sampleById(item.sampleId);
   const Icon = item.type === "capture" && item.title === "PDF" ? FileText : ICON[item.type];
   const fields: [string, string][] = [
-    ...(item.type === "capture"
-      ? ([["Archivo", item.party], ["Proveedor", tx ? tx.merchant : "Por identificar"]] as [string, string][])
+    ...(item.type === "capture" && !tx && !item.sampleId
+      ? ([["Archivo", item.party], ["Proveedor", "Por identificar"]] as [string, string][])
       : ([[item.type === "invoice" || item.type === "quote" || item.type === "contract" ? "Cliente" : "Proveedor", item.party], ["Concepto", item.title]] as [string, string][])),
     ["Fecha", formatDay(item.day)],
     ["Categoría", item.category ?? "Sin categoría"],
@@ -235,7 +237,7 @@ export function DocumentDetail({ id }: { id: string }) {
         <span className={cn("mt-[8px] size-2 shrink-0 rounded-full bg-current", TONE_TEXT[state.tone])} aria-hidden />
         <p className="text-[15px] leading-relaxed">
           {state.label ? <span className={cn("font-medium", TONE_TEXT[state.tone])}>{state.label}. </span> : null}
-          {tx ? `Ligado a ${tx.merchant} del ${formatShortDay(tx.day)}.` : state.summary}
+          {tx ? `Es la compra de ${tx.merchant} del ${formatShortDay(tx.day)}.` : state.summary}
         </p>
       </div>
 
@@ -259,10 +261,10 @@ export function DocumentDetail({ id }: { id: string }) {
         ) : null}
       </div>
 
-      <div className="mx-5 mt-5 grid h-40 place-items-center overflow-hidden rounded-[18px] bg-(--m-sunken)">
+      <div className={cn("mx-5 mt-5 grid place-items-center", !receipt && "h-40", "overflow-hidden rounded-[18px] bg-(--m-sunken)")}>
         {item.preview ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.preview} alt={`Archivo original de ${item.party}`} className="h-full w-full object-contain" />
+          <img src={item.preview} alt={`Archivo original de ${item.party}`} className={receipt ? "h-auto w-full" : "h-full w-full object-contain"} />
         ) : (
           <span className="flex flex-col items-center gap-2 text-(--m-muted)">
             <Icon className="size-7" strokeWidth={1.4} />
@@ -280,6 +282,31 @@ export function DocumentDetail({ id }: { id: string }) {
           </div>
         ))}
       </Card>
+
+      {receipt ? (
+        <>
+          <SectionLabel>Lo que leí del ticket</SectionLabel>
+          <Card className="divide-y divide-(--m-border) overflow-hidden">
+            {receipt.lines.map((line) => (
+              <div key={line.description} className="flex justify-between gap-4 px-4 py-3 text-[14.5px]" data-testid="receipt-line">
+                <span className="min-w-0">
+                  <span className="block truncate">{line.description}</span>
+                  {line.quantity > 1 ? <span className="num text-[13px] text-(--m-muted)">{line.quantity} × {formatMoney(line.unitCents)}</span> : null}
+                </span>
+                <span className="num shrink-0">{formatMoney(line.quantity * line.unitCents)}</span>
+              </div>
+            ))}
+            <div className="flex justify-between px-4 py-3 text-[14.5px] text-(--m-muted)">
+              <span>{receipt.taxCents ? "Impuesto 8.875%" : "Impuesto incluido"}</span>
+              <span className="num">{formatMoney(receipt.taxCents)}</span>
+            </div>
+            <div className="flex justify-between px-4 py-3 text-[14.5px]">
+              <span>Pagado con</span>
+              <span>{receipt.card}</span>
+            </div>
+          </Card>
+        </>
+      ) : null}
 
       {tx ? (
         <>

@@ -14,6 +14,7 @@ export type Capture = {
   status: CaptureStatus;
   preview: string | null;
   transactionId: string | null;
+  sampleId?: string;
 };
 
 export type ManualExpense = {
