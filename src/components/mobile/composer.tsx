@@ -178,13 +178,12 @@ export function Composer() {
             </li>
           ))}
           <li>
-            <div className="flex h-14 w-full items-center gap-4 text-[16px] text-(--m-muted)" aria-disabled="true">
-              <span className="grid size-10 place-items-center">
+            <button type="button" onClick={() => { setMenu(false); router.push("/app/facturas/nueva"); }} data-testid="capture-invoice" className="flex h-14 w-full items-center gap-4 text-left text-[16px]">
+              <span className="grid size-10 place-items-center text-(--m-muted)">
                 <FilePlus2 className="size-5" strokeWidth={1.7} />
               </span>
-              Crear invoice
-              <span className="ml-auto text-[13px] text-[#a3aab0]">Fase 2</span>
-            </div>
+              Crear factura para un cliente
+            </button>
           </li>
         </ul>
       </Sheet>

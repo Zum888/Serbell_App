@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { localToday } from "@/lib/mobile/dates";
 import { buildDemo, DEMO_COMPANY_NAME, DEMO_OWNER, type DemoCompany } from "@/lib/mobile/demo";
+import { toReceivable } from "@/lib/mobile/invoicing";
 import { useAppState, type AppState } from "@/lib/mobile/store";
 
 export type ActiveCompany = DemoCompany & { ownerName: string; today: string; app: AppState };
@@ -18,6 +19,7 @@ export function useCompany(): ActiveCompany {
     return {
       ...demo,
       transactions: demo.transactions.map((tx) => (linked.has(tx.id) ? { ...tx, hasReceipt: true } : tx)),
+      invoices: [...state.invoices.map(toReceivable), ...demo.invoices],
       legalName: state.company?.legalName || DEMO_COMPANY_NAME,
       accounts: demo.accounts.filter((account) => connected.has(account.id)),
       ownerName: state.basics?.firstName || DEMO_OWNER,

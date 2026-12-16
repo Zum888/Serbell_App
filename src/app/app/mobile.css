@@ -79,3 +79,28 @@
   .serbell-app .rise,
   .serbell-app .thinking { animation: none; }
 }
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .invoice-print,
+  .invoice-print * {
+    visibility: visible;
+  }
+  .invoice-print {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 100%;
+    box-shadow: none;
+    border-radius: 0;
+    font-size: 12pt;
+  }
+}

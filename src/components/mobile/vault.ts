@@ -2,6 +2,7 @@
 
 import type { ActiveCompany } from "@/components/mobile/use-company";
 import type { DocType } from "@/lib/mobile/demo";
+import { invoiceTotals } from "@/lib/mobile/invoicing";
 import { receiptDay, sampleById, totalCents } from "@/lib/mobile/sample-receipts";
 
 export type VaultItem = {
@@ -20,6 +21,7 @@ export type VaultItem = {
   note: string | null;
   sampleId?: string;
   fileName?: string;
+  invoiceId?: string;
 };
 
 export const TYPE_LABEL: Record<VaultItem["type"], string> = {
@@ -100,6 +102,22 @@ export function vaultItems(company: ActiveCompany): VaultItem[] {
     source: "manual",
     note: expense.paidWith === "personal" ? "Pagado con tarjeta personal: posible reembolso. Tu contador confirma el tratamiento." : "Falta el comprobante.",
   }));
+  const issued: VaultItem[] = company.app.invoices.map((invoice) => ({
+    id: `doc_${invoice.id}`,
+    type: "invoice",
+    title: invoice.number,
+    party: invoice.customer,
+    day: invoice.issuedOn,
+    amountCents: invoiceTotals(invoice.lines, invoice.taxRate).totalCents,
+    projectName: invoice.projectId ? project.get(invoice.projectId) ?? null : null,
+    category: "Ingresos por obra",
+    status: "pendiente",
+    transactionId: null,
+    preview: null,
+    source: "manual",
+    note: null,
+    invoiceId: invoice.id,
+  }));
   const demo: VaultItem[] = company.documents.map((document) => ({
     id: document.id,
     type: document.type,
@@ -115,5 +133,5 @@ export function vaultItems(company: ActiveCompany): VaultItem[] {
     source: "demo",
     note: null,
   }));
-  return [...captures, ...expenses, ...demo];
+  return [...issued, ...captures, ...expenses, ...demo];
 }

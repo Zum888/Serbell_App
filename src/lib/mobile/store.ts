@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { Conversation } from "@/lib/mobile/conversations";
 import type { Basics, Business, CompanyProfile } from "@/lib/mobile/onboarding";
+import type { IssuedInvoice } from "@/lib/mobile/invoicing";
 import type { Reading } from "@/lib/mobile/sample-receipts";
 
 export type CaptureStatus = "pendiente" | "ilegible";
@@ -39,6 +40,7 @@ export type AppState = {
   onboarded: boolean;
   captures: Capture[];
   expenses: ManualExpense[];
+  invoices: IssuedInvoice[];
   chats: Conversation[];
   chatsSeeded: boolean;
 };
@@ -55,6 +57,7 @@ export const EMPTY_STATE: AppState = {
   onboarded: false,
   captures: [],
   expenses: [],
+  invoices: [],
   chats: [],
   chatsSeeded: false,
 };

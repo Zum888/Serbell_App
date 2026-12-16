@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeftRight, Copy, HandCoins, Landmark, PieChart, Receipt } from "lucide-react";
+import { ArrowLeftRight, Copy, HandCoins, Landmark, PieChart, Plus, Receipt } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { BankLogo } from "@/components/mobile/bank-logo";
 import { Card, FilterTabs, Pill, RowLink, ScreenTitle, SectionLabel, SoonRow } from "@/components/mobile/screen-bits";
@@ -115,9 +116,13 @@ function Receivables({ company }: { company: ActiveCompany }) {
   const paid = company.invoices.filter((invoice) => invoiceStatus(invoice, company.today) === "paid");
   return (
     <div data-testid="vista-cobrar">
-      <ScreenTitle title="Por cobrar" back="/app/finanzas" />
+      <ScreenTitle title="Por cobrar" back="/app/finanzas">
+        <Link href="/app/facturas/nueva" className="-mr-2 mb-1 flex h-10 items-center gap-1 rounded-full px-3 text-[15px] font-medium text-(--m-primary)" data-testid="invoice-new-link">
+          <Plus className="size-[18px]" strokeWidth={2} /> Factura
+        </Link>
+      </ScreenTitle>
       <Totals items={[{ label: "Pendiente", value: money(ar.openCents) }, { label: "Vencido", value: money(ar.overdueCents), tone: ar.overdueCents ? "error" : undefined }]} />
-      <SectionLabel>Invoices abiertas</SectionLabel>
+      <SectionLabel>Facturas abiertas</SectionLabel>
       <Card className="divide-y divide-(--m-border) overflow-hidden">
         {ar.open.map((invoice) => {
           const status = invoiceStatus(invoice, company.today);

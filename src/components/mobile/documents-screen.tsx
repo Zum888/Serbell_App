@@ -4,6 +4,7 @@ import { Camera, Check, ChevronLeft, ChevronRight, FileSignature, FileText, Land
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { openCapture } from "@/components/mobile/capture-events";
+import { InvoiceDocument } from "@/components/mobile/invoice-screen";
 import { ReceiptReview } from "@/components/mobile/receipt-review";
 import { Card, FilterTabs, ScreenTitle, SectionLabel } from "@/components/mobile/screen-bits";
 import { Sheet } from "@/components/mobile/sheet";
@@ -203,6 +204,7 @@ export function DocumentDetail({ id }: { id: string }) {
   }
   const state = docState(item);
   const receipt = sampleById(item.sampleId);
+  const issued = item.invoiceId ? company.app.invoices.find((invoice) => invoice.id === item.invoiceId) : undefined;
   const Icon = item.type === "capture" && item.title === "PDF" ? FileText : ICON[item.type];
   const fields: [string, string][] = [
     ...(item.type === "capture" && item.party === item.fileName
@@ -255,6 +257,14 @@ export function DocumentDetail({ id }: { id: string }) {
           <PrimaryAction onClick={openCapture} testId="document-upload">
             Subir el ticket
           </PrimaryAction>
+        ) : issued ? (
+          <div className="space-y-3">
+            <PrimaryAction onClick={() => window.print()} testId="invoice-download">
+              Descargar PDF
+            </PrimaryAction>
+            <p className="text-center text-[12.5px] text-(--m-muted)">Enviarla por correo desde Serbell llega en la fase 2.</p>
+            <SecondaryLink href="/app/finanzas?vista=cobrar">Ver en cuentas por cobrar</SecondaryLink>
+          </div>
         ) : item.type === "invoice" && item.status !== "conciliado" ? (
           <SecondaryLink href="/app/finanzas?vista=cobrar">Ver en cuentas por cobrar</SecondaryLink>
         ) : item.type === "bill" && item.status !== "conciliado" ? (
@@ -262,17 +272,23 @@ export function DocumentDetail({ id }: { id: string }) {
         ) : null}
       </div>
 
-      <div className={cn("mx-5 mt-5 grid place-items-center", !receipt && "h-40", "overflow-hidden rounded-[18px] bg-(--m-sunken)")}>
-        {item.preview ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.preview} alt={`Archivo original de ${item.party}`} className={receipt ? "h-auto w-full" : "h-full w-full object-contain"} />
-        ) : (
-          <span className="flex flex-col items-center gap-2 text-(--m-muted)">
-            <Icon className="size-7" strokeWidth={1.4} />
-            <span className="text-[13px]">{item.source === "demo" ? "Archivo de demostración" : item.type === "capture" ? `${item.title} guardado` : "Sin archivo"}</span>
-          </span>
-        )}
-      </div>
+      {issued ? (
+        <div className="mx-5 mt-5">
+          <InvoiceDocument invoice={issued} company={company} />
+        </div>
+      ) : (
+        <div className={cn("mx-5 mt-5 grid place-items-center", !receipt && "h-40", "overflow-hidden rounded-[18px] bg-(--m-sunken)")}>
+          {item.preview ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={item.preview} alt={`Archivo original de ${item.party}`} className={receipt ? "h-auto w-full" : "h-full w-full object-contain"} />
+          ) : (
+            <span className="flex flex-col items-center gap-2 text-(--m-muted)">
+              <Icon className="size-7" strokeWidth={1.4} />
+              <span className="text-[13px]">{item.source === "demo" ? "Archivo de demostración" : item.type === "capture" ? `${item.title} guardado` : "Sin archivo"}</span>
+            </span>
+          )}
+        </div>
+      )}
 
       <div className="flex items-end justify-between pr-6">
         <SectionLabel>Detalles</SectionLabel>

@@ -90,7 +90,7 @@ test("the web opens the mobile app, onboarding leads to a home that matches the 
   await page.getByTestId("tab-inicio").click();
   await page.getByTestId("composer-plus").click();
   await expect(page.getByTestId("capture-sheet")).toContainText("Tomar fotografía");
-  await expect(page.getByTestId("capture-sheet")).toContainText("Fase 2");
+  await expect(page.getByTestId("capture-sheet")).toContainText("Crear factura");
   await page.getByTestId("capture-expense").click();
   await page.getByTestId("expense-vendor").fill("Home Depot");
   await page.getByTestId("expense-amount").fill("45.20");
@@ -250,4 +250,39 @@ test("a receipt that was not read well can be corrected before it is linked, and
   await page.getByTestId("sample-link").click();
   await expect(page.getByRole("heading", { name: "Shell Oil" })).toBeVisible();
   await expect(page.getByTestId("document-detail")).toContainText("Renta de equipo");
+});
+
+test("the owner creates an invoice for a customer and it shows up in receivables and documents", async ({ page }) => {
+  await page.goto("/app/bienvenida");
+  await page.getByTestId("welcome-signin").click();
+  await page.getByTestId("cognito-submit").click();
+  await page.getByTestId("onboarding-enter").click();
+
+  await page.getByTestId("composer-plus").click();
+  await page.getByTestId("capture-invoice").click();
+  await expect(page.getByTestId("invoice-new")).toContainText("INV-1055");
+  await expect(page.getByTestId("invoice-customer")).toHaveValue("Hudson Yards Homes");
+  await expect(page.getByTestId("invoice-total")).toHaveText("$13,420");
+
+  await page.getByTestId("invoice-add-line").click();
+  await page.getByTestId("invoice-line-description").last().fill("Permiso municipal");
+  await page.getByTestId("invoice-review").click();
+  await expect(page.getByTestId("invoice-problems")).toContainText("precio");
+  await page.getByTestId("invoice-line-price").last().fill("380");
+  await expect(page.getByTestId("invoice-total")).toHaveText("$13,800");
+  await page.getByTestId("invoice-terms").filter({ hasText: "30 días" }).click();
+
+  await page.getByTestId("invoice-review").click();
+  await expect(page.getByTestId("invoice-document")).toContainText("Permiso municipal");
+  await expect(page.getByTestId("invoice-document")).toContainText("$13,800");
+  await page.getByTestId("invoice-issue").click();
+
+  await expect(page.getByTestId("document-detail")).toContainText("Por cobrar");
+  await expect(page.getByTestId("invoice-document")).toContainText("INV-1055");
+  await expect(page.getByTestId("invoice-download")).toBeVisible();
+
+  await page.goto("/app/finanzas?vista=cobrar");
+  await expect(page.getByTestId("vista-cobrar")).toContainText("INV-1055");
+  await page.getByTestId("invoice-new-link").click();
+  await expect(page.getByTestId("invoice-new")).toContainText("INV-1056");
 });
