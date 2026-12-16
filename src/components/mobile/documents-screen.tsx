@@ -4,6 +4,7 @@ import { Camera, Check, ChevronLeft, ChevronRight, FileSignature, FileText, Land
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { openCapture } from "@/components/mobile/capture-events";
+import { ReceiptReview } from "@/components/mobile/receipt-review";
 import { Card, FilterTabs, ScreenTitle, SectionLabel } from "@/components/mobile/screen-bits";
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany, type ActiveCompany } from "@/components/mobile/use-company";
@@ -11,7 +12,7 @@ import { docState, TYPE_LABEL, vaultItems, type DocState, type VaultItem } from 
 import { formatDay, formatMonth, formatShortDay } from "@/lib/mobile/dates";
 import { missingReceipts } from "@/lib/mobile/finance";
 import { formatMoney } from "@/lib/mobile/money";
-import { sampleById } from "@/lib/mobile/sample-receipts";
+import { CATEGORIES, sampleById, type Reading } from "@/lib/mobile/sample-receipts";
 import { updateApp } from "@/lib/mobile/store";
 import { cn } from "@/lib/utils";
 
@@ -187,10 +188,9 @@ function DocumentRow({ item, currency }: { item: VaultItem; currency: ActiveComp
 
 export function DocumentDetail({ id }: { id: string }) {
   const company = useCompany();
-  const [linking, setLinking] = useState(false);
+  const [editing, setEditing] = useState(false);
   const item = vaultItems(company).find((row) => row.id === id);
   const tx = item?.transactionId ? company.transactions.find((row) => row.id === item.transactionId) : undefined;
-  const missing = missingReceipts(company.transactions);
   if (!item) {
     return (
       <div className="px-6 pt-6">
@@ -205,7 +205,7 @@ export function DocumentDetail({ id }: { id: string }) {
   const receipt = sampleById(item.sampleId);
   const Icon = item.type === "capture" && item.title === "PDF" ? FileText : ICON[item.type];
   const fields: [string, string][] = [
-    ...(item.type === "capture" && !tx && !item.sampleId
+    ...(item.type === "capture" && item.party === item.fileName
       ? ([["Archivo", item.party], ["Proveedor", "Por identificar"]] as [string, string][])
       : ([[item.type === "invoice" || item.type === "quote" || item.type === "contract" ? "Cliente" : "Proveedor", item.party], ["Concepto", item.title]] as [string, string][])),
     ["Fecha", formatDay(item.day)],
@@ -213,9 +213,10 @@ export function DocumentDetail({ id }: { id: string }) {
     ["Proyecto", item.projectName ?? "Sin proyecto"],
   ];
 
-  const link = (transactionId: string) => {
-    updateApp((app) => ({ captures: app.captures.map((capture) => (capture.id === item.id ? { ...capture, transactionId } : capture)) }));
-    setLinking(false);
+  const editable = item.type === "capture" && item.status !== "ilegible";
+  const save = (reading: Reading, transactionId: string | null) => {
+    updateApp((app) => ({ captures: app.captures.map((capture) => (capture.id === item.id ? { ...capture, reading, transactionId } : capture)) }));
+    setEditing(false);
   };
 
   return (
@@ -243,7 +244,7 @@ export function DocumentDetail({ id }: { id: string }) {
 
       <div className="mx-5 mt-5">
         {item.type === "capture" && item.status !== "ilegible" && !item.transactionId ? (
-          <PrimaryAction onClick={() => setLinking(true)} testId="document-link">
+          <PrimaryAction onClick={() => setEditing(true)} testId="document-link">
             Ligar a una compra
           </PrimaryAction>
         ) : item.status === "ilegible" ? (
@@ -273,7 +274,14 @@ export function DocumentDetail({ id }: { id: string }) {
         )}
       </div>
 
-      <SectionLabel>Detalles</SectionLabel>
+      <div className="flex items-end justify-between pr-6">
+        <SectionLabel>Detalles</SectionLabel>
+        {editable ? (
+          <button type="button" onClick={() => setEditing(true)} className="pb-2 text-[14px] font-medium text-(--m-primary)" data-testid="document-edit">
+            Editar datos
+          </button>
+        ) : null}
+      </div>
       <Card className="divide-y divide-(--m-border) overflow-hidden">
         {fields.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-4 px-4 py-3 text-[15px]">
@@ -323,26 +331,22 @@ export function DocumentDetail({ id }: { id: string }) {
       {item.note ? <p className="mx-6 mt-4 text-[13px] text-(--m-muted)">{item.note}</p> : null}
       {item.source === "demo" ? <p className="mx-6 mt-4 text-[12.5px] text-[#a3aab0]">Dato de demostración.</p> : null}
 
-      <Sheet open={linking} onClose={() => setLinking(false)} title="¿De qué compra es?" testId="document-link-sheet">
-        {missing.count ? (
-          <ul className="divide-y divide-(--m-border) pb-2">
-            {missing.rows.map((row) => (
-              <li key={row.id}>
-                <button type="button" onClick={() => link(row.id)} className="flex h-14 w-full items-center justify-between text-left" data-testid="document-link-option">
-                  <span>
-                    <span className="block text-[15px]">{row.merchant}</span>
-                    <span className="text-[13px] text-(--m-muted)">
-                      {formatShortDay(row.day)} · {row.category}
-                    </span>
-                  </span>
-                  <span className="num text-[15px]">{formatMoney(-row.amountCents, company.currency)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="pb-6 text-[14.5px] text-(--m-muted)">Todas las compras del banco ya tienen comprobante.</p>
-        )}
+      <Sheet open={editing} onClose={() => setEditing(false)} title={item.transactionId ? "Editar datos" : "Completa y liga"} testId="document-edit-sheet">
+        {editing ? (
+          <div className="pb-2">
+            <ReceiptReview
+              initial={{
+                merchant: item.party === item.fileName ? "" : item.party,
+                day: item.day,
+                totalCents: item.amountCents ?? 0,
+                category: item.category && CATEGORIES.includes(item.category) ? item.category : CATEGORIES[0],
+              }}
+              transactions={company.transactions}
+              linkedId={item.transactionId}
+              onSubmit={save}
+            />
+          </div>
+        ) : null}
       </Sheet>
     </div>
   );

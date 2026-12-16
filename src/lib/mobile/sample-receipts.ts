@@ -1,6 +1,10 @@
 import type { Day } from "@/lib/mobile/dates";
 import type { Transaction } from "@/lib/mobile/demo";
 
+export type Reading = { merchant: string; day: Day; totalCents: number; category: string };
+
+export const CATEGORIES = ["Materiales", "Combustible", "Comidas", "Herramientas", "Renta de equipo", "Otro"];
+
 export type ReceiptLine = { description: string; quantity: number; unitCents: number };
 
 export type SampleReceipt = {
@@ -16,6 +20,9 @@ export type SampleReceipt = {
   taxCents: number;
   taxLabel: string;
   accent: string;
+  category: string;
+  /** Simulates a faded thermal print: the reading comes back with this total and asks the owner to check it. */
+  misreadTotalCents?: number;
 };
 
 /** Fictitious receipts in the formats US contractors usually photograph; totals match the demo's purchases without a receipt. */
@@ -37,6 +44,7 @@ export const SAMPLE_RECEIPTS: SampleReceipt[] = [
     taxCents: 6_358,
     taxLabel: "SALES TAX 8.875%",
     accent: "#f96302",
+    category: "Materiales",
   },
   {
     id: "smp_lowes",
@@ -55,6 +63,7 @@ export const SAMPLE_RECEIPTS: SampleReceipt[] = [
     taxCents: 5_258,
     taxLabel: "SALES TAX 8.875%",
     accent: "#004990",
+    category: "Materiales",
   },
   {
     id: "smp_shell",
@@ -71,6 +80,8 @@ export const SAMPLE_RECEIPTS: SampleReceipt[] = [
     taxCents: 0,
     taxLabel: "TAX INCLUDED",
     accent: "#dd1d21",
+    category: "Combustible",
+    misreadTotalCents: 36_500,
   },
 ];
 
@@ -90,6 +101,34 @@ export function sampleById(id: string | null | undefined) {
 export function matchTransaction(receipt: SampleReceipt, transactions: Transaction[]) {
   const total = totalCents(receipt);
   return transactions.find((tx) => tx.merchant === receipt.merchant && tx.amountCents === -total && !tx.hasReceipt);
+}
+
+/** What the simulated reader returns, including which fields it is not sure about. */
+export function readingOf(receipt: SampleReceipt, transactions: Transaction[], today: Day): { reading: Reading; doubtful: (keyof Reading)[] } {
+  return {
+    reading: {
+      merchant: receipt.merchant,
+      day: receiptDay(receipt, transactions, today),
+      totalCents: receipt.misreadTotalCents ?? totalCents(receipt),
+      category: receipt.category,
+    },
+    doubtful: receipt.misreadTotalCents ? ["totalCents"] : [],
+  };
+}
+
+const normalize = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** Bank purchases a reading could belong to, the exact one (same merchant and amount) first. */
+export function matchReading(reading: Reading, transactions: Transaction[], linkedId: string | null = null) {
+  const merchant = normalize(reading.merchant);
+  const candidates = transactions.filter((tx) => tx.amountCents < 0 && (!tx.hasReceipt || tx.id === linkedId));
+  const exact = merchant
+    ? candidates.find((tx) => {
+        const other = normalize(tx.merchant);
+        return -tx.amountCents === reading.totalCents && (other.includes(merchant) || merchant.includes(other));
+      })
+    : undefined;
+  return { exact, candidates: exact ? [exact, ...candidates.filter((tx) => tx !== exact)] : candidates };
 }
 
 /** The purchase date printed on the receipt: the matching bank day when there is one. */
@@ -144,8 +183,9 @@ export function receiptSvg(receipt: SampleReceipt, day: Day) {
   text(receipt.taxLabel);
   text(usd(receipt.taxCents), { x: width - 18, anchor: "end" });
   y += 20;
-  text("TOTAL", { size: 14, weight: 700 });
-  text(usd(totalCents(receipt)), { x: width - 18, anchor: "end", size: 14, weight: 700 });
+  const totalFill = receipt.misreadTotalCents ? "#b9b6ae" : "#2b2b2b";
+  text("TOTAL", { size: 14, weight: 700, fill: totalFill });
+  text(usd(totalCents(receipt)), { x: width - 18, anchor: "end", size: 14, weight: 700, fill: totalFill });
   y += 18;
   text(receipt.card, { size: 10 });
   text("APPROVED", { x: width - 18, anchor: "end", size: 10 });

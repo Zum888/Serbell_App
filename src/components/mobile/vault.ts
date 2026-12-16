@@ -19,6 +19,7 @@ export type VaultItem = {
   source: "demo" | "captura" | "manual";
   note: string | null;
   sampleId?: string;
+  fileName?: string;
 };
 
 export const TYPE_LABEL: Record<VaultItem["type"], string> = {
@@ -64,21 +65,24 @@ export function vaultItems(company: ActiveCompany): VaultItem[] {
   const captures: VaultItem[] = company.app.captures.map((capture) => {
     const linked = capture.transactionId ? tx.get(capture.transactionId) : undefined;
     const sample = sampleById(capture.sampleId);
+    const reading = capture.reading;
+    const category = reading?.category ?? linked?.category ?? null;
     return {
       id: capture.id,
       type: "capture",
-      title: linked ? linked.category : capture.kind === "pdf" ? "PDF" : "Foto",
-      party: linked?.merchant ?? sample?.merchant ?? capture.fileName,
-      day: sample ? receiptDay(sample, company.transactions, company.today) : capture.savedAt.slice(0, 10),
-      amountCents: linked ? -linked.amountCents : sample ? totalCents(sample) : null,
+      title: category && (linked || reading) ? category : capture.kind === "pdf" ? "PDF" : "Foto",
+      party: reading?.merchant || linked?.merchant || sample?.merchant || capture.fileName,
+      day: reading?.day ?? (sample ? receiptDay(sample, company.transactions, company.today) : capture.savedAt.slice(0, 10)),
+      amountCents: reading ? reading.totalCents : linked ? -linked.amountCents : sample ? totalCents(sample) : null,
       projectName: linked?.projectId ? project.get(linked.projectId) ?? null : null,
-      category: linked?.category ?? null,
+      category,
       status: capture.status === "ilegible" ? "ilegible" : linked ? "conciliado" : "pendiente",
       transactionId: capture.transactionId,
       preview: capture.preview,
       source: "captura",
-      note: linked || sample ? null : "La lectura automática (OCR) aún no está conectada en la demo.",
+      note: linked || sample || reading ? null : "La lectura automática (OCR) aún no está conectada en la demo.",
       sampleId: capture.sampleId,
+      fileName: capture.fileName,
     };
   });
   const expenses: VaultItem[] = company.app.expenses.map((expense) => ({

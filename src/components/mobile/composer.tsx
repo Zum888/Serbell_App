@@ -5,21 +5,21 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Isotipo } from "@/components/mobile/brand";
 import { onOpenCapture } from "@/components/mobile/capture-events";
+import { ReceiptReview } from "@/components/mobile/receipt-review";
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany } from "@/components/mobile/use-company";
 import { checkUpload } from "@/lib/mobile/capture";
-import { formatShortDay, type Day } from "@/lib/mobile/dates";
-import type { Transaction } from "@/lib/mobile/demo";
+import { formatShortDay } from "@/lib/mobile/dates";
 import { missingReceipts } from "@/lib/mobile/finance";
 import { formatMoney } from "@/lib/mobile/money";
 import { parseMoneyToCents } from "@/lib/money";
-import { matchTransaction, receiptDay, receiptSvg, SAMPLE_RECEIPTS, subtotalCents, totalCents, type SampleReceipt } from "@/lib/mobile/sample-receipts";
+import { CATEGORIES, matchTransaction, readingOf, receiptDay, receiptSvg, SAMPLE_RECEIPTS, totalCents, type Reading, type SampleReceipt } from "@/lib/mobile/sample-receipts";
 import { updateApp, type Capture } from "@/lib/mobile/store";
 import { cn } from "@/lib/utils";
 
 type Flow =
   | { step: "reading"; fileName: string }
-  | { step: "read"; sample: SampleReceipt; day: Day; preview: string; tx: Transaction | undefined }
+  | { step: "read"; sample: SampleReceipt; preview: string; reading: Reading; doubtful: (keyof Reading)[] }
   | { step: "saved"; capture: Capture }
   | { step: "linked"; capture: Capture; merchant: string }
   | { step: "failed"; message: string; illegible: boolean };
@@ -98,13 +98,12 @@ export function Composer() {
   function chooseSample(sample: SampleReceipt) {
     setSamples(null);
     const day = receiptDay(sample, company.transactions, company.today);
-    const read: Flow = { step: "read", sample, day, preview: receiptSvg(sample, day), tx: matchTransaction(sample, company.transactions) };
+    const read: Flow = { step: "read", sample, preview: receiptSvg(sample, day), ...readingOf(sample, company.transactions, company.today) };
     setFlow({ step: "reading", fileName: sample.fileName });
     setTimeout(() => setFlow((current) => (current?.step === "reading" ? read : current)), 1400);
   }
 
-  function saveSample(read: Extract<Flow, { step: "read" }>, linkIt: boolean) {
-    const transactionId = linkIt && read.tx ? read.tx.id : null;
+  function saveSample(read: Extract<Flow, { step: "read" }>, reading: Reading, transactionId: string | null) {
     const capture: Capture = {
       id: `cap_${Date.now().toString(36)}`,
       fileName: read.sample.fileName,
@@ -114,9 +113,10 @@ export function Composer() {
       preview: read.preview,
       transactionId,
       sampleId: read.sample.id,
+      reading,
     };
     updateApp((state) => ({ captures: [capture, ...state.captures] }));
-    setFlow(transactionId ? { step: "linked", capture, merchant: read.sample.merchant } : { step: "saved", capture });
+    setFlow(transactionId ? { step: "linked", capture, merchant: reading.merchant } : { step: "saved", capture });
   }
 
   function pick(action: (typeof OPTIONS)[number]["action"]) {
@@ -231,55 +231,17 @@ export function Composer() {
           ) : null}
           {flow?.step === "read" ? (
             <div data-testid="sample-read" className="text-left">
-              <div className="flex gap-4">
+              <div className="mb-5 flex items-center gap-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={flow.preview} alt="" className="h-32 w-24 shrink-0 rounded-lg bg-[#fdfcf8] object-contain shadow-[0_1px_3px_rgba(16,24,32,0.14)]" />
-                <div className="min-w-0 pt-1">
-                  <p className="text-[13px] font-medium text-(--m-positive)">Leí tu ticket</p>
+                <img src={flow.preview} alt={`Ticket de ${flow.sample.merchant}`} className="h-32 w-24 shrink-0 rounded-lg bg-[#fdfcf8] object-contain shadow-[0_1px_3px_rgba(16,24,32,0.14)]" />
+                <div className="min-w-0">
+                  <p className={cn("text-[13px] font-medium", flow.doubtful.length ? "text-(--m-warning)" : "text-(--m-positive)")}>{flow.doubtful.length ? "Revisa lo que leí" : "Leí tu ticket"}</p>
                   <p className="display mt-0.5 text-[19px] font-semibold">{flow.sample.merchant}</p>
-                  <p className="text-[14px] text-(--m-muted)">{formatShortDay(flow.day)} · {flow.sample.time}</p>
-                  <p className="num display mt-2 text-[26px] font-semibold">{formatMoney(totalCents(flow.sample))}</p>
+                  <p className="text-[14px] text-(--m-muted)">{flow.sample.lines.reduce((sum, line) => sum + line.quantity, 0)} artículos · {flow.sample.card}</p>
+                  <p className="mt-1 text-[13px] text-(--m-muted)">Puedes corregir cualquier dato antes de guardar.</p>
                 </div>
               </div>
-              <dl className="mt-5 divide-y divide-(--m-border) text-[14.5px]">
-                {[
-                  ["Artículos", `${flow.sample.lines.reduce((sum, line) => sum + line.quantity, 0)} en ${flow.sample.lines.length} renglones`],
-                  ["Subtotal", formatMoney(subtotalCents(flow.sample))],
-                  ["Impuesto", flow.sample.taxCents ? `${formatMoney(flow.sample.taxCents)} (8.875%)` : "Incluido en el precio"],
-                  ["Pago", flow.sample.card],
-                ].map(([label, value]) => (
-                  <div key={label} className="flex justify-between gap-4 py-2.5">
-                    <dt className="text-(--m-muted)">{label}</dt>
-                    <dd className="num text-right">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-              {flow.tx ? (
-                <>
-                  <p className="mt-5 text-[13px] font-medium text-(--m-muted)">Coincide con tu compra del banco</p>
-                  <div className="mt-2 flex items-center gap-3 rounded-2xl bg-(--m-sunken) px-4 py-3" data-testid="sample-match">
-                    <Check className="size-5 shrink-0 text-(--m-positive)" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-medium">{flow.tx.merchant}</span>
-                      <span className="text-[13px] text-(--m-muted)">{formatShortDay(flow.tx.day)} · {flow.tx.category}</span>
-                    </span>
-                    <span className="num text-[15px] font-medium">{formatMoney(-flow.tx.amountCents)}</span>
-                  </div>
-                  <button type="button" onClick={() => saveSample(flow, true)} className="mt-5 h-12 w-full rounded-full bg-(--m-primary) text-[15px] font-medium text-white" data-testid="sample-link">
-                    Ligar y guardar
-                  </button>
-                  <button type="button" onClick={() => saveSample(flow, false)} className="mt-2 h-11 w-full text-[15px] font-medium text-(--m-muted)" data-testid="sample-save-only">
-                    Solo guardar
-                  </button>
-                </>
-              ) : (
-                <>
-                  <p className="mt-5 text-[14px] leading-relaxed text-(--m-muted)">Esta compra ya tiene comprobante en tu banco, así que lo guardo sin ligar.</p>
-                  <button type="button" onClick={() => saveSample(flow, false)} className="mt-5 h-12 w-full rounded-full bg-(--m-primary) text-[15px] font-medium text-white" data-testid="sample-save-only">
-                    Guardar en Documentos
-                  </button>
-                </>
-              )}
+              <ReceiptReview initial={flow.reading} doubtful={flow.doubtful} transactions={company.transactions} onSubmit={(reading, transactionId) => saveSample(flow, reading, transactionId)} />
               <p className="mt-3 text-center text-[12px] text-(--m-muted)">Demo: lectura simulada con un ticket de muestra.</p>
             </div>
           ) : null}
@@ -338,8 +300,6 @@ export function Composer() {
     </>
   );
 }
-
-const CATEGORIES = ["Materiales", "Combustible", "Comidas", "Herramientas", "Renta de equipo", "Otro"];
 
 function ExpenseSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [vendor, setVendor] = useState("");

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { docState, type VaultItem } from "@/components/mobile/vault";
 import { buildDemo } from "@/lib/mobile/demo";
-import { matchTransaction, SAMPLE_RECEIPTS, subtotalCents, totalCents } from "@/lib/mobile/sample-receipts";
+import { matchReading, matchTransaction, readingOf, SAMPLE_RECEIPTS, subtotalCents, totalCents } from "@/lib/mobile/sample-receipts";
 
 const doc = (patch: Partial<VaultItem>): VaultItem => ({
   id: "d1",
@@ -59,5 +59,34 @@ describe("sample receipts", () => {
   it("stop matching once the purchase already has its receipt", () => {
     const linked = demo.transactions.map((tx) => ({ ...tx, hasReceipt: true }));
     expect(matchTransaction(SAMPLE_RECEIPTS[0], linked)).toBeUndefined();
+  });
+});
+
+describe("correcting a reading", () => {
+  const TODAY = "2026-12-15";
+  const demo = buildDemo(TODAY);
+  const shell = SAMPLE_RECEIPTS.find((receipt) => receipt.merchant === "Shell")!;
+
+  it("flags the faded total and finds no purchase until it is fixed", () => {
+    const { reading, doubtful } = readingOf(shell, demo.transactions, TODAY);
+    expect(doubtful).toEqual(["totalCents"]);
+    expect(reading.totalCents).toBe(36_500);
+    expect(matchReading(reading, demo.transactions).exact).toBeUndefined();
+    expect(matchReading({ ...reading, totalCents: 30_500 }, demo.transactions).exact?.merchant).toBe("Shell");
+  });
+
+  it("matches the merchant loosely but the amount exactly", () => {
+    const base = { day: TODAY, category: "Materiales" };
+    expect(matchReading({ ...base, merchant: "THE HOME DEPOT #6177", totalCents: 78_000 }, demo.transactions).exact?.merchant).toBe("Home Depot");
+    expect(matchReading({ ...base, merchant: "home depot", totalCents: 78_000 }, demo.transactions).exact?.amountCents).toBe(-78_000);
+    expect(matchReading({ ...base, merchant: "Home Depot", totalCents: 78_001 }, demo.transactions).exact).toBeUndefined();
+  });
+
+  it("keeps the purchase a document is already linked to among the options", () => {
+    const linked = demo.transactions.map((tx) => (tx.merchant === "Lowe's" ? { ...tx, hasReceipt: true } : tx));
+    const lowes = linked.find((tx) => tx.merchant === "Lowe's")!;
+    const reading = { merchant: "Lowe's", day: TODAY, totalCents: 64_500, category: "Materiales" };
+    expect(matchReading(reading, linked).exact).toBeUndefined();
+    expect(matchReading(reading, linked, lowes.id).exact?.id).toBe(lowes.id);
   });
 });

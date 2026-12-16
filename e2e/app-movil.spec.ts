@@ -138,7 +138,8 @@ test("a photo too small to read is saved as illegible, and a PDF can be linked t
   await page.getByTestId("vault-row").filter({ hasText: "depot.pdf" }).click();
   await expect(page.getByTestId("document-state")).toContainText("Sin ligar");
   await page.getByTestId("document-link").click();
-  await page.getByTestId("document-link-option").first().click();
+  await page.getByTestId("reading-tx").first().click();
+  await page.getByTestId("sample-link").click();
   await expect(page.getByTestId("document-state")).toContainText("Ligado a");
   await expect(page.getByTestId("document-link")).toHaveCount(0);
 });
@@ -154,7 +155,7 @@ test("a sample US receipt from the gallery is read and linked to its bank purcha
   await page.getByTestId("capture-gallery").click();
   await expect(page.getByTestId("sample-receipt")).toHaveCount(3);
   await page.getByTestId("sample-receipt").filter({ hasText: "Home Depot" }).click();
-  await expect(page.getByTestId("sample-read")).toContainText("$780");
+  await expect(page.getByTestId("reading-total")).toHaveValue("780.00");
   await expect(page.getByTestId("sample-match")).toContainText("Home Depot");
   await page.getByTestId("sample-link").click();
   await expect(page.getByTestId("capture-linked")).toContainText("Home Depot");
@@ -217,4 +218,36 @@ test("the left sidebar keeps chats, follow-ups, shortcuts, search and the accoun
   await expect(page.getByTestId("account-sheet")).toContainText("Fase 2");
   await page.getByTestId("account-reset").click();
   await expect(page.getByTestId("onboarding-welcome")).toBeVisible();
+});
+
+test("a receipt that was not read well can be corrected before it is linked, and edited later", async ({ page }) => {
+  await page.goto("/app/bienvenida");
+  await page.getByTestId("welcome-signin").click();
+  await page.getByTestId("cognito-submit").click();
+  await page.getByTestId("onboarding-enter").click();
+
+  await page.getByTestId("composer-plus").click();
+  await page.getByTestId("capture-gallery").click();
+  await page.getByTestId("sample-receipt").filter({ hasText: "Shell" }).click();
+  await expect(page.getByTestId("reading-doubt")).toBeVisible();
+  await expect(page.getByTestId("reading-total")).toHaveValue("365.00");
+  await expect(page.getByTestId("reading-no-match")).toContainText("$365");
+  await expect(page.getByTestId("sample-save-only")).toBeVisible();
+
+  await page.getByTestId("reading-total").fill("305");
+  await expect(page.getByTestId("reading-doubt")).toHaveCount(0);
+  await expect(page.getByTestId("sample-match")).toContainText("Shell");
+  await page.getByTestId("sample-link").click();
+  await expect(page.getByTestId("capture-linked")).toContainText("Shell");
+  await page.keyboard.press("Escape");
+
+  await page.getByTestId("tab-documentos").click();
+  await page.getByTestId("vault-row").filter({ hasText: "Shell" }).first().click();
+  await expect(page.getByTestId("document-detail")).toContainText("$305");
+  await page.getByTestId("document-edit").click();
+  await page.getByTestId("reading-merchant").fill("Shell Oil");
+  await page.getByTestId("reading-category").filter({ hasText: "Renta de equipo" }).click();
+  await page.getByTestId("sample-link").click();
+  await expect(page.getByRole("heading", { name: "Shell Oil" })).toBeVisible();
+  await expect(page.getByTestId("document-detail")).toContainText("Renta de equipo");
 });

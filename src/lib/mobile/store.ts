@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { Conversation } from "@/lib/mobile/conversations";
 import type { Basics, Business, CompanyProfile } from "@/lib/mobile/onboarding";
+import type { Reading } from "@/lib/mobile/sample-receipts";
 
 export type CaptureStatus = "pendiente" | "ilegible";
 
@@ -15,6 +16,8 @@ export type Capture = {
   preview: string | null;
   transactionId: string | null;
   sampleId?: string;
+  /** What the owner confirmed or corrected after the reading; wins over the sample and the bank data. */
+  reading?: Reading;
 };
 
 export type ManualExpense = {
