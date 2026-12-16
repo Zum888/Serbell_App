@@ -164,7 +164,7 @@ test("a sample US receipt from the gallery is read and linked to its bank purcha
   await page.getByTestId("tab-documentos").click();
   await page.getByTestId("vault-row").filter({ hasText: "Home Depot" }).first().click();
   await expect(page.getByTestId("receipt-line")).toHaveCount(4);
-  await expect(page.getByTestId("document-state")).toContainText("Ligado a Home Depot");
+  await expect(page.getByTestId("document-state")).toContainText("Es la compra de Home Depot");
 });
 
 test("the left sidebar keeps chats, follow-ups, shortcuts, search and the account", async ({ page }) => {
