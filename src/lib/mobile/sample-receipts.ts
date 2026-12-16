@@ -1,7 +1,8 @@
 import type { Day } from "@/lib/mobile/dates";
 import type { Transaction } from "@/lib/mobile/demo";
 
-export type Reading = { merchant: string; day: Day; totalCents: number; category: string };
+/** taxCents is optional because captures saved before taxes were tracked do not have it. */
+export type Reading = { merchant: string; day: Day; totalCents: number; category: string; taxCents?: number };
 
 export const CATEGORIES = ["Materiales", "Combustible", "Comidas", "Herramientas", "Renta de equipo", "Otro"];
 
@@ -111,6 +112,7 @@ export function readingOf(receipt: SampleReceipt, transactions: Transaction[], t
       day: receiptDay(receipt, transactions, today),
       totalCents: receipt.misreadTotalCents ?? totalCents(receipt),
       category: receipt.category,
+      taxCents: receipt.taxCents,
     },
     doubtful: receipt.misreadTotalCents ? ["totalCents"] : [],
   };

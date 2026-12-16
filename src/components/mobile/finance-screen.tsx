@@ -22,6 +22,7 @@ import {
 } from "@/lib/mobile/finance";
 import { formatBps, formatMoney } from "@/lib/mobile/money";
 import type { Vista } from "@/lib/mobile/routes";
+import { salesTaxSummary } from "@/lib/mobile/tax";
 import { cn } from "@/lib/utils";
 
 
@@ -77,6 +78,8 @@ function Overview({ company }: { company: ActiveCompany }) {
         <RowLink href="/app/finanzas?vista=rentabilidad" icon={<PieChart className="size-[18px]" strokeWidth={1.7} />} title="Rentabilidad por proyecto" detail={`${company.projects.length} proyectos activos`} testId="fin-rentabilidad" />
       </Card>
 
+      <TaxSummary company={company} />
+
       <SectionLabel>Próximamente</SectionLabel>
       <Card className="divide-y divide-(--m-border) overflow-hidden">
         <SoonRow title="Conciliación" phase="Fase 2" />
@@ -87,6 +90,40 @@ function Overview({ company }: { company: ActiveCompany }) {
         <SoonRow title="Estados financieros" phase="Fase 3" />
         <SoonRow title="Resúmenes semanales" phase="Fase 3" />
       </Card>
+    </div>
+  );
+}
+
+function TaxSummary({ company }: { company: ActiveCompany }) {
+  const money = (cents: number) => formatMoney(cents, company.currency);
+  const tax = salesTaxSummary(company.app);
+  const empty = tax.paidCount === 0 && tax.chargedCount === 0;
+  return (
+    <div data-testid="fin-tax">
+      <SectionLabel>Impuestos (sales tax)</SectionLabel>
+      <Card className="divide-y divide-(--m-border) overflow-hidden">
+        {empty ? (
+          <p className="px-4 py-3.5 text-[14.5px] leading-snug text-(--m-muted)">Aún no hay impuestos registrados. Se suman al guardar tickets o emitir facturas con impuesto.</p>
+        ) : (
+          <>
+            <div className="flex items-center justify-between px-4 py-3.5">
+              <span>
+                <span className="block text-[15.5px]">Pagado en compras</span>
+                <span className="text-[13px] text-(--m-muted)">{tax.paidCount === 1 ? "1 ticket o gasto" : `${tax.paidCount} tickets y gastos`}</span>
+              </span>
+              <span className="num text-[15.5px]" data-testid="tax-paid">{money(tax.paidCents)}</span>
+            </div>
+            <div className="flex items-center justify-between px-4 py-3.5">
+              <span>
+                <span className="block text-[15.5px]">Cobrado en facturas</span>
+                <span className="text-[13px] text-(--m-muted)">Se entera al estado de NY</span>
+              </span>
+              <span className="num text-[15.5px]" data-testid="tax-charged">{money(tax.chargedCents)}</span>
+            </div>
+          </>
+        )}
+      </Card>
+      <p className="mx-6 mt-2 text-[12px] text-(--m-muted)">Solo cuenta lo registrado en Serbell. Tu contador confirma qué se declara.</p>
     </div>
   );
 }

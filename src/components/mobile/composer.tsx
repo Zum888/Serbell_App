@@ -13,6 +13,7 @@ import { formatShortDay } from "@/lib/mobile/dates";
 import { missingReceipts } from "@/lib/mobile/finance";
 import { formatMoney } from "@/lib/mobile/money";
 import { parseMoneyToCents } from "@/lib/money";
+import { NY_SALES_TAX, taxIncluded } from "@/lib/mobile/tax";
 import { CATEGORIES, matchTransaction, readingOf, receiptDay, receiptSvg, SAMPLE_RECEIPTS, totalCents, type Reading, type SampleReceipt } from "@/lib/mobile/sample-receipts";
 import { updateApp, type Capture } from "@/lib/mobile/store";
 import { cn } from "@/lib/utils";
@@ -303,6 +304,7 @@ export function Composer() {
 function ExpenseSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [vendor, setVendor] = useState("");
   const [amount, setAmount] = useState("");
+  const [tax, setTax] = useState("");
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [paidWith, setPaidWith] = useState<"empresa" | "personal">("empresa");
   const [error, setError] = useState<string | null>(null);
@@ -311,6 +313,7 @@ function ExpenseSheet({ open, onClose }: { open: boolean; onClose: () => void })
   function close() {
     setVendor("");
     setAmount("");
+    setTax("");
     setCategory(CATEGORIES[0]);
     setPaidWith("empresa");
     setError(null);
@@ -323,9 +326,11 @@ function ExpenseSheet({ open, onClose }: { open: boolean; onClose: () => void })
     const cents = parseMoneyToCents(amount);
     if (!vendor.trim()) return setError("Escribe a quién le pagaste.");
     if (cents === null || cents <= 0) return setError("Escribe un importe mayor a cero.");
+    const taxCents = parseMoneyToCents(tax) ?? 0;
+    if (taxCents < 0 || taxCents >= cents) return setError("El impuesto debe ser menor que el importe.");
     updateApp((state) => ({
       expenses: [
-        { id: `exp_${Date.now().toString(36)}`, vendor: vendor.trim(), amountCents: cents, day: new Date().toISOString().slice(0, 10), category, paidWith },
+        { id: `exp_${Date.now().toString(36)}`, vendor: vendor.trim(), amountCents: cents, day: new Date().toISOString().slice(0, 10), category, paidWith, taxCents },
         ...state.expenses,
       ],
     }));
@@ -350,6 +355,14 @@ function ExpenseSheet({ open, onClose }: { open: boolean; onClose: () => void })
           </Field>
           <Field label="Importe (USD)">
             <input value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" placeholder="0.00" className="num h-12 w-full rounded-2xl bg-(--m-sunken) px-4 text-[16px] outline-none focus:ring-2 focus:ring-(--m-select)" data-testid="expense-amount" />
+          </Field>
+          <Field label="Impuesto incluido (sales tax)">
+            <div className="flex gap-2">
+              <input value={tax} onChange={(event) => setTax(event.target.value)} inputMode="decimal" placeholder="0.00" className="num h-12 min-w-0 flex-1 rounded-2xl bg-(--m-sunken) px-4 text-[16px] outline-none focus:ring-2 focus:ring-(--m-select)" data-testid="expense-tax" />
+              <button type="button" onClick={() => { const cents = parseMoneyToCents(amount) ?? 0; setTax(cents ? (taxIncluded(cents, NY_SALES_TAX) / 100).toFixed(2) : ""); }} className="h-12 shrink-0 rounded-2xl bg-(--m-sunken) px-3 text-[14px]" data-testid="expense-tax-ny">
+                8.875% NY
+              </button>
+            </div>
           </Field>
           <Field label="Categoría" group>
             <div className="flex flex-wrap gap-2">

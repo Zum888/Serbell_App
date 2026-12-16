@@ -28,6 +28,7 @@ export type ManualExpense = {
   day: string;
   category: string;
   paidWith: "empresa" | "personal";
+  taxCents?: number;
 };
 
 export type AppState = {

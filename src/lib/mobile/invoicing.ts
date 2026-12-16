@@ -1,6 +1,7 @@
 import { addDays, type Day } from "@/lib/mobile/dates";
 import type { Invoice, Project } from "@/lib/mobile/demo";
 
+
 export type InvoiceLine = { description: string; quantity: number; unitCents: number };
 
 /** An invoice the owner created in the app. It lives only in the browser, like the rest of the demo. */
@@ -25,6 +26,7 @@ export const TERMS = [
   { days: 30, label: "30 días" },
 ] as const;
 
+/** New York City combined sales tax: 4% state + 4.5% city + 0.375% MCTD. */
 export const NY_SALES_TAX = 0.08875;
 
 export const TAX_OPTIONS = [

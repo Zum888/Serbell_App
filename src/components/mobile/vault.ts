@@ -22,6 +22,8 @@ export type VaultItem = {
   sampleId?: string;
   fileName?: string;
   invoiceId?: string;
+  /** Sales tax inside amountCents when it is known; demo documents do not carry it. */
+  taxCents?: number;
 };
 
 export const TYPE_LABEL: Record<VaultItem["type"], string> = {
@@ -85,6 +87,7 @@ export function vaultItems(company: ActiveCompany): VaultItem[] {
       note: linked || sample || reading ? null : "La lectura automática (OCR) aún no está conectada en la demo.",
       sampleId: capture.sampleId,
       fileName: capture.fileName,
+      taxCents: reading?.taxCents,
     };
   });
   const expenses: VaultItem[] = company.app.expenses.map((expense) => ({
@@ -100,6 +103,7 @@ export function vaultItems(company: ActiveCompany): VaultItem[] {
     transactionId: null,
     preview: null,
     source: "manual",
+    taxCents: expense.taxCents,
     note: expense.paidWith === "personal" ? "Pagado con tarjeta personal: posible reembolso. Tu contador confirma el tratamiento." : "Falta el comprobante.",
   }));
   const issued: VaultItem[] = company.app.invoices.map((invoice) => ({
@@ -117,6 +121,7 @@ export function vaultItems(company: ActiveCompany): VaultItem[] {
     source: "manual",
     note: null,
     invoiceId: invoice.id,
+    taxCents: invoiceTotals(invoice.lines, invoice.taxRate).taxCents,
   }));
   const demo: VaultItem[] = company.documents.map((document) => ({
     id: document.id,

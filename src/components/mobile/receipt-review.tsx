@@ -6,6 +6,7 @@ import { formatShortDay } from "@/lib/mobile/dates";
 import type { Transaction } from "@/lib/mobile/demo";
 import { formatMoney } from "@/lib/mobile/money";
 import { CATEGORIES, matchReading, type Reading } from "@/lib/mobile/sample-receipts";
+import { NY_SALES_TAX, taxIncluded } from "@/lib/mobile/tax";
 import { parseMoneyToCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -32,12 +33,14 @@ export function ReceiptReview({
   const [day, setDay] = useState(initial.day);
   const [total, setTotal] = useState(centsToInput(initial.totalCents));
   const [category, setCategory] = useState(initial.category);
+  const [tax, setTax] = useState(centsToInput(initial.taxCents ?? 0));
   const [checked, setChecked] = useState<(keyof Reading)[]>([]);
   const [picked, setPicked] = useState<string | null | undefined>(linkedId ?? undefined);
   const [error, setError] = useState<string | null>(null);
 
   const totalCents = parseMoneyToCents(total) ?? 0;
-  const reading: Reading = { merchant: merchant.trim(), day, totalCents, category };
+  const taxCents = parseMoneyToCents(tax) ?? 0;
+  const reading: Reading = { merchant: merchant.trim(), day, totalCents, category, taxCents };
   const { exact, candidates } = matchReading(reading, transactions, linkedId);
   const selectedId = picked === undefined ? exact?.id ?? null : picked;
   const selected = candidates.find((tx) => tx.id === selectedId);
@@ -59,7 +62,8 @@ export function ReceiptReview({
     if (!finalMerchant) return setError("Escribe el comercio o proveedor.");
     if (finalTotal <= 0) return setError("Escribe un total mayor a cero.");
     if (!day) return setError("Elige la fecha del ticket.");
-    onSubmit({ merchant: finalMerchant, day, totalCents: finalTotal, category }, selectedId);
+    if (taxCents < 0 || taxCents >= finalTotal) return setError("El impuesto debe ser menor que el total.");
+    onSubmit({ merchant: finalMerchant, day, totalCents: finalTotal, category, taxCents }, selectedId);
   }
 
   const input = (field: keyof Reading) =>
@@ -93,6 +97,26 @@ export function ReceiptReview({
             <input type="date" value={day} onChange={(event) => { setDay(event.target.value); touch("day"); }} className={cn(input("day"), "px-3")} data-testid="reading-day" />
             {hint("day")}
           </label>
+        </div>
+        <div>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              {caption("Impuesto (sales tax)")}
+              <input value={tax} onChange={(event) => { setTax(event.target.value); touch("taxCents"); }} inputMode="decimal" placeholder="0.00" className={cn(input("taxCents"), "num")} data-testid="reading-tax" />
+            </label>
+            <div className="flex flex-col justify-end pb-3 text-[14px]">
+              <span className="text-(--m-muted)">Subtotal</span>
+              <span className="num" data-testid="reading-subtotal">{formatMoney(Math.max(0, totalCents - taxCents))}</span>
+            </div>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" onClick={() => setTax(centsToInput(taxIncluded(totalCents, NY_SALES_TAX)))} className="h-8 rounded-full bg-(--m-sunken) px-3 text-[13px]" data-testid="reading-tax-ny">
+              Calcular 8.875% NY
+            </button>
+            <button type="button" onClick={() => setTax("")} className="h-8 rounded-full bg-(--m-sunken) px-3 text-[13px]">
+              Sin impuesto
+            </button>
+          </div>
         </div>
         <div role="group" aria-label="Concepto">
           {caption("Concepto")}

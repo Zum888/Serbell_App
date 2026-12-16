@@ -156,6 +156,8 @@ test("a sample US receipt from the gallery is read and linked to its bank purcha
   await expect(page.getByTestId("sample-receipt")).toHaveCount(3);
   await page.getByTestId("sample-receipt").filter({ hasText: "Home Depot" }).click();
   await expect(page.getByTestId("reading-total")).toHaveValue("780.00");
+  await expect(page.getByTestId("reading-tax")).toHaveValue("63.58");
+  await expect(page.getByTestId("reading-subtotal")).toHaveText("$716.42");
   await expect(page.getByTestId("sample-match")).toContainText("Home Depot");
   await page.getByTestId("sample-link").click();
   await expect(page.getByTestId("capture-linked")).toContainText("Home Depot");
@@ -166,6 +168,10 @@ test("a sample US receipt from the gallery is read and linked to its bank purcha
   await page.getByTestId("vault-row").filter({ hasText: "Home Depot" }).first().click();
   await expect(page.getByTestId("receipt-line")).toHaveCount(4);
   await expect(page.getByTestId("document-state")).toContainText("Es la compra de Home Depot");
+  await expect(page.getByTestId("document-detail")).toContainText("$63.58");
+
+  await page.getByTestId("tab-finanzas").click();
+  await expect(page.getByTestId("tax-paid")).toHaveText("$63.58");
 });
 
 test("the left sidebar keeps chats, follow-ups, shortcuts, search and the account", async ({ page }) => {

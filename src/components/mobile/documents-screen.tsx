@@ -211,6 +211,9 @@ export function DocumentDetail({ id }: { id: string }) {
       ? ([["Archivo", item.party], ["Proveedor", "Por identificar"]] as [string, string][])
       : ([[item.type === "invoice" || item.type === "quote" || item.type === "contract" ? "Cliente" : "Proveedor", item.party], ["Concepto", item.title]] as [string, string][])),
     ["Fecha", formatDay(item.day)],
+    ...(item.taxCents !== undefined && item.amountCents !== null
+      ? ([["Subtotal", formatMoney(item.amountCents - item.taxCents, company.currency)], ["Impuesto", item.taxCents ? formatMoney(item.taxCents, company.currency) : "Sin impuesto"]] as [string, string][])
+      : []),
     ["Categoría", item.category ?? "Sin categoría"],
     ["Proyecto", item.projectName ?? "Sin proyecto"],
   ];
