@@ -167,6 +167,14 @@ test("the left sidebar keeps chats, follow-ups, shortcuts, search and the accoun
   await expect(page.getByTestId("home-greeting")).toBeVisible();
 
   await page.getByTestId("tab-finanzas").click();
+  await page.getByTestId("fin-cobrar").click();
+  await expect(page.getByTestId("vista-cobrar")).toBeVisible();
+  await page.getByTestId("sidebar-open").click();
+  await page.getByTestId("sidebar-profile").click();
+  await page.getByTestId("account-help").click();
+  await expect(page.getByTestId("chat-title")).toHaveText("Ayuda");
+  await expect(page.getByTestId("chat-answer").first()).toContainText("Soy Serbell");
+
   await page.getByTestId("sidebar-open").click();
   await page.getByTestId("sidebar-profile").click();
   await expect(page.getByTestId("account-sheet")).toContainText("Fase 2");

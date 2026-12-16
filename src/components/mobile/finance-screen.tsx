@@ -3,7 +3,7 @@
 import { ArrowLeftRight, Copy, HandCoins, Landmark, PieChart, Receipt } from "lucide-react";
 import { useState } from "react";
 import { BankLogo } from "@/components/mobile/bank-logo";
-import { Card, Pill, RowLink, ScreenTitle, SectionLabel, SoonRow } from "@/components/mobile/screen-bits";
+import { Card, FilterTabs, Pill, RowLink, ScreenTitle, SectionLabel, SoonRow } from "@/components/mobile/screen-bits";
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany, type ActiveCompany } from "@/components/mobile/use-company";
 import { formatShortDay, relativeDue } from "@/lib/mobile/dates";
@@ -52,21 +52,7 @@ function Overview({ company }: { company: ActiveCompany }) {
   return (
     <div>
       <ScreenTitle title="Finanzas" />
-      <div className="mx-5 grid grid-cols-4 rounded-full bg-(--m-sunken) p-1" role="tablist" aria-label="Periodo">
-        {PERIODS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={item.id === period.id}
-            onClick={() => setPeriod(item)}
-            data-testid={`period-${item.id}`}
-            className={cn("h-9 rounded-full text-[13.5px] transition", item.id === period.id ? "bg-(--m-surface) font-semibold shadow-sm" : "text-(--m-muted)")}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <FilterTabs items={PERIODS} value={period} onChange={setPeriod} label="Periodo" testIdPrefix="period" />
       <Card className="mt-4 px-5 py-5">
         <p className="text-[13px] text-(--m-muted)">Resultado operativo estimado · últimos {period.days} días</p>
         <p className={cn("num display mt-1 text-[34px] font-semibold leading-none", summary.operatingCents < 0 && "text-(--m-error)")} data-testid="operating-result">
@@ -106,11 +92,11 @@ function Overview({ company }: { company: ActiveCompany }) {
 
 function Totals({ items }: { items: { label: string; value: string; tone?: "error" | "warning" }[] }) {
   return (
-    <div className="mx-5 grid grid-cols-2 gap-3">
-      {items.map((item) => (
-        <div key={item.label} className="rounded-[20px] border border-(--m-border) bg-(--m-surface) px-4 py-3.5">
+    <div className="mx-6 grid grid-cols-2 divide-x divide-(--m-border)">
+      {items.map((item, index) => (
+        <div key={item.label} className={cn(index > 0 && "pl-5")}>
           <p className="text-[13px] text-(--m-muted)">{item.label}</p>
-          <p className={cn("num display mt-0.5 text-[22px] font-semibold", item.tone === "error" && "text-(--m-error)", item.tone === "warning" && "text-(--m-warning)")}>{item.value}</p>
+          <p className={cn("num display mt-0.5 text-[26px] font-semibold", item.tone === "error" && "text-(--m-error)", item.tone === "warning" && "text-(--m-warning)")}>{item.value}</p>
         </div>
       ))}
     </div>

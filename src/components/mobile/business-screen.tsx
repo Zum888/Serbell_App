@@ -57,7 +57,7 @@ export function BusinessScreen() {
           const profit = projectProfit(project, company.invoices);
           return (
             <Link key={project.id} href="/app/finanzas?vista=rentabilidad" className="flex items-center gap-3.5 px-4 py-3">
-              <span className="grid size-9 place-items-center rounded-full bg-(--m-sunken) text-(--m-primary)"><Hammer className="size-[18px]" strokeWidth={1.7} /></span>
+              <span className="grid size-9 place-items-center text-(--m-muted)"><Hammer className="size-[18px]" strokeWidth={1.7} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[15.5px] font-medium">{project.name}</span>
                 <span className="text-[13px] text-(--m-muted)">{project.customer}</span>
@@ -74,13 +74,13 @@ export function BusinessScreen() {
       <SectionLabel>Contactos</SectionLabel>
       <Card className="divide-y divide-(--m-border) overflow-hidden">
         <button type="button" onClick={() => setList("clientes")} className="flex min-h-[60px] w-full items-center gap-3.5 px-4 text-left" data-testid="open-clientes">
-          <span className="grid size-9 place-items-center rounded-full bg-(--m-sunken) text-(--m-primary)"><Users className="size-[18px]" strokeWidth={1.7} /></span>
+          <span className="grid size-9 place-items-center text-(--m-muted)"><Users className="size-[18px]" strokeWidth={1.7} /></span>
           <span className="flex-1 text-[15.5px] font-medium">Clientes</span>
           <span className="text-[14px] text-(--m-muted)">{customers.length}</span>
           <ChevronRight className="size-5 text-[#a3aab0]" />
         </button>
         <button type="button" onClick={() => setList("proveedores")} className="flex min-h-[60px] w-full items-center gap-3.5 px-4 text-left">
-          <span className="grid size-9 place-items-center rounded-full bg-(--m-sunken) text-(--m-primary)"><Truck className="size-[18px]" strokeWidth={1.7} /></span>
+          <span className="grid size-9 place-items-center text-(--m-muted)"><Truck className="size-[18px]" strokeWidth={1.7} /></span>
           <span className="flex-1 text-[15.5px] font-medium">Proveedores</span>
           <span className="text-[14px] text-(--m-muted)">{vendors.length}</span>
           <ChevronRight className="size-5 text-[#a3aab0]" />
@@ -104,7 +104,7 @@ export function BusinessScreen() {
       <SectionLabel>Integraciones</SectionLabel>
       <Card className="divide-y divide-(--m-border) overflow-hidden">
         <button type="button" onClick={() => setPlaid(true)} className="flex min-h-[60px] w-full items-center gap-3.5 px-4 text-left" data-testid="integration-plaid">
-          <span className="grid size-9 place-items-center rounded-full bg-(--m-sunken) text-(--m-primary)"><Plug className="size-[18px]" strokeWidth={1.7} /></span>
+          <span className="grid size-9 place-items-center text-(--m-muted)"><Plug className="size-[18px]" strokeWidth={1.7} /></span>
           <span className="flex-1">
             <span className="block text-[15.5px] font-medium">Bancos con Plaid</span>
             <span className="text-[12.5px] text-(--m-muted)">{company.accounts.length} cuentas · simulado</span>
@@ -112,7 +112,7 @@ export function BusinessScreen() {
           <Pill tone="warning">Demo</Pill>
         </button>
         <div className="flex min-h-[60px] items-center gap-3.5 px-4">
-          <span className="grid size-9 place-items-center rounded-full bg-(--m-sunken) text-(--m-primary)"><Building2 className="size-[18px]" strokeWidth={1.7} /></span>
+          <span className="grid size-9 place-items-center text-(--m-muted)"><Building2 className="size-[18px]" strokeWidth={1.7} /></span>
           <span className="flex-1">
             <span className="block text-[15.5px] font-medium">Inicio de sesión con Amazon Cognito</span>
             <span className="text-[12.5px] text-(--m-muted)">Pantallas simuladas, sin User Pool conectado</span>

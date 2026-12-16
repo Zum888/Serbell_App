@@ -47,7 +47,7 @@ export function BankStrip({ company }: { company: ActiveCompany }) {
           data-testid="bank-empty"
           className="flex w-full items-center gap-3 rounded-[20px] border border-dashed border-(--m-border) bg-(--m-surface) px-4 py-3.5 text-left"
         >
-          <span className="grid size-10 place-items-center rounded-full bg-(--m-sunken) text-(--m-primary)"><Landmark className="size-5" strokeWidth={1.7} /></span>
+          <span className="grid size-10 place-items-center text-(--m-muted)"><Landmark className="size-5" strokeWidth={1.7} /></span>
           <span className="flex-1">
             <span className="block text-[15px] font-medium">Conecta tu primer banco</span>
             <span className="text-[13px] text-(--m-muted)">Para ver tu saldo y tus movimientos</span>
@@ -71,7 +71,7 @@ export function BankStrip({ company }: { company: ActiveCompany }) {
         type="button"
         onClick={() => setOpen(true)}
         data-testid="bank-strip"
-        className="flex w-full items-center gap-3 rounded-[20px] border border-(--m-border) bg-(--m-surface) py-3 pl-3.5 pr-2.5 text-left shadow-(--m-shadow)"
+        className="flex w-full items-center gap-3 rounded-[20px] bg-(--m-surface) py-3 pl-3.5 pr-2.5 text-left shadow-[0_1px_2px_rgb(21_45_68/0.04),0_10px_30px_-18px_rgb(21_45_68/0.25)]"
       >
         <span className="flex -space-x-1.5">
           {bank.institutions.map((institution) => (

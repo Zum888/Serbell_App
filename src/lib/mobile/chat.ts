@@ -15,7 +15,7 @@ import { formatBps, formatMoney, formatSignedMoney } from "@/lib/mobile/money";
 export type ChatRow = { label: string; value: string; tone?: "error" | "warning" | "positive" };
 export type ChatReply = { text: string; rows?: ChatRow[]; actions?: { label: string; href: string }[] };
 
-export const TOPICS = ["cobrar", "pagar", "comprobantes", "bancos", "rentabilidad", "semanal", "liquidez"] as const;
+export const TOPICS = ["cobrar", "pagar", "comprobantes", "bancos", "rentabilidad", "semanal", "liquidez", "ayuda"] as const;
 export type Topic = (typeof TOPICS)[number];
 
 export const TOPIC_TITLES: Record<Topic, string> = {
@@ -26,6 +26,7 @@ export const TOPIC_TITLES: Record<Topic, string> = {
   rentabilidad: "Rentabilidad por proyecto",
   semanal: "Resumen semanal",
   liquidez: "Flujo de caja",
+  ayuda: "Ayuda",
 };
 
 export const SUGGESTIONS = [
@@ -60,6 +61,7 @@ export function classify(question: string, company: Pick<DemoCompany, "transacti
   const q = normalize(question);
   const merchant = company.transactions.find((tx) => tx.amountCents < 0 && merchantKey(tx.merchant).length > 3 && q.includes(merchantKey(tx.merchant)));
   if (merchant && /gast|compr|pag/.test(q)) return { kind: "merchant", merchant };
+  if (/ayuda|como funciona|que puedes|que haces/.test(q)) return { kind: "topic", topic: "ayuda" };
   if (/flujo|liquidez|alcanza/.test(q)) return { kind: "topic", topic: "liquidez" };
   if (/deben|cobrar|clientes|cobranza/.test(q)) return { kind: "topic", topic: "cobrar" };
   if (/debo|pagar|proveedor|vence/.test(q)) return { kind: "topic", topic: "pagar" };
@@ -199,6 +201,17 @@ export function topicIntro(topic: Topic, company: DemoCompany, today: Day): Chat
         ],
       };
     }
+    case "ayuda":
+      return {
+        text: "Soy Serbell, tu director financiero. Respondo con los datos de tus bancos, invoices y comprobantes; si me falta algo, te lo digo. Esto es lo que puedes pedirme:",
+        rows: [
+          { label: "Saldos y flujo", value: "«¿Cuánto tengo en bancos?» · «¿Me alcanza esta semana?»" },
+          { label: "Cobranza y pagos", value: "«¿Quién me debe?» · «¿Qué pago esta semana?»" },
+          { label: "Gastos", value: "«¿Cuánto gasté en Home Depot?»" },
+          { label: "Proyectos", value: "«¿Cuál proyecto deja más?»" },
+          { label: "Comprobantes", value: "Toca + para mandar la foto de un ticket" },
+        ],
+      };
     case "liquidez": {
       const flow = cashFlow(company, today);
       return {

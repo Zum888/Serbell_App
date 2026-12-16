@@ -24,7 +24,7 @@ export function AppHeader() {
           type="button"
           onClick={() => setSwitcher(true)}
           data-testid="company-switcher"
-          className="flex h-9 min-w-0 items-center gap-0.5 rounded-full border border-(--m-border) bg-(--m-surface) pl-3 pr-2 text-[12.5px] font-medium shadow-[0_1px_2px_rgb(21_45_68/0.04)]"
+          className="flex h-9 min-w-0 items-center gap-0.5 rounded-full bg-(--m-sunken) pl-3 pr-2 text-[12.5px] font-medium"
         >
           <span className="truncate">{company.legalName}</span>
           <ChevronDown className="size-3.5 shrink-0 text-(--m-muted)" />
@@ -48,16 +48,16 @@ export function AppHeader() {
             <Check className="size-5 text-(--m-primary)" />
           </li>
           <li className="flex h-16 items-center gap-3 text-(--m-muted)">
-            <span className="grid size-10 place-items-center rounded-xl bg-(--m-sunken)"><Globe2 className="size-5" strokeWidth={1.7} /></span>
+            <span className="grid size-10 place-items-center"><Globe2 className="size-5" strokeWidth={1.7} /></span>
             <span className="flex-1">
               <span className="block text-[16px]">Vista global</span>
               <span className="text-[13px]">Se activa cuando tengas dos o más empresas</span>
             </span>
           </li>
           <li className="flex h-16 items-center gap-3 text-(--m-muted)">
-            <span className="grid size-10 place-items-center rounded-xl bg-(--m-sunken)"><Plus className="size-5" strokeWidth={1.7} /></span>
+            <span className="grid size-10 place-items-center"><Plus className="size-5" strokeWidth={1.7} /></span>
             <span className="flex-1 text-[16px]">Agregar otra empresa</span>
-            <span className="rounded-full bg-(--m-sunken) px-2.5 py-1 text-[12px]">Fase 2</span>
+            <span className="text-[13px] text-[#a3aab0]">Fase 2</span>
           </li>
         </ul>
       </Sheet>

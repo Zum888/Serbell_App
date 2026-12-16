@@ -265,7 +265,7 @@ function Sidebar({ open, onOpen, onClose, activeChatId, showHome = false }: {
                           href={`/app/chat?c=${chat.id}`}
                           onClick={close}
                           aria-current={chat.id === activeChatId ? "page" : undefined}
-                          className={cn("flex h-11 items-center rounded-xl px-3 text-[15px] active:bg-(--m-sunken)", chat.id === activeChatId && "bg-(--m-select) font-medium")}
+                          className={cn("flex h-11 items-center rounded-xl px-3 text-[15px] active:bg-(--m-sunken)", chat.id === activeChatId && "bg-(--m-sunken) font-medium")}
                           data-testid="chat-history-item"
                         >
                           <span className="truncate">{chat.title}</span>
@@ -304,11 +304,11 @@ function Sidebar({ open, onOpen, onClose, activeChatId, showHome = false }: {
             <Check className="size-5 text-(--m-primary)" />
           </li>
           <AccountSoon icon={<Plus className="size-5" strokeWidth={1.7} />} title="Agregar otra empresa" />
-          <AccountSoon icon={<Settings className="size-5" strokeWidth={1.7} />} title="Configuración" />
-          <AccountSoon icon={<CircleHelp className="size-5" strokeWidth={1.7} />} title="Ayuda y soporte" />
+          <AccountLink href="/app/negocio" onClick={() => { setAccount(false); close(); }} icon={<Settings className="size-5" strokeWidth={1.7} />} title="Configuración" testId="account-settings" />
+          <AccountLink href="/app/chat?tema=ayuda" onClick={() => { setAccount(false); close(); }} icon={<CircleHelp className="size-5" strokeWidth={1.7} />} title="Ayuda" testId="account-help" />
           <li>
             <Link href="/" className="flex h-14 items-center gap-3" data-testid="account-back-to-web">
-              <span className="grid size-10 place-items-center rounded-xl bg-(--m-sunken) text-(--m-primary)"><Globe2 className="size-5" strokeWidth={1.7} /></span>
+              <span className="grid size-10 place-items-center text-(--m-muted)"><Globe2 className="size-5" strokeWidth={1.7} /></span>
               <span className="flex-1 text-[16px]">Volver a la web</span>
             </Link>
           </li>
@@ -319,7 +319,7 @@ function Sidebar({ open, onOpen, onClose, activeChatId, showHome = false }: {
               className="flex h-14 w-full items-center gap-3 text-left text-(--m-error)"
               data-testid="account-reset"
             >
-              <span className="grid size-10 place-items-center rounded-xl bg-[#f6e6e2]"><RotateCcw className="size-5" strokeWidth={1.7} /></span>
+              <span className="grid size-10 place-items-center"><RotateCcw className="size-5" strokeWidth={1.7} /></span>
               <span className="flex-1 text-[16px]">Reiniciar demo</span>
             </button>
           </li>
@@ -330,12 +330,23 @@ function Sidebar({ open, onOpen, onClose, activeChatId, showHome = false }: {
   );
 }
 
+function AccountLink({ href, onClick, icon, title, testId }: { href: string; onClick: () => void; icon: React.ReactNode; title: string; testId: string }) {
+  return (
+    <li>
+      <Link href={href} onClick={onClick} className="flex h-14 items-center gap-3" data-testid={testId}>
+        <span className="grid size-10 place-items-center text-(--m-muted)">{icon}</span>
+        <span className="flex-1 text-[16px]">{title}</span>
+      </Link>
+    </li>
+  );
+}
+
 function AccountSoon({ icon, title }: { icon: React.ReactNode; title: string }) {
   return (
     <li className="flex h-14 items-center gap-3 text-(--m-muted)">
-      <span className="grid size-10 place-items-center rounded-xl bg-(--m-sunken)">{icon}</span>
+      <span className="grid size-10 place-items-center">{icon}</span>
       <span className="flex-1 text-[16px]">{title}</span>
-      <span className="rounded-full bg-(--m-sunken) px-2.5 py-1 text-[12px]">Fase 2</span>
+      <span className="text-[13px] text-[#a3aab0]">Fase 2</span>
     </li>
   );
 }

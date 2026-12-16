@@ -63,8 +63,8 @@ export function TabBar() {
             aria-current={active ? "page" : undefined}
             data-testid={tab.testId}
             className={cn(
-              "grid h-11 w-[68px] place-items-center rounded-full transition-colors duration-200",
-              active ? "bg-(--m-select) text-(--m-primary)" : "text-[#8b939a] hover:text-(--m-text)",
+              "grid h-11 w-[68px] place-items-center transition-colors duration-200",
+              active ? "text-(--m-text)" : "text-[#b0b6bb] hover:text-(--m-muted)",
             )}
           >
             <Icon />

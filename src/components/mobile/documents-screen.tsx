@@ -3,10 +3,10 @@
 import { Camera, ChevronLeft, FileSignature, FileText, Landmark, PenLine, Receipt, ScrollText, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Card, Pill, ScreenTitle } from "@/components/mobile/screen-bits";
+import { Card, FilterTabs, Pill, ScreenTitle } from "@/components/mobile/screen-bits";
 import { useCompany } from "@/components/mobile/use-company";
 import { STATUS_LABEL, TYPE_LABEL, vaultItems, type VaultItem } from "@/components/mobile/vault";
-import { formatDay, formatShortDay } from "@/lib/mobile/dates";
+import { formatDay, formatMonth, formatShortDay } from "@/lib/mobile/dates";
 import { formatMoney } from "@/lib/mobile/money";
 import { cn } from "@/lib/utils";
 
@@ -49,61 +49,60 @@ export function DocumentsScreen() {
     const amount = item.amountCents === null ? "" : (item.amountCents / 100).toFixed(2);
     return [item.title, item.party, item.projectName ?? "", item.category ?? "", amount].some((field) => field.toLowerCase().includes(needle));
   });
+  const months: { label: string; items: VaultItem[] }[] = [];
+  for (const item of rows) {
+    const label = formatMonth(item.day, company.today);
+    const last = months.at(-1);
+    if (last?.label === label) last.items.push(item);
+    else months.push({ label, items: [item] });
+  }
   return (
     <div>
       <ScreenTitle title="Documentos" />
       <div className="relative mx-5">
-        <Search className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-(--m-muted)" />
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-(--m-muted)" strokeWidth={1.8} />
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Buscar proveedor, cliente, proyecto o importe"
+          placeholder="Buscar en documentos"
           aria-label="Buscar documentos"
           data-testid="vault-search"
-          className="h-12 w-full rounded-full border border-(--m-border) bg-(--m-surface) pl-11 pr-4 text-[15px] outline-none focus:ring-2 focus:ring-(--m-select)"
+          className="h-11 w-full rounded-xl bg-(--m-sunken) pl-10 pr-4 text-[16px] outline-none placeholder:text-[#8b939a]"
         />
       </div>
-      <div className="scroll-area mt-3 flex gap-2 overflow-x-auto px-5 pb-1">
-        {FILTERS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setFilter(item)}
-            data-testid={`vault-filter-${item.id}`}
-            className={cn("h-9 shrink-0 rounded-full px-4 text-[14px] transition", item.id === filter.id ? "bg-(--m-text) text-white" : "border border-(--m-border) bg-(--m-surface)")}
-          >
-            {item.label}
-          </button>
-        ))}
+      <div className="mt-3">
+        <FilterTabs items={FILTERS} value={filter} onChange={setFilter} label="Tipo de documento" testIdPrefix="vault-filter" />
       </div>
-      <Card className="mt-4 divide-y divide-(--m-border) overflow-hidden">
-        {rows.map((item) => {
-          const Icon = ICON[item.type];
-          return (
-            <Link key={item.id} href={`/app/documentos/${item.id}`} className="flex items-center gap-3 px-4 py-3" data-testid="vault-row">
-              {item.preview ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={item.preview} alt="" className="size-10 shrink-0 rounded-xl object-cover" />
-              ) : (
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-(--m-sunken) text-(--m-primary)"><Icon className="size-[18px]" strokeWidth={1.7} /></span>
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-medium">{item.party}</span>
-                <span className="block truncate text-[12.5px] text-(--m-muted)">{item.title} · {formatShortDay(item.day)}</span>
-              </span>
-              <span className="flex flex-col items-end gap-1">
-                {item.amountCents !== null ? <span className="num text-[14.5px] font-semibold">{formatMoney(item.amountCents, company.currency)}</span> : null}
-                {item.status === "pendiente" || item.status === "ilegible" ? (
-                  <span className={cn("size-2 rounded-full", item.status === "ilegible" ? "bg-(--m-error)" : "bg-(--m-warning)")} aria-label={STATUS_LABEL[item.status]} />
-                ) : null}
-              </span>
-            </Link>
-          );
-        })}
-        {rows.length === 0 ? (
-          <p className="px-4 py-8 text-center text-[14px] text-(--m-muted)" data-testid="vault-empty">No encontré documentos con esa búsqueda.</p>
-        ) : null}
-      </Card>
+      {months.map((month) => (
+        <section key={month.label}>
+          <h2 className="px-6 pb-1 pt-6 text-[13px] font-medium text-(--m-muted)">{month.label}</h2>
+          <ul>
+            {month.items.map((item) => (
+              <li key={item.id}>
+                <Link href={`/app/documentos/${item.id}`} className="mx-6 flex items-center gap-3 border-b border-(--m-border)/70 py-3.5 active:opacity-60" data-testid="vault-row">
+                  {item.preview ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={item.preview} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
+                  ) : null}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15.5px]">{item.party}</span>
+                    <span className="block truncate text-[13px] text-(--m-muted)">{item.title} · {formatShortDay(item.day)}</span>
+                  </span>
+                  <span className="flex shrink-0 flex-col items-end">
+                    {item.amountCents !== null ? <span className="num text-[15px]">{formatMoney(item.amountCents, company.currency)}</span> : null}
+                    {item.status === "pendiente" || item.status === "ilegible" ? (
+                      <span className={cn("text-[12.5px]", item.status === "ilegible" ? "text-(--m-error)" : "text-(--m-warning)")}>{STATUS_LABEL[item.status]}</span>
+                    ) : null}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {rows.length === 0 ? (
+        <p className="px-6 py-10 text-center text-[14px] text-(--m-muted)" data-testid="vault-empty">No encontré documentos con esa búsqueda.</p>
+      ) : null}
     </div>
   );
 }
@@ -132,7 +131,7 @@ export function DocumentDetail({ id }: { id: string }) {
   return (
     <div data-testid="document-detail">
       <ScreenTitle title={item.party} back="/app/documentos" />
-      <div className="mx-5 grid h-44 place-items-center overflow-hidden rounded-[22px] border border-(--m-border) bg-(--m-sunken)">
+      <div className="mx-5 grid h-44 place-items-center overflow-hidden rounded-[18px] bg-(--m-sunken)">
         {item.preview ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={item.preview} alt={`Archivo original de ${item.party}`} className="h-full w-full object-contain" />

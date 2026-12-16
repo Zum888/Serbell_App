@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, SquarePen } from "lucide-react";
+import { ArrowUp, ArrowUpRight, ChevronRight, SquarePen } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -85,13 +85,16 @@ export function ChatScreen({ conversationId, topic }: { conversationId: string |
           <div className="flex h-full flex-col justify-end pb-2">
             <h1 className="display text-[26px] font-semibold leading-tight">¿En qué te ayudo, {company.ownerName}?</h1>
             <p className="mt-1 text-[14px] text-(--m-muted)">Respondo con los datos de {company.legalName}. Si me falta algo, te lo digo.</p>
-            <div className="mt-5 flex flex-wrap gap-2">
+            <ul className="mt-5 border-t border-(--m-border)">
               {SUGGESTIONS.map((suggestion) => (
-                <button key={suggestion} type="button" onClick={() => send(suggestion)} className="rounded-full border border-(--m-border) bg-(--m-surface) px-3.5 py-2 text-left text-[14px]" data-testid="chat-suggestion">
-                  {suggestion}
-                </button>
+                <li key={suggestion}>
+                  <button type="button" onClick={() => send(suggestion)} className="flex w-full items-center justify-between gap-3 border-b border-(--m-border) py-3 text-left text-[15px] active:opacity-60" data-testid="chat-suggestion">
+                    {suggestion}
+                    <ArrowUpRight className="size-4 shrink-0 text-[#a3aab0]" />
+                  </button>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         ) : (
           <div className="space-y-5">
@@ -102,7 +105,7 @@ export function ChatScreen({ conversationId, topic }: { conversationId: string |
                 <div key={index} className="rise" data-testid="chat-answer">
                   <p className="text-[15.5px] leading-relaxed">{message.text}</p>
                   {message.reply?.rows?.length ? (
-                    <ul className="mt-3 divide-y divide-(--m-border) rounded-[18px] border border-(--m-border) bg-(--m-surface) px-4">
+                    <ul className="mt-3 divide-y divide-(--m-border) rounded-[18px] bg-(--m-surface) px-4">
                       {message.reply.rows.map((row, index) => (
                         <li key={`${row.label}-${index}`} className="py-2.5 text-[14px]">
                           <span className="block text-(--m-text)">{row.label}</span>
@@ -112,8 +115,9 @@ export function ChatScreen({ conversationId, topic }: { conversationId: string |
                     </ul>
                   ) : null}
                   {message.reply?.actions?.map((action) => (
-                    <Link key={action.href} href={action.href} className="mt-3 inline-flex h-10 items-center rounded-full border border-(--m-border) bg-(--m-surface) px-4 text-[14px] font-medium text-(--m-primary)">
+                    <Link key={action.href} href={action.href} className="mt-3 flex w-fit items-center gap-0.5 text-[15px] font-medium text-(--m-primary)">
                       {action.label}
+                      <ChevronRight className="size-4" />
                     </Link>
                   ))}
                 </div>

@@ -32,6 +32,14 @@ export function formatShortDay(day: Day): string {
   return `${d} ${MONTHS[m - 1]}`;
 }
 
+const MONTH_NAMES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
+/** "Diciembre", or "Diciembre 2025" when the day is not in today's year. */
+export function formatMonth(day: Day, today: Day): string {
+  const [y, m] = day.split("-").map(Number);
+  return y === Number(today.slice(0, 4)) ? MONTH_NAMES[m - 1] : `${MONTH_NAMES[m - 1]} ${y}`;
+}
+
 export function relativeDue(today: Day, due: Day): string {
   const diff = daysBetween(today, due);
   if (diff === 0) return "vence hoy";
