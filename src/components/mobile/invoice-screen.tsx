@@ -2,7 +2,8 @@
 
 import { Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { noteReplace } from "@/components/mobile/back";
 import { Card, ScreenTitle, SectionLabel } from "@/components/mobile/screen-bits";
 import { useCompany, type ActiveCompany } from "@/components/mobile/use-company";
 import { formatDay } from "@/lib/mobile/dates";
@@ -36,10 +37,28 @@ const toInputs = (draft: InvoiceDraft): LineInput[] =>
 const field = "h-12 w-full rounded-2xl bg-(--m-sunken) px-4 text-[16px] outline-none focus:ring-2 focus:ring-(--m-select)";
 const chip = (active: boolean) => cn("h-9 rounded-full px-3.5 text-[14px]", active ? "bg-(--m-select) text-(--m-primary)" : "bg-(--m-sunken)");
 
+const CHAT_DRAFT_KEY = "serbell-chat-invoice-draft";
+
+/** Opens the full invoice form prefilled with a draft the chat put together. */
+export function editDraftInForm(draft: InvoiceDraft, router: ReturnType<typeof useRouter>) {
+  window.sessionStorage.setItem(CHAT_DRAFT_KEY, JSON.stringify(draft));
+  router.push("/app/facturas/nueva");
+}
+
+function chatDraft(): InvoiceDraft | null {
+  try {
+    const raw = window.sessionStorage.getItem(CHAT_DRAFT_KEY);
+    return raw ? (JSON.parse(raw) as InvoiceDraft) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function NewInvoiceScreen() {
   const company = useCompany();
   const router = useRouter();
-  const [initial] = useState(() => demoDraft(company.projects, company.today));
+  const [initial] = useState(() => chatDraft() ?? demoDraft(company.projects, company.today));
+  useEffect(() => window.sessionStorage.removeItem(CHAT_DRAFT_KEY), []);
   const [customer, setCustomer] = useState(initial.customer);
   const [email, setEmail] = useState(initial.customerEmail);
   const [projectId, setProjectId] = useState(initial.projectId);
@@ -89,6 +108,7 @@ export function NewInvoiceScreen() {
   function issue() {
     const invoice: IssuedInvoice = { ...draft, lines: cleanLines(draft.lines), id: newInvoiceId(), number };
     updateApp((state) => ({ invoices: [invoice, ...state.invoices] }));
+    noteReplace();
     router.replace(`/app/documentos/doc_${invoice.id}`);
   }
 

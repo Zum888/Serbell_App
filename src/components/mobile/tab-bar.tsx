@@ -30,28 +30,16 @@ function DocumentIcon() {
   );
 }
 
-function BusinessIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-[22px]" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-      <circle cx="7.5" cy="7.5" r="3.3" />
-      <circle cx="16.5" cy="7.5" r="3.3" />
-      <circle cx="7.5" cy="16.5" r="3.3" />
-      <circle cx="16.5" cy="16.5" r="3.3" />
-    </svg>
-  );
-}
-
 const TABS = [
   { href: "/app", label: "Inicio", icon: HomeIcon, testId: "tab-inicio" },
-  { href: "/app/finanzas", label: "Finanzas", icon: FinanceIcon, testId: "tab-finanzas" },
+  { href: "/app/finanzas", label: "Dinero", icon: FinanceIcon, testId: "tab-finanzas" },
   { href: "/app/documentos", label: "Documentos", icon: DocumentIcon, testId: "tab-documentos" },
-  { href: "/app/negocio", label: "Negocio", icon: BusinessIcon, testId: "tab-negocio" },
 ];
 
 export function TabBar() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Navegación principal" className="flex items-center justify-around px-6 pb-[max(10px,env(safe-area-inset-bottom))] pt-1.5">
+    <nav aria-label="Navegación principal" className="flex items-center justify-around px-10 pb-[max(8px,env(safe-area-inset-bottom))] pt-1">
       {TABS.map((tab) => {
         const active = tab.href === "/app" ? pathname === "/app" : pathname.startsWith(tab.href);
         const Icon = tab.icon;
@@ -59,15 +47,15 @@ export function TabBar() {
           <Link
             key={tab.href}
             href={tab.href}
-            aria-label={tab.label}
             aria-current={active ? "page" : undefined}
             data-testid={tab.testId}
             className={cn(
-              "grid h-11 w-[68px] place-items-center transition-colors duration-200",
+              "flex h-12 w-[84px] flex-col items-center justify-center gap-0.5 transition-colors duration-200",
               active ? "text-(--m-text)" : "text-[#b0b6bb] hover:text-(--m-muted)",
             )}
           >
             <Icon />
+            <span className="text-[11px] font-medium">{tab.label}</span>
           </Link>
         );
       })}

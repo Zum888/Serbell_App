@@ -84,8 +84,14 @@ test("the web opens the mobile app, onboarding leads to a home that matches the 
   await page.getByTestId("vault-search").fill("zzz");
   await expect(page.getByTestId("vault-empty")).toBeVisible();
 
-  await page.getByTestId("tab-negocio").click();
+  await expect(page.getByTestId("tab-negocio")).toHaveCount(0);
+  await page.getByTestId("tab-inicio").click();
+  await page.getByTestId("sidebar-open").click();
+  await page.getByTestId("sidebar-profile").click();
+  await page.getByTestId("account-business").click();
   await expect(page.getByTestId("business-name")).toHaveText("Constructora New York");
+  await page.getByTestId("screen-back").click();
+  await expect(page.getByTestId("home-greeting")).toBeVisible();
 
   await page.getByTestId("tab-inicio").click();
   await page.getByTestId("composer-plus").click();
@@ -174,7 +180,7 @@ test("a sample US receipt from the gallery is read and linked to its bank purcha
   await expect(page.getByTestId("tax-paid")).toHaveText("$63.58");
 });
 
-test("the left sidebar keeps chats, follow-ups, shortcuts, search and the account", async ({ page }) => {
+test("the left sidebar only holds conversations, search and the account", async ({ page }) => {
   await page.goto("/app/bienvenida");
   await page.getByTestId("welcome-signin").click();
   await page.getByTestId("cognito-submit").click();
@@ -182,17 +188,18 @@ test("the left sidebar keeps chats, follow-ups, shortcuts, search and the accoun
 
   await page.getByTestId("sidebar-open").click();
   const sidebar = page.getByTestId("sidebar");
-  await expect(sidebar.getByTestId("followup").first()).toContainText("Recordatorio a Hudson Yards Homes");
+  await expect(sidebar.getByTestId("followup")).toHaveCount(0);
   await expect(sidebar.getByTestId("chat-history-item")).toHaveText(["Gastos en Home Depot", "Resumen semanal", "Rentabilidad por proyecto"]);
 
   await page.getByTestId("sidebar-search").fill("hudson");
   await expect(sidebar.getByTestId("search-result").filter({ hasText: "Hudson Yards Homes" }).first()).toBeVisible();
   await page.getByTestId("sidebar-search").fill("");
 
-  await page.getByTestId("shortcut-liquidez").click();
+  await page.getByTestId("sidebar-new-chat").click();
+  await expect(page.getByTestId("chat-pending").first()).toContainText("Recordatorio a Hudson Yards Homes");
+  await page.getByTestId("chat-suggestion").filter({ hasText: "¿Me alcanza esta semana?" }).click();
   await expect(page.getByTestId("chat-answer").first()).toContainText("cerrarías la semana con unos $77,450");
-  await page.getByTestId("chat-input").fill("¿Cuánto me deben mis clientes?");
-  await page.getByTestId("chat-send").click();
+  await page.getByTestId("chat-chip").filter({ hasText: "¿Quién me debe?" }).click();
   await expect(page.getByTestId("chat-answer").last()).toContainText("$32,400");
   await expect(page).toHaveURL(/\/app\/chat\?c=chat_/);
 
@@ -207,13 +214,6 @@ test("the left sidebar keeps chats, follow-ups, shortcuts, search and the accoun
   await expect(page.getByTestId("chat-suggestion").first()).toBeVisible();
 
   await page.getByTestId("sidebar-open").click();
-  await page.getByTestId("sidebar-home").click();
-  await expect(page.getByTestId("home-greeting")).toBeVisible();
-
-  await page.getByTestId("tab-finanzas").click();
-  await page.getByTestId("fin-cobrar").click();
-  await expect(page.getByTestId("vista-cobrar")).toBeVisible();
-  await page.getByTestId("sidebar-open").click();
   await page.getByTestId("sidebar-profile").click();
   await page.getByTestId("account-help").click();
   await expect(page.getByTestId("chat-title")).toHaveText("Ayuda");
@@ -221,9 +221,73 @@ test("the left sidebar keeps chats, follow-ups, shortcuts, search and the accoun
 
   await page.getByTestId("sidebar-open").click();
   await page.getByTestId("sidebar-profile").click();
-  await expect(page.getByTestId("account-sheet")).toContainText("Fase 2");
   await page.getByTestId("account-reset").click();
   await expect(page.getByTestId("onboarding-welcome")).toBeVisible();
+});
+
+test("every screen has a way back, and back returns to where the owner came from", async ({ page }) => {
+  await page.goto("/app/bienvenida");
+  await page.getByTestId("welcome-signin").click();
+  await page.getByTestId("cognito-submit").click();
+  await page.getByTestId("onboarding-enter").click();
+
+  await page.getByTestId("tab-finanzas").click();
+  await page.getByTestId("fin-cobrar").click();
+  await expect(page.getByTestId("vista-cobrar")).toBeVisible();
+  await page.getByTestId("screen-back").click();
+  await expect(page.getByTestId("fin-cobrar")).toBeVisible();
+
+  await page.getByTestId("tab-inicio").click();
+  await page.getByTestId("composer-input").click();
+  await expect(page.getByTestId("chat-screen")).toBeVisible();
+  await page.getByTestId("chat-back").click();
+  await expect(page.getByTestId("home-greeting")).toBeVisible();
+
+  await page.goto("/app/finanzas?vista=pagar");
+  await page.getByTestId("screen-back").click();
+  await expect(page).toHaveURL(/\/app\/finanzas$/);
+  await page.goto("/app/chat");
+  await page.getByTestId("chat-back").click();
+  await expect(page.getByTestId("home-greeting")).toBeVisible();
+});
+
+test("the chat creates an invoice by talking, links a saved ticket and both can be undone", async ({ page }) => {
+  await page.goto("/app/bienvenida");
+  await page.getByTestId("welcome-signin").click();
+  await page.getByTestId("cognito-submit").click();
+  await page.getByTestId("onboarding-enter").click();
+
+  await page.getByTestId("composer-input").click();
+  await page.getByTestId("chat-input").fill("Factúrale $8,500 a Hudson Yards Homes por la segunda etapa de la alberca");
+  await page.getByTestId("chat-send").click();
+  const card = page.getByTestId("chat-invoice-card");
+  await expect(card).toContainText("INV-1055");
+  await expect(card).toContainText("Segunda etapa de la alberca");
+  await expect(page.getByTestId("chat-invoice-total")).toHaveText("$8,500");
+  await page.getByTestId("chat-invoice-issue").click();
+  await expect(card).toHaveAttribute("data-status", "issued");
+  await page.getByTestId("card-undo").click();
+  await expect(card).toHaveAttribute("data-status", "undone");
+  await page.goto("/app/finanzas?vista=cobrar");
+  await expect(page.getByTestId("vista-cobrar")).not.toContainText("INV-1055");
+
+  await page.goto("/app");
+  await page.getByTestId("composer-plus").click();
+  await page.getByTestId("capture-gallery").click();
+  await page.getByTestId("sample-receipt").filter({ hasText: "Home Depot" }).click();
+  await page.getByTestId("reading-tx-none").click();
+  await page.getByTestId("sample-save-only").click();
+  await page.keyboard.press("Escape");
+
+  await page.getByTestId("composer-input").click();
+  await page.getByTestId("chat-input").fill("¿Qué compras no tienen comprobante?");
+  await page.getByTestId("chat-send").click();
+  const link = page.getByTestId("chat-link-card");
+  await expect(link).toContainText("Home Depot");
+  await page.getByTestId("chat-link").click();
+  await expect(link).toHaveAttribute("data-status", "linked");
+  await page.getByTestId("card-undo").click();
+  await expect(link).toHaveAttribute("data-status", "undone");
 });
 
 test("a receipt that was not read well can be corrected before it is linked, and edited later", async ({ page }) => {

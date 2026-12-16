@@ -10,10 +10,20 @@ import {
   projectProfit,
   receivables,
 } from "@/lib/mobile/finance";
+import {
+  invoiceCardFrom,
+  isInvoiceRequest,
+  linkCards,
+  NO_CONTEXT,
+  parseInvoiceRequest,
+  reminderCards,
+  type ChatCard,
+  type ChatContext,
+} from "@/lib/mobile/chat-actions";
 import { formatBps, formatMoney, formatSignedMoney } from "@/lib/mobile/money";
 
 export type ChatRow = { label: string; value: string; tone?: "error" | "warning" | "positive" };
-export type ChatReply = { text: string; rows?: ChatRow[]; actions?: { label: string; href: string }[] };
+export type ChatReply = { text: string; rows?: ChatRow[]; actions?: { label: string; href: string }[]; cards?: ChatCard[]; chips?: string[] };
 
 export const TOPICS = ["cobrar", "pagar", "comprobantes", "bancos", "rentabilidad", "semanal", "liquidez", "ayuda"] as const;
 export type Topic = (typeof TOPICS)[number];
@@ -29,14 +39,18 @@ export const TOPIC_TITLES: Record<Topic, string> = {
   ayuda: "Ayuda",
 };
 
-export const SUGGESTIONS = [
-  "¿Cuánto tengo en bancos?",
-  "¿Cuánto me deben mis clientes?",
-  "¿Cuánto debo pagar esta semana?",
-  "¿Cuál proyecto es más rentable?",
-  "¿Cuánto gasté en Home Depot?",
-  "¿Cuánto gané este mes?",
-];
+export const SUGGESTIONS = ["¿Cuánto tengo en bancos?", "¿Me alcanza esta semana?", "¿Cuál proyecto es más rentable?"];
+
+const CHIPS: Record<Topic, string[]> = {
+  cobrar: ["¿Me alcanza esta semana?", "¿Qué pago esta semana?"],
+  pagar: ["¿Me alcanza esta semana?", "¿Quién me debe?"],
+  comprobantes: ["¿Cuánto gasté en Home Depot?", "¿Cuánto tengo en bancos?"],
+  bancos: ["¿Me alcanza esta semana?", "¿Quién me debe?"],
+  rentabilidad: ["¿Cuánto gasté en Home Depot?", "¿Quién me debe?"],
+  semanal: ["¿Quién me debe?", "¿Qué compras no tienen comprobante?"],
+  liquidez: ["¿Quién me debe?", "¿Qué pago esta semana?"],
+  ayuda: ["¿Cuánto tengo en bancos?", "¿Quién me debe?"],
+};
 
 function normalize(text: string): string {
   return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -51,6 +65,7 @@ type Intent =
   | { kind: "topic"; topic: Topic }
   | { kind: "month" }
   | { kind: "hire" }
+  | { kind: "invoice" }
   | { kind: "unknown" };
 
 function merchantKey(merchant: string): string {
@@ -59,12 +74,13 @@ function merchantKey(merchant: string): string {
 
 export function classify(question: string, company: Pick<DemoCompany, "transactions">): Intent {
   const q = normalize(question);
+  if (isInvoiceRequest(question)) return { kind: "invoice" };
   const merchant = company.transactions.find((tx) => tx.amountCents < 0 && merchantKey(tx.merchant).length > 3 && q.includes(merchantKey(tx.merchant)));
   if (merchant && /gast|compr|pag/.test(q)) return { kind: "merchant", merchant };
   if (/ayuda|como funciona|que puedes|que haces/.test(q)) return { kind: "topic", topic: "ayuda" };
   if (/flujo|liquidez|alcanza/.test(q)) return { kind: "topic", topic: "liquidez" };
-  if (/deben|cobrar|clientes|cobranza/.test(q)) return { kind: "topic", topic: "cobrar" };
-  if (/debo|pagar|proveedor|vence/.test(q)) return { kind: "topic", topic: "pagar" };
+  if (/\bdeben?\b|cobrar|clientes|cobranza/.test(q)) return { kind: "topic", topic: "cobrar" };
+  if (/debo|pagar|\bpago\b|proveedor|vence/.test(q)) return { kind: "topic", topic: "pagar" };
   if (/comprobante|ticket|recibo|identificar/.test(q)) return { kind: "topic", topic: "comprobantes" };
   if (/banco|saldo|tengo|efectivo|dinero/.test(q)) return { kind: "topic", topic: "bancos" };
   if (/proyecto|rentab|obra|casa/.test(q)) return { kind: "topic", topic: "rentabilidad" };
@@ -81,6 +97,7 @@ export function titleFor(question: string, company: Pick<DemoCompany, "transacti
   if (intent.kind === "topic") return TOPIC_TITLES[intent.topic];
   if (intent.kind === "month") return "Resultado del mes";
   if (intent.kind === "hire") return "Contratar a alguien";
+  if (intent.kind === "invoice") return "Nueva factura";
   const clean = question.replace(/[¿?¡!]/g, "").trim();
   const text = clean.charAt(0).toUpperCase() + clean.slice(1);
   if (text.length <= 36) return text;
@@ -88,7 +105,7 @@ export function titleFor(question: string, company: Pick<DemoCompany, "transacti
 }
 
 /** Answers come from the same functions the screens use; nothing is estimated by a model. */
-export function answer(question: string, company: DemoCompany, today: Day): ChatReply {
+export function answer(question: string, company: DemoCompany, today: Day, context: ChatContext = NO_CONTEXT): ChatReply {
   const money = (cents: number) => formatMoney(cents, company.currency);
   const intent = classify(question, company);
 
@@ -101,16 +118,18 @@ export function answer(question: string, company: DemoCompany, today: Day): Chat
       rows: rows.map((tx) => ({ label: `${tx.day} · ${tx.category}`, value: money(-tx.amountCents), tone: tx.hasReceipt ? undefined : "warning" })),
     };
   }
-  if (intent.kind === "topic") return topicIntro(intent.topic, company, today);
+  if (intent.kind === "topic") return topicIntro(intent.topic, company, today, context);
+  if (intent.kind === "invoice") return invoiceReply(question, company, today);
   if (intent.kind === "month") {
     const month = periodSummary(company.transactions, today, 30);
     return {
-      text: `En los últimos 30 días el resultado operativo estimado es ${money(month.operatingCents)}, con margen de ${formatBps(month.marginBps)}. Sale de los movimientos bancarios: no es la utilidad neta contable.`,
+      text: `En los últimos 30 días te quedaron ${money(month.operatingCents)} (margen ${formatBps(month.marginBps)}). Lo saco de tus bancos, antes de impuestos.`,
       rows: [
-        { label: "Ingresos cobrados", value: money(month.revenueCents), tone: "positive" },
-        { label: "Costos directos", value: money(month.costCents) },
-        { label: "Gastos operativos", value: money(month.opexCents) },
+        { label: "Cobraste", value: money(month.revenueCents), tone: "positive" },
+        { label: "Costos de obra", value: money(month.costCents) },
+        { label: "Gastos del negocio", value: money(month.opexCents) },
       ],
+      chips: ["¿Cuál proyecto es más rentable?", "¿Me alcanza esta semana?"],
     };
   }
   if (intent.kind === "hire") {
@@ -119,24 +138,55 @@ export function answer(question: string, company: DemoCompany, today: Day): Chat
     };
   }
   return {
-    text: "Todavía no puedo responder eso con los datos que tengo. Puedo decirte cuánto tienes en bancos, quién te debe, qué vence esta semana, cómo van tus proyectos o cuánto gastaste con un proveedor.",
+    text: "Todavía no puedo responder eso con los datos que tengo. Puedo decirte cuánto tienes en bancos, quién te debe, qué vence esta semana o cómo van tus proyectos, y puedo hacer una factura si me dices a quién y por cuánto.",
+    chips: ["¿Cuánto tengo en bancos?", "¿Quién me debe?", "¿Me alcanza esta semana?"],
   };
 }
 
-export function topicIntro(topic: Topic, company: DemoCompany, today: Day): ChatReply {
+function invoiceReply(question: string, company: DemoCompany, today: Day): ChatReply {
+  const money = (cents: number) => formatMoney(cents, company.currency);
+  const request = parseInvoiceRequest(question, company);
+  const card = invoiceCardFrom(request, company, today);
+  if (card) {
+    return {
+      text: `Listo el borrador para ${request.customer}. Revísalo: si está bien, emítela y la sumo a lo que te deben.`,
+      cards: [card],
+    };
+  }
+  if (!request.customer) {
+    const amount = request.amountCents ? `${money(request.amountCents)} ` : "";
+    const concept = request.concept ? ` por ${request.concept.toLowerCase()}` : "";
+    return {
+      text: "¿A quién le facturo? Elige el cliente o escríbelo con el monto y el concepto.",
+      chips: request.customers.slice(0, 3).map((customer) => `Factúrale ${amount}a ${customer}${concept}`),
+      actions: [{ label: "Llenar la factura completa", href: "/app/facturas/nueva" }],
+    };
+  }
+  return {
+    text: `¿Por cuánto le facturo a ${request.customer}? Escríbeme el monto y el concepto, por ejemplo: «Factúrale $5,000 a ${request.customer} por avance de obra».`,
+    actions: [{ label: "Llenar la factura completa", href: "/app/facturas/nueva" }],
+  };
+}
+
+export function topicIntro(topic: Topic, company: DemoCompany, today: Day, context: ChatContext = NO_CONTEXT): ChatReply {
+  return { chips: CHIPS[topic], ...topicReply(topic, company, today, context) };
+}
+
+function topicReply(topic: Topic, company: DemoCompany, today: Day, context: ChatContext): ChatReply {
   const money = (cents: number) => formatMoney(cents, company.currency);
   switch (topic) {
     case "cobrar": {
       const ar = receivables(company.invoices, today);
       return {
         text: ar.overdueCents > 0
-          ? `Te deben ${money(ar.openCents)}. De eso, ${money(ar.overdueCents)} ya venció con ${ar.overdueCustomers.join(" y ")}. Te dejé un recordatorio por cliente para que lo revises antes de enviarlo.`
+          ? `Te deben ${money(ar.openCents)}. De eso, ${money(ar.overdueCents)} ya venció con ${ar.overdueCustomers.join(" y ")}. Abajo tienes un recordatorio listo para cada uno: cópialo y mándalo.`
           : `Te deben ${money(ar.openCents)} y nada está vencido.`,
         rows: ar.open.map((invoice) => ({
           label: `${invoice.customer} · ${invoice.number}`,
           value: `${money(openCents(invoice))} · ${relativeDue(today, invoice.dueOn)}`,
           tone: invoice.dueOn < today ? "error" : undefined,
         })),
+        cards: context.ownerName ? reminderCards(company, context.ownerName, today) : undefined,
         actions: [{ label: "Ver cuentas por cobrar", href: "/app/finanzas?vista=cobrar" }],
       };
     }
@@ -154,10 +204,13 @@ export function topicIntro(topic: Topic, company: DemoCompany, today: Day): Chat
     }
     case "comprobantes": {
       const missing = missingReceipts(company.transactions);
+      const links = linkCards(context.captures, company);
+      const ready = links.length ? ` ${links.length === 1 ? "Ya tengo 1 ticket que coincide" : `Ya tengo ${links.length} tickets que coinciden`} con una compra: tócalo para ligarlo.` : "";
       return {
         text: missing.count
-          ? `Hay ${missing.count} compras sin comprobante por ${money(missing.totalCents)}. Toca + y toma la foto del ticket; yo lo ligo al movimiento.`
-          : "Todas las compras tienen comprobante.",
+          ? `Hay ${missing.count} compras sin comprobante por ${money(missing.totalCents)}. Toca + y toma la foto del ticket; yo lo ligo al movimiento.${ready}`
+          : `Todas las compras tienen comprobante.${ready}`,
+        cards: links.length ? links : undefined,
         rows: missing.rows.map((tx) => ({ label: `${tx.merchant} · ${tx.day}`, value: money(-tx.amountCents), tone: "warning" })),
       };
     }
@@ -194,21 +247,22 @@ export function topicIntro(topic: Topic, company: DemoCompany, today: Day): Chat
       return {
         text: `Esta semana cobraste ${money(week.revenueCents)} y gastaste ${money(week.costCents + week.opexCents)}. Para la próxima: cobra lo vencido (${money(ar.overdueCents)}) antes de pagar ${money(ap.dueSoonCents)} a proveedores.`,
         rows: [
-          { label: "Ingresos cobrados", value: money(week.revenueCents), tone: "positive" },
-          { label: "Costos directos", value: money(week.costCents) },
-          { label: "Gastos operativos", value: money(week.opexCents) },
-          { label: "Resultado estimado", value: money(week.operatingCents) },
+          { label: "Cobraste", value: money(week.revenueCents), tone: "positive" },
+          { label: "Costos de obra", value: money(week.costCents) },
+          { label: "Gastos del negocio", value: money(week.opexCents) },
+          { label: "Te quedó", value: money(week.operatingCents) },
         ],
       };
     }
     case "ayuda":
       return {
-        text: "Soy Serbell, tu director financiero. Respondo con los datos de tus bancos, invoices y comprobantes; si me falta algo, te lo digo. Esto es lo que puedes pedirme:",
+        text: "Soy Serbell, tu director financiero. Respondo con los datos de tus bancos, facturas y comprobantes; si me falta algo, te lo digo. Esto es lo que puedes pedirme:",
         rows: [
           { label: "Saldos y flujo", value: "«¿Cuánto tengo en bancos?» · «¿Me alcanza esta semana?»" },
           { label: "Cobranza y pagos", value: "«¿Quién me debe?» · «¿Qué pago esta semana?»" },
           { label: "Gastos", value: "«¿Cuánto gasté en Home Depot?»" },
           { label: "Proyectos", value: "«¿Cuál proyecto deja más?»" },
+          { label: "Facturas", value: "«Factúrale $5,000 a Hudson Yards Homes por avance de obra»" },
           { label: "Comprobantes", value: "Toca + para mandar la foto de un ticket" },
         ],
       };

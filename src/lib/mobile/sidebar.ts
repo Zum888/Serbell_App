@@ -5,7 +5,7 @@ import { missingReceipts, openCents, payables } from "@/lib/mobile/finance";
 import { formatMoney } from "@/lib/mobile/money";
 import type { Capture } from "@/lib/mobile/store";
 
-export type FollowUp = { id: string; title: string; detail: string; href: string; tone: "error" | "warning" | "neutral" };
+export type FollowUp = { id: string; title: string; detail: string; href: string; tone: "error" | "warning" | "neutral"; prompt?: string };
 
 /** What Serbell left open with the owner: drafts to review, receipts to send, budgets to check. */
 export function followUps(company: Pick<DemoCompany, "invoices" | "transactions" | "projects" | "currency">, captures: Capture[], today: Day): FollowUp[] {
@@ -27,6 +27,7 @@ export function followUps(company: Pick<DemoCompany, "invoices" | "transactions"
       detail: `Listo para revisar · ${money(entry.cents)} vencido`,
       href: "/app/finanzas?vista=cobrar",
       tone: "error",
+      prompt: "¿Quién me debe?",
     });
   }
 
@@ -38,6 +39,7 @@ export function followUps(company: Pick<DemoCompany, "invoices" | "transactions"
       detail: `${money(receipts.totalCents)} · manda la foto y la ligo`,
       href: "/app/chat?tema=comprobantes",
       tone: "neutral",
+      prompt: "¿Qué compras no tienen comprobante?",
     });
   }
 
@@ -61,6 +63,7 @@ export function followUps(company: Pick<DemoCompany, "invoices" | "transactions"
       detail: `${money(over)} arriba de lo previsto`,
       href: "/app/finanzas?vista=rentabilidad",
       tone: "warning",
+      prompt: "¿Cuál proyecto es más rentable?",
     });
   }
   return items;

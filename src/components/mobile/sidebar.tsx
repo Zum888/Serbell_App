@@ -1,21 +1,6 @@
 "use client";
 
-import {
-  CalendarDays,
-  Check,
-  ChevronsUpDown,
-  CircleHelp,
-  Globe2,
-  House,
-  LineChart,
-  PieChart,
-  Plus,
-  RotateCcw,
-  Search,
-  Settings,
-  SquarePen,
-  X,
-} from "lucide-react";
+import { Building2, Check, ChevronsUpDown, CircleHelp, Globe2, RotateCcw, Search, SquarePen, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -25,20 +10,20 @@ import { Sheet } from "@/components/mobile/sheet";
 import { useCompany } from "@/components/mobile/use-company";
 import { demoConversations, groupConversations } from "@/lib/mobile/conversations";
 import { initials } from "@/lib/mobile/names";
-import { followUps, searchAll } from "@/lib/mobile/sidebar";
+import { searchAll } from "@/lib/mobile/sidebar";
 import { resetApp, updateApp } from "@/lib/mobile/store";
 import { cn } from "@/lib/utils";
 
 const SidebarContext = createContext<() => void>(() => {});
 
-export function SidebarProvider({ children, activeChatId = null, showHome = false }: { children: React.ReactNode; activeChatId?: string | null; showHome?: boolean }) {
+export function SidebarProvider({ children, activeChatId = null }: { children: React.ReactNode; activeChatId?: string | null }) {
   const [open, setOpen] = useState(false);
   const openMenu = useCallback(() => setOpen(true), []);
   const closeMenu = useCallback(() => setOpen(false), []);
   return (
     <SidebarContext value={openMenu}>
       {children}
-      <Sidebar open={open} onOpen={openMenu} onClose={closeMenu} activeChatId={activeChatId} showHome={showHome} />
+      <Sidebar open={open} onOpen={openMenu} onClose={closeMenu} activeChatId={activeChatId} />
     </SidebarContext>
   );
 }
@@ -60,14 +45,6 @@ export function MenuButton({ className }: { className?: string }) {
     </button>
   );
 }
-
-const SHORTCUTS = [
-  { topic: "semanal", label: "Resumen semanal", icon: CalendarDays },
-  { topic: "liquidez", label: "Flujo de caja", icon: LineChart },
-  { topic: "rentabilidad", label: "Rentabilidad por proyecto", icon: PieChart },
-] as const;
-
-const TONE_DOT = { error: "bg-(--m-error)", warning: "bg-(--m-warning)", neutral: "bg-(--m-primary)" } as const;
 
 function useEdgeSwipe(enabled: boolean, onOpen: () => void) {
   useEffect(() => {
@@ -95,13 +72,7 @@ function useEdgeSwipe(enabled: boolean, onOpen: () => void) {
   }, [enabled, onOpen]);
 }
 
-function Sidebar({ open, onOpen, onClose, activeChatId, showHome = false }: {
-  open: boolean;
-  onOpen: () => void;
-  onClose: () => void;
-  activeChatId?: string | null;
-  showHome?: boolean;
-}) {
+function Sidebar({ open, onOpen, onClose, activeChatId }: { open: boolean; onOpen: () => void; onClose: () => void; activeChatId?: string | null }) {
   const router = useRouter();
   const newChat = useNewChat();
   const company = useCompany();
@@ -128,7 +99,6 @@ function Sidebar({ open, onOpen, onClose, activeChatId, showHome = false }: {
   }, [open, onClose, account]);
 
   const groups = useMemo(() => groupConversations(app.chats, today), [app.chats, today]);
-  const pending = useMemo(() => followUps(company, app.captures, today), [company, app.captures, today]);
   const results = useMemo(() => searchAll(query, company, app.chats, today), [query, company, app.chats, today]);
 
   const close = () => {
@@ -152,11 +122,8 @@ function Sidebar({ open, onOpen, onClose, activeChatId, showHome = false }: {
         data-testid="sidebar"
         className="drawer-in relative flex h-full w-[86%] max-w-[330px] flex-col bg-(--m-bg) pt-[env(safe-area-inset-top)] shadow-[12px_0_40px_-16px_rgb(21_45_68/0.3)] outline-none"
       >
-        <div className="flex h-14 shrink-0 items-center justify-between pl-5 pr-2">
+        <div className="flex h-14 shrink-0 items-center pl-5 pr-2">
           <Link href="/app" onClick={close} aria-label="Serbell, ir a Inicio"><Wordmark /></Link>
-          <button type="button" onClick={() => { close(); newChat(); }} aria-label="Nuevo chat" className="grid size-11 place-items-center rounded-full" data-testid="sidebar-new-chat-icon">
-            <SquarePen className="size-[20px]" strokeWidth={1.8} />
-          </button>
         </div>
 
         <div className="shrink-0 px-3 pb-2">
@@ -211,49 +178,7 @@ function Sidebar({ open, onOpen, onClose, activeChatId, showHome = false }: {
                     <SquarePen className="size-[18px] text-(--m-muted)" strokeWidth={1.8} /> Nuevo chat
                   </button>
                 </li>
-                {showHome ? (
-                  <li>
-                    <Link href="/app" onClick={close} className="flex h-11 items-center gap-3 rounded-xl px-3 text-[15.5px] active:bg-(--m-sunken)" data-testid="sidebar-home">
-                      <House className="size-[18px] text-(--m-muted)" strokeWidth={1.8} /> Inicio
-                    </Link>
-                  </li>
-                ) : null}
               </ul>
-
-              {pending.length ? (
-                <section className="mt-4" data-testid="sidebar-followups">
-                  <h3 className="flex items-center justify-between px-3 pb-1 text-[13px] font-medium text-(--m-muted)">
-                    Seguimientos de Serbell
-                    <span className="num rounded-full bg-(--m-select) px-2 py-0.5 text-[11.5px] font-semibold text-(--m-primary)">{pending.length}</span>
-                  </h3>
-                  <ul>
-                    {pending.map((item) => (
-                      <li key={item.id}>
-                        <Link href={item.href} onClick={close} className="flex gap-3 rounded-xl px-3 py-2 active:bg-(--m-sunken)" data-testid="followup">
-                          <span className={cn("mt-[7px] size-2 shrink-0 rounded-full", TONE_DOT[item.tone])} />
-                          <span className="min-w-0">
-                            <span className="block truncate text-[15px]">{item.title}</span>
-                            <span className="num block truncate text-[12.5px] text-(--m-muted)">{item.detail}</span>
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
-
-              <section className="mt-4">
-                <h3 className="px-3 pb-1 text-[13px] font-medium text-(--m-muted)">Atajos</h3>
-                <ul>
-                  {SHORTCUTS.map(({ topic, label, icon: Icon }) => (
-                    <li key={topic}>
-                      <Link href={`/app/chat?tema=${topic}`} onClick={close} className="flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] active:bg-(--m-sunken)" data-testid={`shortcut-${topic}`}>
-                        <Icon className="size-[18px] text-(--m-primary)" strokeWidth={1.8} /> {label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </section>
 
               {groups.map((group) => (
                 <section key={group.label} className="mt-4" data-testid="chat-group">
@@ -303,8 +228,7 @@ function Sidebar({ open, onOpen, onClose, activeChatId, showHome = false }: {
             </span>
             <Check className="size-5 text-(--m-primary)" />
           </li>
-          <AccountSoon icon={<Plus className="size-5" strokeWidth={1.7} />} title="Agregar otra empresa" />
-          <AccountLink href="/app/negocio" onClick={() => { setAccount(false); close(); }} icon={<Settings className="size-5" strokeWidth={1.7} />} title="Configuración" testId="account-settings" />
+          <AccountLink href="/app/negocio" onClick={() => { setAccount(false); close(); }} icon={<Building2 className="size-5" strokeWidth={1.7} />} title="Tu negocio: proyectos, clientes y equipo" testId="account-business" />
           <AccountLink href="/app/chat?tema=ayuda" onClick={() => { setAccount(false); close(); }} icon={<CircleHelp className="size-5" strokeWidth={1.7} />} title="Ayuda" testId="account-help" />
           <li>
             <Link href="/" className="flex h-14 items-center gap-3" data-testid="account-back-to-web">
@@ -337,16 +261,6 @@ function AccountLink({ href, onClick, icon, title, testId }: { href: string; onC
         <span className="grid size-10 place-items-center text-(--m-muted)">{icon}</span>
         <span className="flex-1 text-[16px]">{title}</span>
       </Link>
-    </li>
-  );
-}
-
-function AccountSoon({ icon, title }: { icon: React.ReactNode; title: string }) {
-  return (
-    <li className="flex h-14 items-center gap-3 text-(--m-muted)">
-      <span className="grid size-10 place-items-center">{icon}</span>
-      <span className="flex-1 text-[16px]">{title}</span>
-      <span className="text-[13px] text-[#a3aab0]">Fase 2</span>
     </li>
   );
 }

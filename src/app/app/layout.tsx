@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
+import { NavTracker } from "@/components/mobile/back";
 import { Isotipo } from "@/components/mobile/brand";
 import { BrowserOnly } from "@/components/mobile/browser-only";
 import "./mobile.css";
@@ -49,6 +50,7 @@ export default function MobileLayout({ children }: { children: React.ReactNode }
           </div>
           <div className="h-full sm:pt-[47px]">
             <Suspense fallback={<Loading />}>
+              <NavTracker />
               <BrowserOnly>{children}</BrowserOnly>
             </Suspense>
           </div>

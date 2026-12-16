@@ -4,7 +4,7 @@ import { ArrowLeftRight, Copy, HandCoins, Landmark, PieChart, Plus, Receipt } fr
 import Link from "next/link";
 import { useState } from "react";
 import { BankLogo } from "@/components/mobile/bank-logo";
-import { Card, FilterTabs, Pill, RowLink, ScreenTitle, SectionLabel, SoonRow } from "@/components/mobile/screen-bits";
+import { Card, FilterTabs, Pill, RowLink, ScreenTitle, SectionLabel } from "@/components/mobile/screen-bits";
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany, type ActiveCompany } from "@/components/mobile/use-company";
 import { formatShortDay, relativeDue } from "@/lib/mobile/dates";
@@ -20,6 +20,7 @@ import {
   projectProfit,
   receivables,
 } from "@/lib/mobile/finance";
+import { reminderMessage } from "@/lib/mobile/chat-actions";
 import { formatBps, formatMoney } from "@/lib/mobile/money";
 import type { Vista } from "@/lib/mobile/routes";
 import { salesTaxSummary } from "@/lib/mobile/tax";
@@ -53,43 +54,33 @@ function Overview({ company }: { company: ActiveCompany }) {
   const receipts = missingReceipts(company.transactions);
   return (
     <div>
-      <ScreenTitle title="Finanzas" />
+      <ScreenTitle title="Dinero" />
       <FilterTabs items={PERIODS} value={period} onChange={setPeriod} label="Periodo" testIdPrefix="period" />
       <Card className="mt-4 px-5 py-5">
-        <p className="text-[13px] text-(--m-muted)">Resultado operativo estimado · últimos {period.days} días</p>
+        <p className="text-[13px] text-(--m-muted)">Lo que te quedó · últimos {period.days} días</p>
         <p className={cn("num display mt-1 text-[34px] font-semibold leading-none", summary.operatingCents < 0 && "text-(--m-error)")} data-testid="operating-result">
           {money(summary.operatingCents)}
         </p>
         <p className="mt-2 text-[13px] text-(--m-muted)">Margen {formatBps(summary.marginBps)}</p>
         <dl className="mt-5 space-y-3 border-t border-(--m-border) pt-4 text-[15px]">
-          <div className="flex justify-between"><dt className="text-(--m-muted)">Ingresos cobrados</dt><dd className="num font-medium" data-testid="period-revenue">{money(summary.revenueCents)}</dd></div>
-          <div className="flex justify-between"><dt className="text-(--m-muted)">Costos directos</dt><dd className="num font-medium">{money(summary.costCents)}</dd></div>
-          <div className="flex justify-between"><dt className="text-(--m-muted)">Gastos operativos</dt><dd className="num font-medium">{money(summary.opexCents)}</dd></div>
+          <div className="flex justify-between"><dt className="text-(--m-muted)">Cobraste</dt><dd className="num font-medium" data-testid="period-revenue">{money(summary.revenueCents)}</dd></div>
+          <div className="flex justify-between"><dt className="text-(--m-muted)">Costos de obra</dt><dd className="num font-medium">{money(summary.costCents)}</dd></div>
+          <div className="flex justify-between"><dt className="text-(--m-muted)">Gastos del negocio</dt><dd className="num font-medium">{money(summary.opexCents)}</dd></div>
         </dl>
-        <p className="mt-4 text-[12px] text-(--m-muted)">Calculado con los movimientos bancarios. No es la utilidad neta contable.</p>
+        <p className="mt-4 text-[12px] text-(--m-muted)">Sale de tus bancos, antes de impuestos.</p>
       </Card>
 
       <SectionLabel>Tu dinero</SectionLabel>
       <Card className="divide-y divide-(--m-border) overflow-hidden">
         <RowLink href="/app/finanzas?vista=bancos" icon={<Landmark className="size-[18px]" strokeWidth={1.7} />} title="Bancos y tarjetas" detail={`${bank.cashCount} cuentas · ${bank.creditCount} tarjeta`} value={money(bank.cashCents)} testId="fin-bancos" />
-        <RowLink href="/app/finanzas?vista=cobrar" icon={<HandCoins className="size-[18px]" strokeWidth={1.7} />} title="Cuentas por cobrar" detail={ar.overdueCents ? `${money(ar.overdueCents)} vencido` : "Nada vencido"} tone={ar.overdueCents ? "error" : undefined} value={money(ar.openCents)} testId="fin-cobrar" />
-        <RowLink href="/app/finanzas?vista=pagar" icon={<Receipt className="size-[18px]" strokeWidth={1.7} />} title="Cuentas por pagar" detail={`${money(ap.dueSoonCents)} esta semana`} tone={ap.dueSoonCents ? "warning" : undefined} value={money(ap.openCents)} testId="fin-pagar" />
+        <RowLink href="/app/finanzas?vista=cobrar" icon={<HandCoins className="size-[18px]" strokeWidth={1.7} />} title="Te deben" detail={ar.overdueCents ? `${money(ar.overdueCents)} vencido` : "Nada vencido"} tone={ar.overdueCents ? "error" : undefined} value={money(ar.openCents)} testId="fin-cobrar" />
+        <RowLink href="/app/finanzas?vista=pagar" icon={<Receipt className="size-[18px]" strokeWidth={1.7} />} title="Debes pagar" detail={`${money(ap.dueSoonCents)} esta semana`} tone={ap.dueSoonCents ? "warning" : undefined} value={money(ap.openCents)} testId="fin-pagar" />
         <RowLink href="/app/finanzas?vista=movimientos" icon={<ArrowLeftRight className="size-[18px]" strokeWidth={1.7} />} title="Movimientos" detail={receipts.count ? `${receipts.count} sin comprobante` : "Todos con comprobante"} tone={receipts.count ? "warning" : undefined} testId="fin-movimientos" />
-        <RowLink href="/app/finanzas?vista=rentabilidad" icon={<PieChart className="size-[18px]" strokeWidth={1.7} />} title="Rentabilidad por proyecto" detail={`${company.projects.length} proyectos activos`} testId="fin-rentabilidad" />
+        <RowLink href="/app/finanzas?vista=rentabilidad" icon={<PieChart className="size-[18px]" strokeWidth={1.7} />} title="Tus proyectos" detail={`${company.projects.length} proyectos activos`} testId="fin-rentabilidad" />
       </Card>
 
       <TaxSummary company={company} />
 
-      <SectionLabel>Próximamente</SectionLabel>
-      <Card className="divide-y divide-(--m-border) overflow-hidden">
-        <SoonRow title="Conciliación" phase="Fase 2" />
-        <SoonRow title="Categorías" phase="Fase 2" />
-        <SoonRow title="Reembolsos" phase="Fase 2" />
-        <SoonRow title="Compromisos recurrentes" phase="Fase 2" />
-        <SoonRow title="Presupuestos" phase="Fase 3" />
-        <SoonRow title="Estados financieros" phase="Fase 3" />
-        <SoonRow title="Resúmenes semanales" phase="Fase 3" />
-      </Card>
     </div>
   );
 }
@@ -139,10 +130,6 @@ function Totals({ items }: { items: { label: string; value: string; tone?: "erro
       ))}
     </div>
   );
-}
-
-function reminderText(invoice: Invoice, company: ActiveCompany): string {
-  return `Hola, ${invoice.customer}. Les recordamos que la factura ${invoice.number} por ${formatMoney(openCents(invoice), company.currency)} venció el ${formatShortDay(invoice.dueOn)}. ¿Nos confirman la fecha de pago? Gracias, ${company.ownerName} · ${company.legalName}`;
 }
 
 function Receivables({ company }: { company: ActiveCompany }) {
@@ -202,11 +189,11 @@ function Receivables({ company }: { company: ActiveCompany }) {
       <Sheet open={reminder !== null} onClose={() => setReminder(null)} title="Recordatorio de cobro" testId="reminder-sheet">
         {reminder ? (
           <div className="pb-2">
-            <p className="rounded-2xl bg-(--m-sunken) px-4 py-3.5 text-[15px] leading-relaxed">{reminderText(reminder, company)}</p>
+            <p className="rounded-2xl bg-(--m-sunken) px-4 py-3.5 text-[15px] leading-relaxed">{reminderMessage(reminder, company)}</p>
             <button
               type="button"
               onClick={() => {
-                void navigator.clipboard?.writeText(reminderText(reminder, company)).then(() => setCopied(true), () => setCopied(false));
+                void navigator.clipboard?.writeText(reminderMessage(reminder, company)).then(() => setCopied(true), () => setCopied(false));
               }}
               className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-(--m-primary) text-[15px] font-medium text-white"
             >

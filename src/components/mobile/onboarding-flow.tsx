@@ -3,6 +3,7 @@
 import { Check, ChevronLeft, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { noteReplace } from "@/components/mobile/back";
 import { Isotipo, Wordmark } from "@/components/mobile/brand";
 import { Field } from "@/components/mobile/composer";
 import { PlaidDemo } from "@/components/mobile/plaid-demo";
@@ -53,7 +54,10 @@ export function OnboardingFlow() {
   const restart = () => { resetApp(); setStep("welcome"); };
 
   useEffect(() => {
-    if (state.onboarded) router.replace("/app");
+    if (state.onboarded) {
+      noteReplace();
+      router.replace("/app");
+    }
   }, [state.onboarded, router]);
 
   if (state.onboarded) return null;
@@ -122,7 +126,7 @@ export function OnboardingFlow() {
             </button>
           </div>
         ) : null}
-        {step === "ready" ? <Ready name={state.basics?.firstName ?? DEMO_OWNER} onRestart={restart} onEnter={() => { updateApp({ onboarded: true }); router.replace("/app"); }} /> : null}
+        {step === "ready" ? <Ready name={state.basics?.firstName ?? DEMO_OWNER} onRestart={restart} onEnter={() => { updateApp({ onboarded: true }); noteReplace(); router.replace("/app"); }} /> : null}
       </div>
     </div>
   );
