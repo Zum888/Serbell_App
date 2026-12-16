@@ -20,23 +20,41 @@ export type VaultItem = {
 };
 
 export const TYPE_LABEL: Record<VaultItem["type"], string> = {
-  invoice: "Invoice emitida",
-  bill: "Bill recibido",
+  invoice: "Factura a cliente",
+  bill: "Factura de proveedor",
   ticket: "Ticket",
   statement: "Estado de cuenta",
   contract: "Contrato",
   quote: "Cotización",
-  capture: "Comprobante capturado",
+  capture: "Comprobante",
   expense: "Gasto manual",
 };
 
-export const STATUS_LABEL: Record<VaultItem["status"], string> = {
-  conciliado: "Conciliado",
-  pendiente: "Pendiente de revisión",
-  sin_movimiento: "Sin movimiento",
-  archivado: "Archivado",
-  ilegible: "Ilegible",
+export type DocState = {
+  label: string | null;
+  tone: "error" | "warning" | "positive" | "muted";
+  needsAction: boolean;
+  summary: string;
 };
+
+/** What a document is waiting for, in the owner's words rather than an internal status. */
+export function docState(item: VaultItem): DocState {
+  if (item.status === "ilegible") return { label: "Foto ilegible", tone: "error", needsAction: true, summary: "No se alcanza a leer. Toma otra foto con más luz." };
+  if (item.type === "expense") return { label: "Falta comprobante", tone: "warning", needsAction: true, summary: "Registraste el gasto, pero falta la foto del ticket." };
+  if (item.type === "capture" && !item.transactionId) return { label: "Sin ligar", tone: "warning", needsAction: true, summary: "Falta decirme de qué compra del banco es." };
+  if (item.type === "invoice") {
+    return item.status === "conciliado"
+      ? { label: "Cobrada", tone: "positive", needsAction: false, summary: "Tu cliente ya la pagó completa." }
+      : { label: "Por cobrar", tone: "muted", needsAction: false, summary: "Tu cliente todavía no la paga completa." };
+  }
+  if (item.type === "bill") {
+    return item.status === "conciliado"
+      ? { label: "Pagada", tone: "positive", needsAction: false, summary: "Ya la pagaste." }
+      : { label: "Por pagar", tone: "muted", needsAction: false, summary: "Todavía no la pagas." };
+  }
+  if (item.transactionId) return { label: "Ligado al banco", tone: "positive", needsAction: false, summary: "Está ligado a su movimiento del banco." };
+  return { label: null, tone: "muted", needsAction: false, summary: "Guardado para consulta." };
+}
 
 export function vaultItems(company: ActiveCompany): VaultItem[] {
   const project = new Map(company.projects.map((item) => [item.id, item.name]));
@@ -46,7 +64,7 @@ export function vaultItems(company: ActiveCompany): VaultItem[] {
     return {
       id: capture.id,
       type: "capture",
-      title: linked ? linked.category : capture.kind === "pdf" ? "Documento PDF" : "Foto de comprobante",
+      title: linked ? linked.category : capture.kind === "pdf" ? "PDF" : "Foto",
       party: linked?.merchant ?? capture.fileName,
       day: capture.savedAt.slice(0, 10),
       amountCents: linked ? -linked.amountCents : null,

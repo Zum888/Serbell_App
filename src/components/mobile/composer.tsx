@@ -2,8 +2,9 @@
 
 import { AlertCircle, ArrowUp, Camera, Check, FilePlus2, FileText, ImageIcon, PenLine, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Isotipo } from "@/components/mobile/brand";
+import { onOpenCapture } from "@/components/mobile/capture-events";
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany } from "@/components/mobile/use-company";
 import { checkUpload } from "@/lib/mobile/capture";
@@ -59,6 +60,8 @@ export function Composer() {
   const gallery = useRef<HTMLInputElement>(null);
   const documentInput = useRef<HTMLInputElement>(null);
   const missing = missingReceipts(company.transactions);
+
+  useEffect(() => onOpenCapture(() => setMenu(true)), []);
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -137,7 +140,7 @@ export function Composer() {
           {OPTIONS.map((option) => (
             <li key={option.label}>
               <button type="button" onClick={() => pick(option.action)} data-testid={`capture-${option.action}`} className="flex h-14 w-full items-center gap-4 text-left text-[16px]">
-                <span className="grid size-10 place-items-center rounded-full bg-(--m-sunken) text-(--m-primary)">
+                <span className="grid size-10 place-items-center text-(--m-muted)">
                   <option.icon className="size-5" strokeWidth={1.7} />
                 </span>
                 {option.label}
@@ -146,11 +149,11 @@ export function Composer() {
           ))}
           <li>
             <div className="flex h-14 w-full items-center gap-4 text-[16px] text-(--m-muted)" aria-disabled="true">
-              <span className="grid size-10 place-items-center rounded-full bg-(--m-sunken)">
+              <span className="grid size-10 place-items-center">
                 <FilePlus2 className="size-5" strokeWidth={1.7} />
               </span>
               Crear invoice
-              <span className="ml-auto rounded-full bg-(--m-sunken) px-2.5 py-1 text-[12px]">Fase 2</span>
+              <span className="ml-auto text-[13px] text-[#a3aab0]">Fase 2</span>
             </div>
           </li>
         </ul>
@@ -169,7 +172,7 @@ export function Composer() {
             <div data-testid="capture-saved" className="text-left">
               <span className="mx-auto grid size-12 place-items-center rounded-full bg-[#e3efe8] text-(--m-positive)"><Check className="size-6" /></span>
               <p className="display mt-4 text-center text-[19px] font-semibold">Guardado</p>
-              <p className="mt-1 text-center text-[14px] text-(--m-muted)">Quedó en Documentos, pendiente de revisión.</p>
+              <p className="mt-1 text-center text-[14px] text-(--m-muted)">Quedó en Documentos. Dime de qué compra es y lo ligo.</p>
               {missing.count > 0 ? (
                 <>
                   <p className="mt-6 text-[13px] font-medium text-(--m-muted)">¿Es de alguna de estas compras?</p>

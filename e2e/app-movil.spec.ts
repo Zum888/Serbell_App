@@ -127,7 +127,20 @@ test("a photo too small to read is saved as illegible, and a PDF can be linked t
 
   await page.getByTestId("tab-documentos").click();
   await page.getByTestId("vault-filter-pendientes").click();
-  await expect(page.getByTestId("vault-row").filter({ hasText: "ticket.png" })).toBeVisible();
+  await expect(page.getByTestId("vault-row").filter({ hasText: "ticket.png" })).toContainText("Foto ilegible");
+  await expect(page.getByTestId("vault-row").filter({ hasText: "lowes.pdf" })).toHaveCount(0);
+
+  await page.getByTestId("vault-upload").click();
+  await expect(page.getByTestId("capture-sheet")).toBeVisible();
+  await page.getByTestId("capture-document-input").setInputFiles({ name: "depot.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%demo") });
+  await expect(page.getByTestId("capture-saved")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByTestId("vault-row").filter({ hasText: "depot.pdf" }).click();
+  await expect(page.getByTestId("document-state")).toContainText("Sin ligar");
+  await page.getByTestId("document-link").click();
+  await page.getByTestId("document-link-option").first().click();
+  await expect(page.getByTestId("document-state")).toContainText("Ligado a");
+  await expect(page.getByTestId("document-link")).toHaveCount(0);
 });
 
 test("the left sidebar keeps chats, follow-ups, shortcuts, search and the account", async ({ page }) => {
