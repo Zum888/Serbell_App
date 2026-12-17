@@ -58,7 +58,7 @@ export function HomeScreen() {
                         {item.detail}
                       </span>
                     </span>
-                    <ChevronRight className="size-5 shrink-0 text-[#a3aab0]" />
+                    <ChevronRight className="size-5 shrink-0 text-(--m-faint)" />
                   </Link>
                 </li>
               );

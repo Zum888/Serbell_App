@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, Check, ChevronsUpDown, CircleHelp, Globe2, RotateCcw, Search, SquarePen, X } from "lucide-react";
+import { Building2, Check, ChevronsUpDown, CircleHelp, Globe2, Moon, RotateCcw, Search, SquarePen, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -8,9 +8,11 @@ import { createPortal } from "react-dom";
 import { Wordmark } from "@/components/mobile/brand";
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany } from "@/components/mobile/use-company";
+import { setThemePref, useThemePref } from "@/components/mobile/use-theme";
 import { demoConversations, groupConversations } from "@/lib/mobile/conversations";
 import { initials } from "@/lib/mobile/names";
 import { searchAll } from "@/lib/mobile/sidebar";
+import { THEME_OPTIONS } from "@/lib/mobile/theme";
 import { resetApp, updateApp } from "@/lib/mobile/store";
 import { cn } from "@/lib/utils";
 
@@ -79,6 +81,7 @@ function Sidebar({ open, onOpen, onClose, activeChatId }: { open: boolean; onOpe
   const { app, today } = company;
   const [query, setQuery] = useState("");
   const [account, setAccount] = useState(false);
+  const theme = useThemePref();
   const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -112,7 +115,7 @@ function Sidebar({ open, onOpen, onClose, activeChatId }: { open: boolean; onOpe
 
   return createPortal(
     <div className="absolute inset-0 flex">
-      <button type="button" aria-label="Cerrar menú" onClick={close} className="fade-in absolute inset-0 bg-[#152d44]/25" data-testid="sidebar-backdrop" />
+      <button type="button" aria-label="Cerrar menú" onClick={close} className="fade-in absolute inset-0 bg-(--m-scrim)" data-testid="sidebar-backdrop" />
       <div
         ref={panel}
         role="dialog"
@@ -134,7 +137,7 @@ function Sidebar({ open, onOpen, onClose, activeChatId }: { open: boolean; onOpe
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Buscar en Serbell"
               aria-label="Buscar en Serbell"
-              className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-[#8b939a]"
+              className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-(--m-muted)"
               data-testid="sidebar-search"
             />
             {query ? (
@@ -206,7 +209,7 @@ function Sidebar({ open, onOpen, onClose, activeChatId }: { open: boolean; onOpe
 
         <div className="shrink-0 border-t border-(--m-border) px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2">
           <button type="button" onClick={() => setAccount(true)} className="flex h-14 w-full items-center gap-3 rounded-xl px-2 text-left active:bg-(--m-sunken)" data-testid="sidebar-profile">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-(--m-primary) text-[14px] font-semibold text-white">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-(--m-primary) text-[14px] font-semibold text-(--m-on-primary)">
               {company.ownerName.charAt(0).toUpperCase()}
             </span>
             <span className="min-w-0 flex-1">
@@ -227,6 +230,27 @@ function Sidebar({ open, onOpen, onClose, activeChatId }: { open: boolean; onOpe
               <span className="text-[13px] text-(--m-muted)">{company.industry} · {company.currency} · Dueño</span>
             </span>
             <Check className="size-5 text-(--m-primary)" />
+          </li>
+          <li className="py-3" data-testid="theme-picker">
+            <p className="flex items-center gap-3 text-[16px]">
+              <span className="grid size-10 place-items-center text-(--m-muted)"><Moon className="size-5" strokeWidth={1.7} /></span>
+              Apariencia
+            </p>
+            <div role="radiogroup" aria-label="Apariencia" className="ml-[52px] mt-1 flex rounded-full bg-(--m-sunken) p-1">
+              {THEME_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={theme === option.id}
+                  onClick={() => setThemePref(option.id)}
+                  className={cn("h-9 flex-1 rounded-full text-[14px]", theme === option.id ? "bg-(--m-surface) font-medium shadow-(--m-shadow)" : "text-(--m-muted)")}
+                  data-testid={`theme-${option.id}`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
           </li>
           <AccountLink href="/app/negocio" onClick={() => { setAccount(false); close(); }} icon={<Building2 className="size-5" strokeWidth={1.7} />} title="Tu negocio: proyectos, clientes y equipo" testId="account-business" />
           <AccountLink href="/app/chat?tema=ayuda" onClick={() => { setAccount(false); close(); }} icon={<CircleHelp className="size-5" strokeWidth={1.7} />} title="Ayuda" testId="account-help" />

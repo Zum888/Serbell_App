@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { NavTracker } from "@/components/mobile/back";
 import { Isotipo } from "@/components/mobile/brand";
 import { BrowserOnly } from "@/components/mobile/browser-only";
+import { THEME_SCRIPT } from "@/lib/mobile/theme";
 import "./mobile.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -16,7 +17,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f7f6f4",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f6f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0b" },
+  ],
   viewportFit: "cover",
 };
 
@@ -30,10 +34,11 @@ function Loading() {
 
 export default function MobileLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`serbell-app ${inter.variable} min-h-dvh bg-(--m-bg) sm:bg-[#ebe8e3]`}>
+    <div className={`serbell-app ${inter.variable} min-h-dvh bg-(--m-bg) sm:bg-(--m-desk)`} suppressHydrationWarning>
+      <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       <Link
         href="/"
-        className="fixed left-6 top-6 hidden items-center gap-2 rounded-full bg-white/70 px-4 py-2 text-sm text-(--m-muted) backdrop-blur hover:text-(--m-text) sm:flex"
+        className="fixed left-6 top-6 hidden items-center gap-2 rounded-full bg-(--m-surface)/70 px-4 py-2 text-sm text-(--m-muted) backdrop-blur hover:text-(--m-text) sm:flex"
         data-testid="back-to-web"
       >
         <ArrowLeft className="size-4" /> Volver a la web

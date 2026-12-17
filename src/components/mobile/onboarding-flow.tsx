@@ -144,7 +144,7 @@ function Welcome({ onCreate, onSignIn }: { onCreate: () => void; onSignIn: () =>
           Serbell organiza tus bancos y comprobantes, entiende tus números y te dice qué atender.
         </p>
       </div>
-      <button type="button" onClick={onCreate} className="h-[52px] w-full rounded-full bg-(--m-primary) text-[16px] font-medium text-white" data-testid="welcome-create">
+      <button type="button" onClick={onCreate} className="h-[52px] w-full rounded-full bg-(--m-primary) text-[16px] font-medium text-(--m-on-primary)" data-testid="welcome-create">
         Crear cuenta
       </button>
       <button type="button" onClick={onSignIn} className="mt-2 h-[52px] w-full rounded-full text-[16px] font-medium text-(--m-text)" data-testid="welcome-signin">
@@ -179,7 +179,7 @@ function CognitoShell({ children, onBack, onRestart }: { children: React.ReactNo
 }
 
 const cognitoInput = "mt-1 h-11 w-full rounded-md border border-[#c9c5bd] bg-white px-3 text-[16px] outline-none focus:border-(--m-primary) focus:ring-2 focus:ring-(--m-select)";
-const cognitoButton = "mt-6 h-11 w-full rounded-md bg-(--m-primary) text-[15px] font-semibold text-white";
+const cognitoButton = "mt-6 h-11 w-full rounded-md bg-(--m-primary) text-[15px] font-semibold text-(--m-on-primary)";
 
 function CognitoAuth({
   mode,
@@ -310,7 +310,7 @@ function StepHeader({ title, detail }: { title: string; detail: string }) {
 
 function NextButton({ testId }: { testId: string }) {
   return (
-    <button type="submit" className="mt-8 h-[52px] w-full rounded-full bg-(--m-primary) text-[16px] font-medium text-white" data-testid={testId}>
+    <button type="submit" className="mt-8 h-[52px] w-full rounded-full bg-(--m-primary) text-[16px] font-medium text-(--m-on-primary)" data-testid={testId}>
       Continuar
     </button>
   );
@@ -328,7 +328,7 @@ function Chips<T extends string>({ options, value, onChange, testId }: { options
           data-testid={`${testId}-${option}`}
           className={cn(
             "h-10 rounded-full px-4 text-[14.5px] transition",
-            option === value ? "bg-(--m-primary) text-white" : "border border-(--m-border) bg-(--m-surface)",
+            option === value ? "bg-(--m-primary) text-(--m-on-primary)" : "border border-(--m-border) bg-(--m-surface)",
           )}
         >
           {option}
@@ -475,7 +475,7 @@ function Ready({ name, onEnter, onRestart }: { name: string; onEnter: () => void
         <h1 className="display mt-8 text-[28px] font-semibold leading-tight">{reviewing ? "Revisando tus finanzas…" : `Todo listo, ${name}.`}</h1>
         <p className="mt-2 text-[15px] text-(--m-muted)">{reviewing ? "Bancos, cuentas por cobrar y comprobantes." : "Ya sé qué deberíamos atender primero."}</p>
       </div>
-      <button type="button" disabled={reviewing} onClick={onEnter} className="h-[52px] w-full rounded-full bg-(--m-primary) text-[16px] font-medium text-white transition-opacity disabled:opacity-0" data-testid="onboarding-enter">
+      <button type="button" disabled={reviewing} onClick={onEnter} className="h-[52px] w-full rounded-full bg-(--m-primary) text-[16px] font-medium text-(--m-on-primary) transition-opacity disabled:opacity-0" data-testid="onboarding-enter">
         Entrar a Serbell
       </button>
       <button type="button" onClick={onRestart} className="mt-2 h-12 w-full text-[15px] font-medium text-(--m-muted)" data-testid="onboarding-restart-ready">

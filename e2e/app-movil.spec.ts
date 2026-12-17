@@ -232,6 +232,15 @@ test("the left sidebar only holds conversations, search and the account", async 
 
   await page.getByTestId("sidebar-open").click();
   await page.getByTestId("sidebar-profile").click();
+  await page.getByTestId("theme-dark").click();
+  await expect(page.locator(".serbell-app")).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(page.locator(".serbell-app")).toHaveAttribute("data-theme", "dark");
+  await page.getByTestId("sidebar-open").click();
+  await page.getByTestId("sidebar-profile").click();
+  await expect(page.getByTestId("theme-dark")).toHaveAttribute("aria-checked", "true");
+  await page.getByTestId("theme-system").click();
+  await expect(page.locator(".serbell-app")).not.toHaveAttribute("data-theme", /.+/);
   await page.getByTestId("account-reset").click();
   await expect(page.getByTestId("onboarding-welcome")).toBeVisible();
 });

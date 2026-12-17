@@ -319,7 +319,7 @@ function Receivables({ company }: { company: ActiveCompany }) {
               onClick={() => {
                 void navigator.clipboard?.writeText(reminderMessage(reminder, company)).then(() => setCopied(true), () => setCopied(false));
               }}
-              className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-(--m-primary) text-[15px] font-medium text-white"
+              className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-(--m-primary) text-[15px] font-medium text-(--m-on-primary)"
             >
               <Copy className="size-4" /> {copied ? "Copiado" : "Copiar texto"}
             </button>

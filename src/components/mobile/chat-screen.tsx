@@ -131,7 +131,7 @@ export function ChatScreen({ conversationId, topic }: { conversationId: string |
                           <span className="block truncate text-[15px] font-medium">{item.title}</span>
                           <span className="block truncate text-[13px] text-(--m-muted)">{item.detail}</span>
                         </span>
-                        <ChevronRight className="size-4 shrink-0 text-[#a3aab0]" />
+                        <ChevronRight className="size-4 shrink-0 text-(--m-faint)" />
                       </button>
                     </li>
                   ))}
@@ -143,7 +143,7 @@ export function ChatScreen({ conversationId, topic }: { conversationId: string |
                 <li key={suggestion}>
                   <button type="button" onClick={() => send(suggestion)} className="flex w-full items-center justify-between gap-3 border-b border-(--m-border) py-3 text-left text-[15px] active:opacity-60" data-testid="chat-suggestion">
                     {suggestion}
-                    <ArrowUpRight className="size-4 shrink-0 text-[#a3aab0]" />
+                    <ArrowUpRight className="size-4 shrink-0 text-(--m-faint)" />
                   </button>
                 </li>
               ))}
@@ -208,9 +208,9 @@ export function ChatScreen({ conversationId, topic }: { conversationId: string |
             placeholder="Escríbele a Serbell…"
             aria-label="Mensaje para Serbell"
             data-testid="chat-input"
-            className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-[#8b939a]"
+            className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-(--m-muted)"
           />
-          <button type="submit" aria-label="Enviar" disabled={!draft.trim() || thinking} className="grid size-9 place-items-center rounded-full bg-(--m-primary) text-white disabled:opacity-40" data-testid="chat-send">
+          <button type="submit" aria-label="Enviar" disabled={!draft.trim() || thinking} className="grid size-9 place-items-center rounded-full bg-(--m-primary) text-(--m-on-primary) disabled:opacity-40" data-testid="chat-send">
             <ArrowUp className="size-[18px]" strokeWidth={2.2} />
           </button>
         </div>
@@ -227,7 +227,7 @@ function CardView({ card, company, onChange }: { card: ChatCard; company: Active
 }
 
 const CARD = "mt-3 rounded-[18px] bg-(--m-surface) p-4 shadow-(--m-shadow)";
-const PRIMARY = "flex h-10 items-center justify-center rounded-full bg-(--m-primary) px-5 text-[14.5px] font-medium text-white active:opacity-80";
+const PRIMARY = "flex h-10 items-center justify-center rounded-full bg-(--m-primary) px-5 text-[14.5px] font-medium text-(--m-on-primary) active:opacity-80";
 const SECONDARY = "flex h-10 items-center justify-center rounded-full px-4 text-[14.5px] font-medium text-(--m-primary) active:bg-(--m-sunken)";
 
 function Undo({ onClick }: { onClick: () => void }) {

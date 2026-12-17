@@ -12,7 +12,7 @@ export function BankLogo({ institution, size = 22, ring = false }: { institution
   return (
     <span
       className={cn("grid shrink-0 place-items-center rounded-full font-semibold", ring && "ring-2 ring-(--m-surface)")}
-      style={{ width: size, height: size, background: logo.bg, color: logo.fg, fontSize: size * 0.45 }}
+      style={{ width: size, height: size, background: logo.bg, color: logo.fg, fontSize: size * 0.45, boxShadow: ring ? undefined : "inset 0 0 0 1px var(--m-border)" }}
       aria-hidden
     >
       {logo.mark}

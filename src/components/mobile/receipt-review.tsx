@@ -67,14 +67,14 @@ export function ReceiptReview({
   }
 
   const input = (field: keyof Reading) =>
-    cn("h-12 w-full rounded-2xl bg-(--m-sunken) px-4 text-[16px] outline-none focus:ring-2 focus:ring-(--m-select)", doubt(field) && "bg-[#fbf1e6] ring-1 ring-(--m-warning)");
+    cn("h-12 w-full rounded-2xl bg-(--m-sunken) px-4 text-[16px] outline-none focus:ring-2 focus:ring-(--m-select)", doubt(field) && "bg-(--m-warning-soft) ring-1 ring-(--m-warning)");
   const caption = (label: string) => <span className="mb-1.5 block text-[13px] font-medium text-(--m-muted)">{label}</span>;
   const hint = (field: keyof Reading) => (doubt(field) ? <span className="mt-1 block text-[12.5px] text-(--m-warning)">No se leyó bien, revísalo</span> : null);
 
   return (
     <form onSubmit={submit} className="text-left" data-testid="receipt-review">
       {pending.length ? (
-        <p className="mb-4 flex gap-2 rounded-2xl bg-[#fbf1e6] px-4 py-3 text-[14px] leading-snug text-[#8a5a24]" data-testid="reading-doubt">
+        <p className="mb-4 flex gap-2 rounded-2xl bg-(--m-warning-soft) px-4 py-3 text-[14px] leading-snug text-(--m-warning-strong)" data-testid="reading-doubt">
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
           No pude leer todo con seguridad. Compara lo marcado con la foto y corrígelo antes de guardar.
         </p>
@@ -148,7 +148,7 @@ export function ReceiptReview({
         {candidates.map((tx) => (
           <li key={tx.id}>
             <button type="button" onClick={() => pick(tx)} className="flex h-14 w-full items-center gap-3 text-left" aria-pressed={tx.id === selectedId} data-testid="reading-tx">
-              <span className={cn("grid size-5 shrink-0 place-items-center rounded-full border", tx.id === selectedId ? "border-(--m-primary) bg-(--m-primary) text-white" : "border-[#c3c8cc]")}>
+              <span className={cn("grid size-5 shrink-0 place-items-center rounded-full border", tx.id === selectedId ? "border-(--m-primary) bg-(--m-primary) text-(--m-on-primary)" : "border-(--m-faint)")}>
                 {tx.id === selectedId ? <Check className="size-3" strokeWidth={3} /> : null}
               </span>
               <span className="min-w-0 flex-1">
@@ -161,7 +161,7 @@ export function ReceiptReview({
         ))}
         <li>
           <button type="button" onClick={() => pick(null)} className="flex h-12 w-full items-center gap-3 text-left text-[15px] text-(--m-muted)" aria-pressed={selectedId === null} data-testid="reading-tx-none">
-            <span className={cn("grid size-5 shrink-0 place-items-center rounded-full border", selectedId === null ? "border-(--m-primary) bg-(--m-primary) text-white" : "border-[#c3c8cc]")}>
+            <span className={cn("grid size-5 shrink-0 place-items-center rounded-full border", selectedId === null ? "border-(--m-primary) bg-(--m-primary) text-(--m-on-primary)" : "border-(--m-faint)")}>
               {selectedId === null ? <Check className="size-3" strokeWidth={3} /> : null}
             </span>
             No ligar por ahora
@@ -170,7 +170,7 @@ export function ReceiptReview({
       </ul>
 
       {error ? <p className="mt-3 text-[13px] text-(--m-error)">{error}</p> : null}
-      <button type="submit" className="mt-5 h-12 w-full rounded-full bg-(--m-primary) text-[15px] font-medium text-white" data-testid={selectedId ? "sample-link" : "sample-save-only"}>
+      <button type="submit" className="mt-5 h-12 w-full rounded-full bg-(--m-primary) text-[15px] font-medium text-(--m-on-primary)" data-testid={selectedId ? "sample-link" : "sample-save-only"}>
         {selectedId ? "Ligar y guardar" : "Guardar sin ligar"}
       </button>
     </form>

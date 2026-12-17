@@ -51,7 +51,7 @@ export function TabBar() {
             data-testid={tab.testId}
             className={cn(
               "flex h-12 w-[84px] flex-col items-center justify-center gap-0.5 transition-colors duration-200",
-              active ? "text-(--m-text)" : "text-[#b0b6bb] hover:text-(--m-muted)",
+              active ? "text-(--m-text)" : "text-(--m-faint) hover:text-(--m-muted)",
             )}
           >
             <Icon />

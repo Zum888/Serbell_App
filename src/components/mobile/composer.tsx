@@ -148,7 +148,7 @@ export function Composer() {
           type="button"
           onClick={() => router.push("/app/chat")}
           data-testid="composer-input"
-          className="h-full flex-1 text-left text-[16px] text-[#8b939a]"
+          className="h-full flex-1 text-left text-[16px] text-(--m-muted)"
         >
           Escríbele a Serbell…
         </button>
@@ -156,7 +156,7 @@ export function Composer() {
           type="button"
           onClick={() => router.push("/app/chat")}
           aria-label="Enviar"
-          className="grid size-9 place-items-center rounded-full bg-(--m-primary) text-white"
+          className="grid size-9 place-items-center rounded-full bg-(--m-primary) text-(--m-on-primary)"
         >
           <ArrowUp className="size-[18px]" strokeWidth={2.2} />
         </button>
@@ -247,7 +247,7 @@ export function Composer() {
           ) : null}
           {flow?.step === "saved" ? (
             <div data-testid="capture-saved" className="text-left">
-              <span className="mx-auto grid size-12 place-items-center rounded-full bg-[#e3efe8] text-(--m-positive)"><Check className="size-6" /></span>
+              <span className="mx-auto grid size-12 place-items-center rounded-full bg-(--m-positive-soft) text-(--m-positive)"><Check className="size-6" /></span>
               <p className="display mt-4 text-center text-[19px] font-semibold">Guardado</p>
               <p className="mt-1 text-center text-[14px] text-(--m-muted)">Quedó en Documentos. Dime de qué compra es y lo ligo.</p>
               {missing.count > 0 ? (
@@ -276,21 +276,21 @@ export function Composer() {
           ) : null}
           {flow?.step === "linked" ? (
             <div data-testid="capture-linked">
-              <span className="mx-auto grid size-12 place-items-center rounded-full bg-[#e3efe8] text-(--m-positive)"><Check className="size-6" /></span>
+              <span className="mx-auto grid size-12 place-items-center rounded-full bg-(--m-positive-soft) text-(--m-positive)"><Check className="size-6" /></span>
               <p className="display mt-4 text-[19px] font-semibold">Ligado a {flow.merchant}</p>
               <p className="mt-1 text-[14px] text-(--m-muted)">La compra ya tiene comprobante.</p>
-              <button type="button" onClick={() => setFlow(null)} className="mt-6 h-12 w-full rounded-full bg-(--m-primary) text-[15px] font-medium text-white">Listo</button>
+              <button type="button" onClick={() => setFlow(null)} className="mt-6 h-12 w-full rounded-full bg-(--m-primary) text-[15px] font-medium text-(--m-on-primary)">Listo</button>
             </div>
           ) : null}
           {flow?.step === "failed" ? (
             <div data-testid={flow.illegible ? "capture-illegible" : "capture-error"}>
-              <span className={cn("mx-auto grid size-12 place-items-center rounded-full", flow.illegible ? "bg-[#f5ece2] text-(--m-warning)" : "bg-[#f6e6e2] text-(--m-error)")}>
+              <span className={cn("mx-auto grid size-12 place-items-center rounded-full", flow.illegible ? "bg-(--m-warning-soft) text-(--m-warning)" : "bg-(--m-error-soft) text-(--m-error)")}>
                 <AlertCircle className="size-6" />
               </span>
               <p className="display mt-4 text-[19px] font-semibold">{flow.illegible ? "No se alcanza a leer" : "No se pudo guardar"}</p>
               <p className="mt-1 text-[14px] text-(--m-muted)">{flow.message}</p>
               {flow.illegible ? <p className="mt-1 text-[13px] text-(--m-muted)">Lo guardé de todos modos como ilegible.</p> : null}
-              <button type="button" onClick={() => { setFlow(null); camera.current?.click(); }} className="mt-6 h-12 w-full rounded-full bg-(--m-primary) text-[15px] font-medium text-white">Intentar otra vez</button>
+              <button type="button" onClick={() => { setFlow(null); camera.current?.click(); }} className="mt-6 h-12 w-full rounded-full bg-(--m-primary) text-[15px] font-medium text-(--m-on-primary)">Intentar otra vez</button>
             </div>
           ) : null}
         </div>
@@ -341,12 +341,12 @@ function ExpenseSheet({ open, onClose }: { open: boolean; onClose: () => void })
     <Sheet open={open} onClose={close} title={saved ? undefined : "Registrar gasto"} testId="expense-sheet">
       {saved ? (
         <div className="pb-2 pt-6 text-center" data-testid="expense-saved">
-          <span className="mx-auto grid size-12 place-items-center rounded-full bg-[#e3efe8] text-(--m-positive)"><Check className="size-6" /></span>
+          <span className="mx-auto grid size-12 place-items-center rounded-full bg-(--m-positive-soft) text-(--m-positive)"><Check className="size-6" /></span>
           <p className="display mt-4 text-[19px] font-semibold">Gasto registrado</p>
           <p className="mt-1 text-[14px] text-(--m-muted)">
             {paidWith === "personal" ? "Quedó como posible reembolso. Tu contador confirma cómo se registra." : "Quedó en Documentos, pendiente de comprobante."}
           </p>
-          <button type="button" onClick={close} className="mt-6 h-12 w-full rounded-full bg-(--m-primary) text-[15px] font-medium text-white">Listo</button>
+          <button type="button" onClick={close} className="mt-6 h-12 w-full rounded-full bg-(--m-primary) text-[15px] font-medium text-(--m-on-primary)">Listo</button>
         </div>
       ) : (
         <form onSubmit={save} className="space-y-4 pb-2 pt-1">
@@ -381,7 +381,7 @@ function ExpenseSheet({ open, onClose }: { open: boolean; onClose: () => void })
             </div>
           </Field>
           {error ? <p className="text-[13px] text-(--m-error)">{error}</p> : null}
-          <button type="submit" className="h-12 w-full rounded-full bg-(--m-primary) text-[15px] font-medium text-white" data-testid="expense-save">Guardar</button>
+          <button type="submit" className="h-12 w-full rounded-full bg-(--m-primary) text-[15px] font-medium text-(--m-on-primary)" data-testid="expense-save">Guardar</button>
         </form>
       )}
     </Sheet>

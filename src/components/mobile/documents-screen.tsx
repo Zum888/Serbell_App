@@ -102,7 +102,7 @@ export function DocumentsScreen() {
                   <span className="block text-[15.5px]">{toReview === 1 ? "1 documento por revisar" : `${toReview} documentos por revisar`}</span>
                   <span className="block text-[13px] text-(--m-muted)">Fotos sin ligar o gastos sin ticket</span>
                 </span>
-                <ChevronRight className="size-[18px] shrink-0 text-[#b8bec3]" />
+                <ChevronRight className="size-[18px] shrink-0 text-(--m-faint)" />
               </button>
             ) : null}
             {missing.count ? (
@@ -131,7 +131,7 @@ export function DocumentsScreen() {
           placeholder="Buscar proveedor, cliente o importe"
           aria-label="Buscar documentos"
           data-testid="vault-search"
-          className="h-11 w-full rounded-xl bg-(--m-sunken) pl-10 pr-4 text-[16px] outline-none placeholder:text-[#8b939a]"
+          className="h-11 w-full rounded-xl bg-(--m-sunken) pl-10 pr-4 text-[16px] outline-none placeholder:text-(--m-muted)"
         />
       </div>
       <div className="mt-2">
@@ -348,7 +348,7 @@ export function DocumentDetail({ id }: { id: string }) {
         </>
       ) : null}
       {item.note ? <p className="mx-6 mt-4 text-[13px] text-(--m-muted)">{item.note}</p> : null}
-      {item.source === "demo" ? <p className="mx-6 mt-4 text-[12.5px] text-[#a3aab0]">Dato de demostración.</p> : null}
+      {item.source === "demo" ? <p className="mx-6 mt-4 text-[12.5px] text-(--m-faint)">Dato de demostración.</p> : null}
 
       <Sheet open={editing} onClose={() => setEditing(false)} title={item.transactionId ? "Editar datos" : "Completa y liga"} testId="document-edit-sheet">
         {editing ? (
@@ -373,7 +373,7 @@ export function DocumentDetail({ id }: { id: string }) {
 
 function PrimaryAction({ children, onClick, testId }: { children: React.ReactNode; onClick: () => void; testId: string }) {
   return (
-    <button type="button" onClick={onClick} className="h-12 w-full rounded-full bg-(--m-primary) text-[15.5px] font-medium text-white" data-testid={testId}>
+    <button type="button" onClick={onClick} className="h-12 w-full rounded-full bg-(--m-primary) text-[15.5px] font-medium text-(--m-on-primary)" data-testid={testId}>
       {children}
     </button>
   );

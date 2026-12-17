@@ -36,7 +36,7 @@ export function Sheet({
   if (!host) return null;
   return createPortal(
     <div className="absolute inset-0 flex flex-col justify-end">
-      <button type="button" aria-label="Cerrar" onClick={onClose} className="fade-in absolute inset-0 bg-[#152d44]/25" />
+      <button type="button" aria-label="Cerrar" onClick={onClose} className="fade-in absolute inset-0 bg-(--m-scrim)" />
       <div
         ref={panel}
         role="dialog"

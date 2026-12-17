@@ -75,13 +75,13 @@ export function BusinessScreen() {
           <span className="grid size-9 place-items-center text-(--m-muted)"><Users className="size-[18px]" strokeWidth={1.7} /></span>
           <span className="flex-1 text-[15.5px] font-medium">Clientes</span>
           <span className="text-[14px] text-(--m-muted)">{customers.length}</span>
-          <ChevronRight className="size-5 text-[#a3aab0]" />
+          <ChevronRight className="size-5 text-(--m-faint)" />
         </button>
         <button type="button" onClick={() => setList("proveedores")} className="flex min-h-[60px] w-full items-center gap-3.5 px-4 text-left">
           <span className="grid size-9 place-items-center text-(--m-muted)"><Truck className="size-[18px]" strokeWidth={1.7} /></span>
           <span className="flex-1 text-[15.5px] font-medium">Proveedores</span>
           <span className="text-[14px] text-(--m-muted)">{vendors.length}</span>
-          <ChevronRight className="size-5 text-[#a3aab0]" />
+          <ChevronRight className="size-5 text-(--m-faint)" />
         </button>
       </Card>
 

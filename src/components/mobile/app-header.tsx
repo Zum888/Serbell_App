@@ -57,7 +57,7 @@ export function AppHeader() {
           <li className="flex h-16 items-center gap-3 text-(--m-muted)">
             <span className="grid size-10 place-items-center"><Plus className="size-5" strokeWidth={1.7} /></span>
             <span className="flex-1 text-[16px]">Agregar otra empresa</span>
-            <span className="text-[13px] text-[#a3aab0]">Fase 2</span>
+            <span className="text-[13px] text-(--m-faint)">Fase 2</span>
           </li>
         </ul>
       </Sheet>

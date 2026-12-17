@@ -53,7 +53,7 @@ export function RowLink({
         ) : null}
       </span>
       {value ? <span className="num text-[15px] font-medium">{value}</span> : null}
-      <ChevronRight className="size-[18px] shrink-0 text-[#b8bec3]" />
+      <ChevronRight className="size-[18px] shrink-0 text-(--m-faint)" />
     </Link>
   );
 }
@@ -62,7 +62,7 @@ export function SoonRow({ title, phase }: { title: string; phase: string }) {
   return (
     <div className="flex h-12 items-center justify-between px-4 text-[15px] text-(--m-muted)" aria-disabled="true">
       {title}
-      <span className="text-[13px] text-[#a3aab0]">{phase}</span>
+      <span className="text-[13px] text-(--m-faint)">{phase}</span>
     </div>
   );
 }

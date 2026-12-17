@@ -68,7 +68,7 @@ export function BankStrip({ company }: { company: ActiveCompany }) {
       <Link
         href="/app/finanzas?vista=bancos"
         data-testid="bank-strip"
-        className="flex w-full items-center gap-3 rounded-[20px] bg-(--m-surface) py-3 pl-3.5 pr-2.5 text-left shadow-[0_1px_2px_rgb(21_45_68/0.04),0_10px_30px_-18px_rgb(21_45_68/0.25)]"
+        className="flex w-full items-center gap-3 rounded-[20px] bg-(--m-surface) py-3 pl-3.5 pr-2.5 text-left shadow-(--m-shadow)"
       >
         <span className="flex -space-x-1.5">
           {bank.institutions.map((institution) => (
