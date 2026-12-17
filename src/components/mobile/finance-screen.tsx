@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownLeft, ArrowUpRight, Check, ChevronRight, Clock, Copy, CreditCard, PieChart, Plus, ReceiptText, Sparkles, TrendingUp } from "lucide-react";
+import { Check, ChevronRight, Clock, Copy, CreditCard, PieChart, Plus, ReceiptText, Sparkles, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -76,84 +76,105 @@ function Summary({ company }: { company: ActiveCompany }) {
   const ap = payables(company.bills, company.today);
   const from = addDays(company.today, -29);
   const pnl = profitAndLoss(company.transactions, from, company.today);
-  const incomes = topCustomers(company.transactions, from, company.today);
-  const expenses = topExpenses(company.transactions, from, company.today);
+  const previousFrom = addDays(from, -30);
+  const before = profitAndLoss(company.transactions, previousFrom, addDays(from, -1));
+  const firstDay = company.transactions.reduce((min, tx) => (tx.day < min ? tx.day : min), company.today);
+  const change = previousFrom >= firstDay ? changeBps(pnl.netCents, before.netCents) : null;
+  const spentCents = pnl.costCents + pnl.opexCents;
+  const scale = Math.max(pnl.revenueCents, spentCents, 1);
+  const rows = (rank === "ingresos" ? topCustomers : topExpenses)(company.transactions, from, company.today).slice(0, 3);
   const leaks = findLeaks(company, company.today);
   const activeProjects = company.projects.filter((project) => project.status === "active").length;
   return (
-    <div data-testid="fin-resumen">
-      <SectionHead title="Últimos 30 días" detail={`${formatShortDay(from)} – ${formatShortDay(company.today)}`} />
-      <Card className="overflow-hidden shadow-(--m-shadow)">
-        <div className="grid grid-cols-3 divide-x divide-(--m-border) py-3.5">
-          <TotalCell label="Ingresos" value={`+${money(pnl.revenueCents)}`} className="text-(--m-positive)" testId="fin-total-in" />
-          <TotalCell label="Gastos" value={`−${money(pnl.costCents + pnl.opexCents)}`} testId="fin-total-out" />
-          <TotalCell label="Utilidad" value={money(pnl.netCents)} className={pnl.netCents < 0 ? "text-(--m-error)" : undefined} testId="fin-total-net" />
+    <div className="mt-4 space-y-3" data-testid="fin-resumen">
+      <Panel title="Utilidad" detail={`${formatShortDay(from)} – ${formatShortDay(company.today)}`} href="/app/finanzas?seccion=pnl" link="Ver P&L" testId="fin-profit">
+        <div className="flex items-end justify-between gap-3 px-4">
+          <p className={cn("num display text-[34px] font-semibold leading-none tracking-tight", pnl.netCents < 0 && "text-(--m-error)")} data-testid="fin-total-net">{money(pnl.netCents)}</p>
+          {change !== null ? (
+            <span className={cn("num mb-1 rounded-full px-2 py-0.5 text-[12px] font-medium", change >= 0 ? "bg-(--m-positive-soft) text-(--m-positive)" : "bg-(--m-error-soft) text-(--m-error)")}>
+              {change >= 0 ? "▲" : "▼"} {formatBps(Math.abs(change))} vs 30 días antes
+            </span>
+          ) : null}
         </div>
-        <div className="mx-4 grid grid-cols-2 rounded-full bg-(--m-sunken) p-1" role="tablist" aria-label="Ranking">
-          {([["ingresos", "Top ingresos"], ["gastos", "Top gastos"]] as const).map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={rank === id} onClick={() => setRank(id)} className={cn("h-8 rounded-full text-[13.5px]", rank === id ? "bg-(--m-surface) font-semibold shadow-(--m-shadow)" : "text-(--m-muted)")} data-testid={`fin-rank-${id}`}>
-              {label}
-            </button>
-          ))}
+        <div className="mt-4 space-y-3 px-4 pb-4">
+          <FlowBar label="Ingresos" value={`+${money(pnl.revenueCents)}`} width={pnl.revenueCents / scale} tone="in" testId="fin-total-in" />
+          <FlowBar label="Gastos" value={`−${money(spentCents)}`} width={spentCents / scale} tone="out" testId="fin-total-out" />
         </div>
-        <div className="mt-1 pb-1">
-          {rank === "ingresos" ? (
-            <Ranking rows={incomes} tone="in" currency={company.currency} empty="No entró dinero en estos 30 días." detail={(row) => `${formatBps(row.shareBps)} de tus ingresos`} testId="fin-top-income" />
-          ) : (
-            <Ranking rows={expenses} tone="out" currency={company.currency} empty="No hubo gastos en estos 30 días." detail={(row) => row.category} testId="fin-top-expense" />
-          )}
+      </Panel>
+
+      <Panel title="Facturas abiertas" testId="fin-open">
+        <div className="divide-y divide-(--m-border)">
+          <OpenRow
+            href="/app/finanzas?vista=cobrar"
+            testId="fin-cobrar"
+            title="Por cobrar"
+            count={ar.open.length === 1 ? "1 factura" : `${ar.open.length} facturas`}
+            value={money(ar.openCents)}
+            parts={[
+              { label: "Vencido", cents: ar.overdueCents, className: "bg-(--m-error)", text: "text-(--m-error)" },
+              { label: "Por vencer", cents: ar.openCents - ar.overdueCents, className: "bg-(--m-positive)", text: "text-(--m-muted)" },
+            ]}
+            money={money}
+          />
+          <OpenRow
+            href="/app/finanzas?vista=pagar"
+            testId="fin-pagar"
+            title="Por pagar"
+            count={ap.open.length === 1 ? "1 bill" : `${ap.open.length} bills`}
+            value={money(ap.openCents)}
+            parts={[
+              { label: "Vencido", cents: ap.overdueCents, className: "bg-(--m-error)", text: "text-(--m-error)" },
+              { label: "Esta semana", cents: ap.dueSoonCents, className: "bg-(--m-warning)", text: "text-(--m-warning)" },
+              { label: "Después", cents: ap.openCents - ap.overdueCents - ap.dueSoonCents, className: "bg-(--m-chart-out)", text: "text-(--m-muted)" },
+            ]}
+            money={money}
+          />
         </div>
-      </Card>
+      </Panel>
 
-      <SectionHead title="Por cobrar y por pagar" detail="Facturas abiertas" />
-      <div className="mx-5 grid grid-cols-2 gap-3">
-        <OpenCard
-          href="/app/finanzas?vista=cobrar"
-          testId="fin-cobrar"
-          title="Por cobrar"
-          value={money(ar.openCents)}
-          count={ar.open.length === 1 ? "1 factura" : `${ar.open.length} facturas`}
-          detail={ar.overdueCents ? `${money(ar.overdueCents)} vencido` : "Nada vencido"}
-          tone={ar.overdueCents ? "error" : undefined}
-          icon={<ArrowDownLeft className="size-4" strokeWidth={2} />}
-          positive
-        />
-        <OpenCard
-          href="/app/finanzas?vista=pagar"
-          testId="fin-pagar"
-          title="Por pagar"
-          value={money(ap.openCents)}
-          count={ap.open.length === 1 ? "1 bill" : `${ap.open.length} bills`}
-          detail={ap.dueSoonCents ? `${money(ap.dueSoonCents)} esta semana` : "Nada esta semana"}
-          tone={ap.dueSoonCents ? "warning" : undefined}
-          icon={<ArrowUpRight className="size-4" strokeWidth={2} />}
-        />
-      </div>
+      <Panel
+        title={rank === "ingresos" ? "Top ingresos" : "Top gastos"}
+        detail="Últimos 30 días"
+        testId="fin-rank"
+        action={
+          <div className="flex rounded-full bg-(--m-sunken) p-0.5" role="tablist" aria-label="Ranking">
+            {([["ingresos", "Ingresos"], ["gastos", "Gastos"]] as const).map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={rank === id} onClick={() => setRank(id)} className={cn("h-7 rounded-full px-3 text-[12.5px]", rank === id ? "bg-(--m-surface) font-semibold shadow-(--m-shadow)" : "text-(--m-muted)")} data-testid={`fin-rank-${id}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+        }
+      >
+        {rank === "ingresos" ? (
+          <Ranking rows={rows} tone="in" currency={company.currency} empty="No entró dinero en estos 30 días." detail={(row) => `${formatBps(row.shareBps)} del total`} testId="fin-top-income" />
+        ) : (
+          <Ranking rows={rows} tone="out" currency={company.currency} empty="No hubo gastos en estos 30 días." detail={(row) => row.category} testId="fin-top-expense" />
+        )}
+      </Panel>
 
-      <div className="flex items-end justify-between gap-3 px-6 pb-2 pt-7">
-        <h2 className="flex items-center gap-2 text-[16px] font-semibold"><Sparkles className="size-4 text-(--m-primary)" strokeWidth={1.9} /> Qué mejorar</h2>
-        <span className="text-[12px] text-(--m-muted)">Fugas que detectó Serbell</span>
-      </div>
-      {leaks.length ? (
-        <ul className="mx-5 space-y-2" data-testid="fin-leaks">
-          {leaks.map((leak) => (
-            <li key={leak.id}>
-              <Link href={leak.href} className="press flex items-start gap-3 rounded-[20px] bg-(--m-surface) px-4 py-3.5" data-testid={`fin-leak-${leak.id}`}>
-                <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-(--m-warning-soft) text-(--m-warning-strong)">{LEAK_ICON[leak.id]}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="num block text-[15px] font-semibold leading-snug">{leak.title}</span>
-                  <span className="num mt-0.5 block text-[13px] leading-snug text-(--m-muted)">{leak.detail}</span>
-                  <span className="mt-1.5 inline-flex items-center gap-0.5 text-[13px] font-medium text-(--m-primary)">{leak.action} <ChevronRight className="size-3.5" /></span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mx-5 rounded-[20px] bg-(--m-surface) px-5 py-5 text-center text-[14px] text-(--m-muted)" data-testid="fin-leaks-none">No detecté fugas. Te aviso si aparece algo.</p>
-      )}
+      <Panel title="Qué mejorar" detail="Fugas que detectó Serbell" icon={<Sparkles className="size-3.5 text-(--m-primary)" strokeWidth={2} />} testId="fin-improve">
+        {leaks.length ? (
+          <ul className="divide-y divide-(--m-border)" data-testid="fin-leaks">
+            {leaks.map((leak) => (
+              <li key={leak.id}>
+                <Link href={leak.href} className="flex items-start gap-3 px-4 py-3 active:bg-(--m-sunken)" data-testid={`fin-leak-${leak.id}`}>
+                  <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-[10px] bg-(--m-warning-soft) text-(--m-warning-strong)">{LEAK_ICON[leak.id]}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="num block text-[14.5px] font-semibold leading-snug">{leak.title}</span>
+                    <span className="num mt-0.5 block text-[12.5px] leading-snug text-(--m-muted)">{leak.detail}</span>
+                    <span className="mt-1 inline-flex items-center text-[12.5px] font-medium text-(--m-primary)">{leak.action}<ChevronRight className="size-3.5" /></span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="px-4 pb-4 text-[13.5px] text-(--m-muted)" data-testid="fin-leaks-none">No detecté fugas. Te aviso si aparece algo.</p>
+        )}
+      </Panel>
 
-      <Card className="mt-6 overflow-hidden">
+      <Card className="overflow-hidden">
         <RowLink href="/app/finanzas?vista=rentabilidad" icon={<PieChart className="size-[18px]" strokeWidth={1.7} />} title="Cuánto deja cada proyecto" detail={activeProjects === 1 ? "1 proyecto activo" : `${activeProjects} proyectos activos`} testId="fin-rentabilidad" />
       </Card>
       <TaxSummary company={company} />
@@ -162,34 +183,65 @@ function Summary({ company }: { company: ActiveCompany }) {
 }
 
 const LEAK_ICON: Record<Leak["id"], React.ReactNode> = {
-  receipts: <ReceiptText className="size-[18px]" strokeWidth={1.8} />,
-  overdue: <Clock className="size-[18px]" strokeWidth={1.8} />,
-  budget: <TrendingUp className="size-[18px]" strokeWidth={1.8} />,
-  card: <CreditCard className="size-[18px]" strokeWidth={1.8} />,
-  growth: <TrendingUp className="size-[18px]" strokeWidth={1.8} />,
+  receipts: <ReceiptText className="size-4" strokeWidth={1.8} />,
+  overdue: <Clock className="size-4" strokeWidth={1.8} />,
+  budget: <TrendingUp className="size-4" strokeWidth={1.8} />,
+  card: <CreditCard className="size-4" strokeWidth={1.8} />,
+  growth: <TrendingUp className="size-4" strokeWidth={1.8} />,
 };
 
-function OpenCard({ href, testId, title, value, count, detail, tone, icon, positive = false }: { href: string; testId: string; title: string; value: string; count: string; detail: string; tone?: "error" | "warning"; icon: React.ReactNode; positive?: boolean }) {
+function Panel({ title, detail, href, link, icon, action, testId, children }: { title: string; detail?: string; href?: string; link?: string; icon?: React.ReactNode; action?: React.ReactNode; testId: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="press flex flex-col rounded-[22px] bg-(--m-surface) px-4 pb-3.5 pt-3.5 shadow-(--m-shadow)" data-testid={testId}>
-      <span className="flex items-center justify-between">
-        <span className={cn("grid size-7 place-items-center rounded-full", positive ? "bg-(--m-positive-soft) text-(--m-positive)" : "bg-(--m-sunken) text-(--m-muted)")}>{icon}</span>
-        <ChevronRight className="size-4 text-(--m-faint)" />
-      </span>
-      <span className="mt-2.5 text-[13px] text-(--m-muted)">{title}</span>
-      <span className="num text-[24px] font-semibold leading-tight tracking-tight">{value}</span>
-      <span className="num mt-1 text-[12px] text-(--m-muted)">{count}</span>
-      <span className={cn("num text-[12.5px] font-medium", tone === "error" ? "text-(--m-error)" : tone === "warning" ? "text-(--m-warning)" : "text-(--m-muted)")}>{detail}</span>
-    </Link>
+    <section className="mx-5 overflow-hidden rounded-[22px] bg-(--m-surface) shadow-(--m-shadow)" data-testid={testId}>
+      <header className="flex min-h-12 items-center justify-between gap-3 px-4 pb-2 pt-3.5">
+        <span className="min-w-0">
+          <span className="flex items-center gap-1.5 text-[15px] font-semibold">{icon}{title}</span>
+          {detail ? <span className="block truncate text-[12px] text-(--m-muted)">{detail}</span> : null}
+        </span>
+        {action ?? (href ? (
+          <Link href={href} className="flex shrink-0 items-center text-[13px] font-medium text-(--m-primary)">{link}<ChevronRight className="size-3.5" /></Link>
+        ) : null)}
+      </header>
+      {children}
+    </section>
   );
 }
 
-function TotalCell({ label, value, className, testId }: { label: string; value: string; className?: string; testId: string }) {
+function FlowBar({ label, value, width, tone, testId }: { label: string; value: string; width: number; tone: "in" | "out"; testId: string }) {
   return (
-    <div className="px-3 text-center">
-      <p className="text-[12px] text-(--m-muted)">{label}</p>
-      <p className={cn("num mt-0.5 text-[16px] font-semibold", className)} data-testid={testId}>{value}</p>
+    <div>
+      <div className="flex items-baseline justify-between text-[13px]">
+        <span className="text-(--m-muted)">{label}</span>
+        <span className={cn("num font-semibold", tone === "in" && "text-(--m-positive)")} data-testid={testId}>{value}</span>
+      </div>
+      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-(--m-sunken)">
+        <div className={cn("h-full rounded-full", tone === "in" ? "bg-(--m-positive)" : "bg-(--m-chart-out)")} style={{ width: `${Math.max(2, Math.round(width * 100))}%` }} />
+      </div>
     </div>
+  );
+}
+
+type Part = { label: string; cents: number; className: string; text: string };
+
+function OpenRow({ href, testId, title, count, value, parts, money }: { href: string; testId: string; title: string; count: string; value: string; parts: Part[]; money: (cents: number) => string }) {
+  const total = parts.reduce((sum, part) => sum + part.cents, 0);
+  const shown = parts.filter((part) => part.cents > 0);
+  return (
+    <Link href={href} className="block px-4 py-3 active:bg-(--m-sunken)" data-testid={testId}>
+      <span className="flex items-baseline justify-between gap-3">
+        <span className="text-[14.5px] font-medium">{title} <span className="num text-[12.5px] font-normal text-(--m-muted)">· {count}</span></span>
+        <span className="flex items-center gap-1">
+          <span className="num text-[17px] font-semibold">{value}</span>
+          <ChevronRight className="size-4 text-(--m-faint)" />
+        </span>
+      </span>
+      <span className="mt-2 flex h-2 gap-0.5 overflow-hidden rounded-full bg-(--m-sunken)">
+        {total ? shown.map((part) => <span key={part.label} className={cn("h-full", part.className)} style={{ width: `${(part.cents * 100) / total}%` }} />) : null}
+      </span>
+      <span className="num mt-1.5 flex flex-wrap gap-x-3 text-[12px]">
+        {shown.length ? shown.map((part) => <span key={part.label} className={part.text}>{part.label} {money(part.cents)}</span>) : <span className="text-(--m-muted)">Nada pendiente</span>}
+      </span>
+    </Link>
   );
 }
 
@@ -416,10 +468,10 @@ function Ranking({ rows, tone, currency, empty, detail, testId }: {
   detail: (row: ReturnType<typeof topCustomers>[number]) => string;
   testId: string;
 }) {
-  if (!rows.length) return <p className="px-4 py-4 text-center text-[13.5px] text-(--m-muted)">{empty}</p>;
+  if (!rows.length) return <p className="px-4 pb-4 text-[13.5px] text-(--m-muted)">{empty}</p>;
   const top = rows[0].cents;
   return (
-    <div className="divide-y divide-(--m-border)">
+    <div className="divide-y divide-(--m-border) pb-1">
       {rows.map((row, index) => (
         <div key={row.name} className="flex items-center gap-3 px-4 py-2.5" data-testid={testId}>
           <span className="num w-4 shrink-0 text-center text-[12.5px] font-medium text-(--m-muted)">{index + 1}</span>
