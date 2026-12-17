@@ -45,7 +45,7 @@ function Overview({ company, seccion }: { company: ActiveCompany; seccion: Secci
   }
   return (
     <div data-testid="vista-dinero">
-      <TopBar title="Dinero" />
+      <TopBar title="Gráficas" />
       <div className="mx-5 grid grid-cols-3 rounded-full bg-(--m-sunken) p-1" role="tablist" aria-label="Sección">
         {SECCIONES.map((item) => (
           <button
