@@ -481,3 +481,52 @@ test("the company switcher lives in the left sidebar, and the home opens with th
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("sidebar")).toBeVisible();
 });
+
+test("projects are managed from the left sidebar, and their cost follows the movements assigned to them", async ({ page }) => {
+  await page.goto("/app/bienvenida");
+  await page.getByTestId("welcome-signin").click();
+  await page.getByTestId("cognito-submit").click();
+  await page.getByTestId("onboarding-enter").click();
+  await page.getByTestId("sidebar-open").click();
+  await expect(page.getByTestId("sidebar-projects")).toContainText("2 activos");
+  await page.getByTestId("sidebar-projects").click();
+  await expect(page.getByTestId("project-card")).toHaveCount(2);
+
+  await page.getByTestId("projects-new").click();
+  await page.getByTestId("project-save").click();
+  await expect(page.getByTestId("project-error")).toContainText("nombre");
+  await page.getByTestId("project-name").fill("Casa Z");
+  await page.getByTestId("project-customer").fill("Zeta LLC");
+  await page.getByTestId("project-budget").fill("10000");
+  await page.getByTestId("project-save").click();
+  await expect(page.getByTestId("project-card")).toHaveCount(3);
+
+  await page.getByTestId("project-card").filter({ hasText: "Casa Z" }).click();
+  await expect(page).toHaveURL(/\/app\/proyectos\/prj_casa_z$/);
+  await expect(page.getByTestId("project-cost")).toHaveText("$0");
+  await expect(page.getByTestId("project-no-movements")).toBeVisible();
+
+  await page.goto("/app/bancos");
+  await page.getByTestId("move-row").filter({ hasText: "Lowe's" }).click();
+  const sheet = page.getByTestId("move-sheet");
+  await sheet.getByTestId("move-project").click();
+  await sheet.getByTestId("project-option").filter({ hasText: "Casa Z" }).click();
+  await expect(sheet.getByTestId("move-project")).toContainText("Casa Z");
+  await page.keyboard.press("Escape");
+
+  await page.goto("/app/proyectos/prj_casa_z");
+  await expect(page.getByTestId("project-cost")).toHaveText("$645");
+  await expect(page.getByTestId("project-movement")).toContainText("Lowe's");
+
+  await page.getByTestId("project-edit").click();
+  await page.getByTestId("project-budget").fill("500");
+  await page.getByTestId("project-save").click();
+  await expect(page.getByTestId("vista-proyecto")).toContainText("$145 arriba");
+
+  await page.getByTestId("project-close").click();
+  await expect(page.getByTestId("project-status")).toHaveText("Cerrado");
+  await page.goto("/app/proyectos");
+  await expect(page.getByTestId("project-card")).toHaveCount(2);
+  await page.getByTestId("projects-filter-closed").click();
+  await expect(page.getByTestId("project-card")).toHaveText(/Casa Z/);
+});

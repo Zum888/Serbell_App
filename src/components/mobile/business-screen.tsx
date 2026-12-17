@@ -54,7 +54,7 @@ export function BusinessScreen() {
         {company.projects.map((project) => {
           const profit = projectProfit(project, company.invoices);
           return (
-            <Link key={project.id} href="/app/finanzas?vista=rentabilidad" className="flex items-center gap-3.5 px-4 py-3">
+            <Link key={project.id} href={`/app/proyectos/${project.id}`} className="flex items-center gap-3.5 px-4 py-3">
               <span className="grid size-9 place-items-center text-(--m-muted)"><Hammer className="size-[18px]" strokeWidth={1.7} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[15.5px] font-medium">{project.name}</span>

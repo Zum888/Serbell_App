@@ -48,7 +48,7 @@ export function findLeaks(input: { accounts: BankAccount[]; transactions: Transa
     });
   }
 
-  for (const project of input.projects) {
+  for (const project of input.projects.filter((item) => item.status === "active")) {
     const profit = projectProfit(project, input.invoices);
     if (!profit.overBudgetCents) continue;
     leaks.push({
@@ -57,7 +57,7 @@ export function findLeaks(input: { accounts: BankAccount[]; transactions: Transa
       detail: `Lleva ${money(profit.directCostCents)} de costos contra ${money(profit.budgetCents)} presupuestados`,
       impactCents: profit.overBudgetCents,
       action: "Ver proyecto",
-      href: "/app/finanzas?vista=rentabilidad",
+      href: `/app/proyectos/${project.id}`,
     });
     break;
   }

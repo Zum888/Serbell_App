@@ -251,7 +251,7 @@ function CategoryPicker({ tx, company, onDone }: { tx: Transaction; company: Act
 }
 
 function ProjectPicker({ tx, company, onDone }: { tx: Transaction; company: ActiveCompany; onDone: () => void }) {
-  const options = [{ id: null, name: "Sin proyecto", detail: "Gasto general del negocio" }, ...company.projects.map((item) => ({ id: item.id as string | null, name: item.name, detail: item.customer }))];
+  const options = [{ id: null, name: "Sin proyecto", detail: "Gasto general del negocio" }, ...company.projects.filter((item) => item.status === "active" || item.id === tx.projectId).map((item) => ({ id: item.id as string | null, name: item.name, detail: item.customer }))];
   return (
     <div className="pb-2" data-testid="move-project-picker">
       <PickerHeader title="Proyecto" onBack={onDone} />

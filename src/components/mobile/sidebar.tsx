@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, Check, ChevronsUpDown, CircleHelp, Globe2, Moon, Plus, RotateCcw, Search, SquarePen, Tags, X } from "lucide-react";
+import { Building2, Check, ChevronRight, ChevronsUpDown, CircleHelp, FolderKanban, Globe2, Moon, Plus, RotateCcw, Search, SquarePen, Tags, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -139,6 +139,12 @@ function Sidebar({ open, onOpen, onClose, activeChatId }: { open: boolean; onOpe
             </span>
             <ChevronsUpDown className="size-4 shrink-0 text-(--m-muted)" />
           </button>
+          <Link href="/app/proyectos" onClick={close} className="press mt-2 flex h-12 w-full items-center gap-3 rounded-2xl px-3 active:bg-(--m-sunken)" data-testid="sidebar-projects">
+            <FolderKanban className="size-[19px] text-(--m-muted)" strokeWidth={1.8} />
+            <span className="flex-1 text-[15.5px]">Proyectos</span>
+            <span className="num text-[13px] text-(--m-muted)">{company.projects.filter((project) => project.status === "active").length} activos</span>
+            <ChevronRight className="size-4 text-(--m-faint)" />
+          </Link>
         </div>
 
         <div className="shrink-0 px-3 pb-2">
@@ -290,7 +296,7 @@ function Sidebar({ open, onOpen, onClose, activeChatId }: { open: boolean; onOpe
             </div>
           </li>
           <AccountLink href="/app/categorias" onClick={() => { setAccount(false); close(); }} icon={<Tags className="size-5" strokeWidth={1.7} />} title="Categorías de movimientos" testId="account-categories" />
-          <AccountLink href="/app/negocio" onClick={() => { setAccount(false); close(); }} icon={<Building2 className="size-5" strokeWidth={1.7} />} title="Tu negocio: proyectos, clientes y equipo" testId="account-business" />
+          <AccountLink href="/app/negocio" onClick={() => { setAccount(false); close(); }} icon={<Building2 className="size-5" strokeWidth={1.7} />} title="Tu negocio: clientes, proveedores y equipo" testId="account-business" />
           <AccountLink href="/app/chat?tema=ayuda" onClick={() => { setAccount(false); close(); }} icon={<CircleHelp className="size-5" strokeWidth={1.7} />} title="Ayuda" testId="account-help" />
           <li>
             <Link href="/" className="flex h-14 items-center gap-3" data-testid="account-back-to-web">

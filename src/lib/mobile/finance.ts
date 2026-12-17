@@ -189,6 +189,7 @@ export function priorities(company: Pick<DemoCompany, "accounts" | "transactions
     });
   }
   const over = company.projects
+    .filter((project) => project.status === "active")
     .map((project) => ({ project, over: Math.max(0, project.directCostCents - project.budgetCents) }))
     .filter((row) => row.over > 0)
     .sort((a, b) => b.over - a.over)[0];

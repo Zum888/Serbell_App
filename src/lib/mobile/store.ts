@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Category, TxEdits } from "@/lib/mobile/categories";
+import type { Project } from "@/lib/mobile/demo";
 import type { Conversation } from "@/lib/mobile/conversations";
 import type { Basics, Business, CompanyProfile } from "@/lib/mobile/onboarding";
 import type { IssuedInvoice } from "@/lib/mobile/invoicing";
@@ -48,6 +49,8 @@ export type AppState = {
   /** null until the owner edits the list; then it replaces the starting categories. */
   categories: Category[] | null;
   txEdits: TxEdits;
+  /** null until the owner creates or edits a project; then it replaces the demo projects. */
+  projects: Project[] | null;
 };
 
 const KEY = "serbell-app-v1";
@@ -67,6 +70,7 @@ export const EMPTY_STATE: AppState = {
   chatsSeeded: false,
   categories: null,
   txEdits: {},
+  projects: null,
 };
 
 let cached: AppState | null = null;

@@ -590,11 +590,11 @@ function Profitability({ company }: { company: ActiveCompany }) {
     <div data-testid="vista-rentabilidad">
       <ScreenTitle title="Rentabilidad" back="/app/finanzas" />
       <div className="space-y-3">
-        {company.projects.map((project) => {
+        {company.projects.filter((project) => project.status === "active").map((project) => {
           const profit = projectProfit(project, company.invoices);
           const used = Math.min(100, Math.round((profit.directCostCents * 100) / project.budgetCents));
           return (
-            <Card key={project.id} className="px-5 py-4">
+            <Link key={project.id} href={`/app/proyectos/${project.id}`} className="press mx-5 block rounded-[22px] bg-(--m-surface) px-5 py-4" data-testid="profit-card">
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-[17px] font-semibold">{project.name}</p>
@@ -614,7 +614,7 @@ function Profitability({ company }: { company: ActiveCompany }) {
                 <div className={cn("h-full rounded-full", profit.overBudgetCents ? "bg-(--m-warning)" : "bg-(--m-primary)")} style={{ width: `${used}%` }} />
               </div>
               {profit.overBudgetCents ? <p className="mt-2 text-[13px] text-(--m-warning)">{money(profit.overBudgetCents)} arriba del presupuesto</p> : null}
-            </Card>
+            </Link>
           );
         })}
       </div>

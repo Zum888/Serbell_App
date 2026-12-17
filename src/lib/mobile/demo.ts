@@ -58,7 +58,10 @@ export type Project = {
   id: string;
   name: string;
   customer: string;
-  status: "active" | "closing";
+  status: "active" | "closed";
+  /** Direct costs spent before the banks were connected, which no movement shows. */
+  openingCostCents: number;
+  /** Opening cost plus every cost or expense movement assigned to the project. */
   directCostCents: number;
   budgetCents: number;
 };
@@ -166,9 +169,10 @@ export function buildDemo(today: Day): DemoCompany {
     { id: "bill_insurance", vendor: "Hudson Insurance", concept: "Póliza de responsabilidad civil", projectId: null, dueOn: addDays(today, 25), totalCents: 620_000, paidCents: 0 },
   ];
 
+  const assigned = (id: string) => transactions.filter((tx) => tx.projectId === id && (tx.kind === "cost" || tx.kind === "opex")).reduce((sum, tx) => sum - tx.amountCents, 0);
   const projects: Project[] = [
-    { id: "prj_casa_y", name: "Alberca Casa Y", customer: "Brooklyn Family Trust", status: "active", directCostCents: 3_250_000, budgetCents: 3_400_000 },
-    { id: "prj_casa_x", name: "Alberca Casa X", customer: "Hudson Yards Homes", status: "active", directCostCents: 3_380_000, budgetCents: 3_100_000 },
+    { id: "prj_casa_y", name: "Alberca Casa Y", customer: "Brooklyn Family Trust", status: "active", openingCostCents: 3_250_000 - assigned("prj_casa_y"), directCostCents: 3_250_000, budgetCents: 3_400_000 },
+    { id: "prj_casa_x", name: "Alberca Casa X", customer: "Hudson Yards Homes", status: "active", openingCostCents: 3_380_000 - assigned("prj_casa_x"), directCostCents: 3_380_000, budgetCents: 3_100_000 },
   ];
 
   const invoiceDocs: VaultDocument[] = invoices.map((invoice) => ({

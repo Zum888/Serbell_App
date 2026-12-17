@@ -156,7 +156,7 @@ export function NewInvoiceScreen() {
         <div role="group" aria-label="Proyecto">
           <span className="mb-1.5 block text-[13px] font-medium text-(--m-muted)">Proyecto</span>
           <div className="flex flex-wrap gap-2">
-            {company.projects.map((project) => (
+            {company.projects.filter((project) => project.status === "active" || project.id === projectId).map((project) => (
               <button key={project.id} type="button" onClick={() => setProjectId(project.id)} className={chip(project.id === projectId)}>
                 {project.name}
               </button>
