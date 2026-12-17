@@ -9,6 +9,7 @@ import { openCapture } from "@/components/mobile/capture-events";
 import { PlaidDemo } from "@/components/mobile/plaid-demo";
 import { Card } from "@/components/mobile/screen-bits";
 import { MenuButton } from "@/components/mobile/sidebar";
+import { BankIcon } from "@/components/mobile/tab-bar";
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany, type ActiveCompany } from "@/components/mobile/use-company";
 import { addDays, formatShortDay, type Day } from "@/lib/mobile/dates";
@@ -69,7 +70,6 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
   const rows = searched.filter((tx) => passes(tx, filter)).sort((a, b) => b.day.localeCompare(a.day));
   const totalIn = searched.reduce((sum, tx) => sum + Math.max(0, tx.amountCents), 0);
   const totalOut = searched.reduce((sum, tx) => sum + Math.max(0, -tx.amountCents), 0);
-  const institutions = [...new Set(accounts.map((account) => account.institution))].slice(0, 3);
 
   function pick(id: string | null) {
     noteReplace();
@@ -89,8 +89,8 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
 
       <nav aria-label="Cambiar de cuenta" className="scroll-area flex gap-2 overflow-x-auto px-5 py-1" data-testid="account-switcher">
         <AccountTab active={!selected} title="Todas" detail={`${accounts.length} cuentas`} onSelect={() => pick(null)} testId="move-account-all">
-          <span className="flex shrink-0 -space-x-1.5">
-            {institutions.map((institution) => <BankLogo key={institution} institution={institution} size={24} ring />)}
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-(--m-primary) text-(--m-on-primary)">
+            <BankIcon className="size-[17px]" />
           </span>
         </AccountTab>
         {accounts.map((account) => (
@@ -168,7 +168,7 @@ function AccountTab({ active, title, detail, onSelect, testId, children }: { act
       type="button"
       aria-current={active ? "page" : undefined}
       onClick={onSelect}
-      className={cn("press flex h-[56px] shrink-0 items-center gap-2.5 rounded-2xl bg-(--m-surface) pl-2.5 pr-3.5 text-left", active ? "ring-2 ring-(--m-text)" : "ring-1 ring-(--m-border)")}
+      className={cn("press flex h-[56px] shrink-0 items-center gap-2.5 rounded-2xl bg-(--m-surface) pl-2.5 pr-3.5 text-left", active ? "ring-[1.5px] ring-(--m-primary)" : "ring-1 ring-(--m-border)")}
       data-testid={testId}
     >
       {children}

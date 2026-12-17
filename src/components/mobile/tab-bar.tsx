@@ -30,9 +30,9 @@ function DocumentIcon() {
   );
 }
 
-function BankIcon() {
+export function BankIcon({ className = "size-[22px]" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className="size-[22px]" fill="currentColor" aria-hidden>
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
       <path d="M11.1 2.9a2 2 0 0 1 1.8 0l7.4 3.7c.9.5.6 1.9-.5 1.9H4.2c-1 0-1.4-1.4-.5-1.9z" />
       <rect x="5" y="10" width="2.8" height="7.5" rx="1" />
       <rect x="10.6" y="10" width="2.8" height="7.5" rx="1" />
