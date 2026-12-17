@@ -18,8 +18,8 @@ export function TabsShell({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <div className="relative flex h-full flex-col">
         <main className="scroll-area min-h-0 flex-1 overflow-y-auto pb-[150px]">{children}</main>
-        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-(--m-bg) from-70% to-transparent pt-6">
-          <div className="px-4 pb-2">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 pt-6 *:pointer-events-auto">
+          <div className="px-4 pb-2.5">
             <Composer />
           </div>
           <TabBar />

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export function ScreenTitle({ title, back, children }: { title: string; back?: string; children?: React.ReactNode }) {
   return (
     <div className="px-6 pb-4 pt-3">
-      {back ? <BackButton fallback={back} className="-ml-3 mb-1" /> : <MenuButton className="-ml-3 mb-1" />}
+      {back ? <BackButton fallback={back} className="-ml-1 mb-2" /> : <MenuButton className="-ml-1 mb-2" />}
       <div className="flex items-end justify-between gap-3">
         <h1 className="display text-[30px] font-semibold leading-tight">{title}</h1>
         {children}
@@ -21,7 +21,7 @@ export function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 export function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("mx-5 rounded-[18px] bg-(--m-surface)", className)}>{children}</div>;
+  return <div className={cn("mx-5 rounded-[22px] bg-(--m-surface)", className)}>{children}</div>;
 }
 
 export function RowLink({

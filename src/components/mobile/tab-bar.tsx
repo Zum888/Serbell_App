@@ -38,8 +38,14 @@ const TABS = [
 
 export function TabBar() {
   const pathname = usePathname();
+  const current = TABS.findIndex((tab) => (tab.href === "/app" ? pathname === "/app" : pathname.startsWith(tab.href)));
   return (
-    <nav aria-label="Navegación principal" className="flex items-center justify-around px-10 pb-[max(8px,env(safe-area-inset-bottom))] pt-1">
+    <nav aria-label="Navegación principal" className="glass relative mx-auto mb-[max(10px,env(safe-area-inset-bottom))] flex w-[304px] rounded-full p-1">
+      <span
+        aria-hidden
+        className={cn("tab-drop absolute inset-y-1 left-1 w-[calc((100%-8px)/3)] rounded-full bg-(--m-glass-tint) shadow-[inset_0_1px_0_var(--m-glass-shine)]", current < 0 && "opacity-0")}
+        style={{ transform: `translateX(${Math.max(0, current) * 100}%)` }}
+      />
       {TABS.map((tab) => {
         const active = tab.href === "/app" ? pathname === "/app" : pathname.startsWith(tab.href);
         const Icon = tab.icon;
@@ -50,8 +56,8 @@ export function TabBar() {
             aria-current={active ? "page" : undefined}
             data-testid={tab.testId}
             className={cn(
-              "flex h-12 w-[84px] flex-col items-center justify-center gap-0.5 transition-colors duration-200",
-              active ? "text-(--m-text)" : "text-(--m-faint) hover:text-(--m-muted)",
+              "press relative flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full transition-colors duration-200",
+              active ? "text-(--m-primary)" : "text-(--m-muted) hover:text-(--m-text)",
             )}
           >
             <Icon />

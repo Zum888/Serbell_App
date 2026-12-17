@@ -45,7 +45,7 @@ export function Sheet({
         tabIndex={-1}
         data-testid={testId}
         className={cn(
-          "sheet-in relative flex max-h-[88%] flex-col rounded-t-[28px] bg-(--m-surface) pb-[max(20px,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_-12px_rgb(21_45_68/0.25)] outline-none",
+          "sheet-in glass-strong relative mx-2 mb-2 flex max-h-[88%] flex-col rounded-[34px] pb-[max(16px,env(safe-area-inset-bottom))] outline-none",
           full && "h-[88%]",
         )}
       >
@@ -53,7 +53,7 @@ export function Sheet({
         {title ? (
           <div className="flex items-center justify-between px-6 pb-2 pt-3">
             <h2 className="display text-[19px] font-semibold">{title}</h2>
-            <button type="button" onClick={onClose} aria-label="Cerrar" className="-mr-2 grid size-11 place-items-center rounded-full text-(--m-muted)">
+            <button type="button" onClick={onClose} aria-label="Cerrar" className="glass press -mr-2 grid size-10 place-items-center rounded-full text-(--m-text)">
               <X className="size-5" />
             </button>
           </div>

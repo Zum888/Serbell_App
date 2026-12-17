@@ -37,10 +37,10 @@ export function useNewChat() {
 }
 
 /** Two uneven strokes, the menu glyph AI chat apps use. */
-export function MenuButton({ className }: { className?: string }) {
+export function MenuButton({ className, bare = false }: { className?: string; bare?: boolean }) {
   const openMenu = useContext(SidebarContext);
   return (
-    <button type="button" onClick={openMenu} aria-label="Abrir menú" className={cn("grid size-11 shrink-0 place-items-center rounded-full", className)} data-testid="sidebar-open">
+    <button type="button" onClick={openMenu} aria-label="Abrir menú" className={cn(!bare && "glass", "press grid size-11 shrink-0 place-items-center rounded-full", className)} data-testid="sidebar-open">
       <svg viewBox="0 0 24 24" className="size-[22px]" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
         <path d="M4 9h16M4 15h10" />
       </svg>
@@ -123,7 +123,7 @@ function Sidebar({ open, onOpen, onClose, activeChatId }: { open: boolean; onOpe
         aria-label="Menú de Serbell"
         tabIndex={-1}
         data-testid="sidebar"
-        className="drawer-in relative flex h-full w-[86%] max-w-[330px] flex-col bg-(--m-bg) pt-[env(safe-area-inset-top)] shadow-[12px_0_40px_-16px_rgb(21_45_68/0.3)] outline-none"
+        className="drawer-in glass-strong relative my-2 ml-2 flex h-[calc(100%-16px)] w-[86%] max-w-[330px] flex-col rounded-[34px] pt-[env(safe-area-inset-top)] outline-none"
       >
         <div className="flex h-14 shrink-0 items-center pl-5 pr-2">
           <Link href="/app" onClick={close} aria-label="Serbell, ir a Inicio"><Wordmark /></Link>

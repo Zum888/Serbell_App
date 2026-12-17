@@ -50,7 +50,7 @@ export function useBack(fallback: string) {
 export function BackButton({ fallback, label = "Atrás", className }: { fallback: string; label?: string; className?: string }) {
   const back = useBack(fallback);
   return (
-    <button type="button" onClick={back} className={cn("flex h-11 w-fit items-center gap-0.5 pl-1 pr-3 text-[15px] text-(--m-text)", className)} data-testid="screen-back">
+    <button type="button" onClick={back} className={cn("glass press flex h-11 w-fit items-center gap-0.5 rounded-full pl-2 pr-4 text-[15px] font-medium text-(--m-text)", className)} data-testid="screen-back">
       <ChevronLeft className="size-5" /> {label}
     </button>
   );

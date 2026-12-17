@@ -44,7 +44,7 @@ export default function MobileLayout({ children }: { children: React.ReactNode }
         <ArrowLeft className="size-4" /> Volver a la web
       </Link>
       <div className="sm:grid sm:h-dvh sm:place-items-center sm:py-6">
-        <div className="relative h-dvh w-full overflow-hidden bg-(--m-bg) sm:h-[min(844px,calc(100dvh-48px))] sm:w-[390px] sm:rounded-[54px] sm:shadow-[0_0_0_10px_#1c1c1e,0_0_0_11px_#3a3a3c,0_40px_80px_-20px_rgb(0_0_0/0.35)]">
+        <div className="ambient relative h-dvh w-full overflow-hidden bg-(--m-bg) sm:h-[min(844px,calc(100dvh-48px))] sm:w-[390px] sm:rounded-[54px] sm:shadow-[0_0_0_10px_#1c1c1e,0_0_0_11px_#3a3a3c,0_40px_80px_-20px_rgb(0_0_0/0.35)]">
           <div className="pointer-events-none absolute inset-x-0 top-0 z-50 hidden h-[47px] items-center justify-between px-8 pt-1 text-[15px] font-semibold text-(--m-text) sm:flex" aria-hidden>
             <span className="num">9:41</span>
             <span className="absolute left-1/2 top-[11px] h-[30px] w-[118px] -translate-x-1/2 rounded-full bg-black" />

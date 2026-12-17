@@ -4,7 +4,7 @@ import { initials } from "@/lib/mobile/names";
 import { Bell, Check, ChevronDown, ChevronRight, Globe2, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { Wordmark } from "@/components/mobile/brand";
+import { Isotipo } from "@/components/mobile/brand";
 import { Sheet } from "@/components/mobile/sheet";
 import { MenuButton } from "@/components/mobile/sidebar";
 import { useCompany } from "@/components/mobile/use-company";
@@ -14,24 +14,24 @@ export function AppHeader() {
   const [switcher, setSwitcher] = useState(false);
   const [alerts, setAlerts] = useState(false);
   return (
-    <header className="flex h-14 items-center justify-between gap-1 pl-1 pr-1.5">
+    <header className="flex h-14 items-center justify-between gap-2 px-4 pt-1">
       <div className="flex shrink-0 items-center">
         <MenuButton />
-        <Wordmark />
+        <Isotipo className="ml-3 h-[17px] w-auto" title="Serbell" />
       </div>
-      <div className="flex min-w-0 items-center">
+      <div className="flex min-w-0 items-center gap-2">
         <button
           type="button"
           onClick={() => setSwitcher(true)}
           data-testid="company-switcher"
-          className="flex h-9 min-w-0 items-center gap-0.5 rounded-full bg-(--m-sunken) pl-3 pr-2 text-[12.5px] font-medium"
+          className="glass press flex h-11 min-w-0 items-center gap-0.5 rounded-full pl-3.5 pr-2.5 text-[12.5px] font-medium"
         >
           <span className="truncate">{company.legalName}</span>
           <ChevronDown className="size-3.5 shrink-0 text-(--m-muted)" />
         </button>
-        <button type="button" onClick={() => setAlerts(true)} aria-label="Avisos" className="relative grid size-11 place-items-center rounded-full">
+        <button type="button" onClick={() => setAlerts(true)} aria-label="Avisos" className="glass press relative grid size-11 shrink-0 place-items-center rounded-full">
           <Bell className="size-[21px]" strokeWidth={1.7} />
-          <span className="absolute right-[11px] top-[10px] size-2 rounded-full border-2 border-(--m-bg) bg-(--m-primary)" />
+          <span className="absolute right-[11px] top-[10px] size-2 rounded-full bg-(--m-primary)" />
         </button>
       </div>
 

@@ -134,7 +134,7 @@ export function Composer() {
 
   return (
     <>
-      <div className="flex h-[52px] items-center gap-1 rounded-full border border-(--m-border) bg-(--m-surface)/95 pl-1.5 pr-1.5 shadow-(--m-shadow) backdrop-blur-xl">
+      <div className="glass flex h-[54px] items-center gap-1 rounded-full pl-1.5 pr-1.5">
         <button
           type="button"
           onClick={() => setMenu(true)}
@@ -156,7 +156,7 @@ export function Composer() {
           type="button"
           onClick={() => router.push("/app/chat")}
           aria-label="Enviar"
-          className="grid size-9 place-items-center rounded-full bg-(--m-primary) text-(--m-on-primary)"
+          className="press grid size-10 place-items-center rounded-full bg-(--m-primary) text-(--m-on-primary) shadow-[inset_0_1px_0_rgb(255_255_255/0.35)]"
         >
           <ArrowUp className="size-[18px]" strokeWidth={2.2} />
         </button>

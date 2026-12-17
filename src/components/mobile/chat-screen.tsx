@@ -92,23 +92,25 @@ export function ChatScreen({ conversationId, topic }: { conversationId: string |
   if (!onboarded) return null;
   return (
     <SidebarProvider activeChatId={id}>
-    <div className="flex h-full flex-col" data-testid="chat-screen">
-      <header className="flex h-14 shrink-0 items-center gap-1 border-b border-(--m-border) pl-1 pr-1.5">
-        <button type="button" onClick={back} aria-label="Atrás" className="grid size-11 shrink-0 place-items-center rounded-full" data-testid="chat-back">
+    <div className="relative flex h-full flex-col" data-testid="chat-screen">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-[76px] items-start gap-2 bg-linear-to-b from-(--m-bg) from-55% to-transparent px-3 pt-2.5 *:pointer-events-auto">
+        <button type="button" onClick={back} aria-label="Atrás" className="glass press grid size-11 shrink-0 place-items-center rounded-full" data-testid="chat-back">
           <ChevronLeft className="size-6" strokeWidth={1.8} />
         </button>
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1 pt-1 text-center">
           <span className="display block truncate text-[16px] font-semibold leading-tight" data-testid="chat-title">
             {messages.length ? stored?.title ?? conversationTitle(messages, chatTopic, company) : "Serbell"}
           </span>
           <span className="block truncate text-[12px] text-(--m-muted)">{company.legalName}</span>
         </span>
-        <MenuButton />
-        <button type="button" onClick={newChat} aria-label="Nuevo chat" className="grid size-11 shrink-0 place-items-center rounded-full" data-testid="chat-new">
-          <SquarePen className="size-[20px]" strokeWidth={1.8} />
-        </button>
+        <span className="glass flex shrink-0 items-center rounded-full">
+          <MenuButton bare />
+          <button type="button" onClick={newChat} aria-label="Nuevo chat" className="press grid size-11 shrink-0 place-items-center rounded-full" data-testid="chat-new">
+            <SquarePen className="size-[19px]" strokeWidth={1.8} />
+          </button>
+        </span>
       </header>
-      <div className="scroll-area min-h-0 flex-1 overflow-y-auto px-5 py-5">
+      <div className="scroll-area min-h-0 flex-1 overflow-y-auto px-5 pb-28 pt-20">
         {messages.length === 0 ? (
           <div className="flex h-full flex-col justify-end pb-2">
             <Isotipo className="mb-4 h-6 w-auto self-start" />
@@ -191,16 +193,16 @@ export function ChatScreen({ conversationId, topic }: { conversationId: string |
             {thinking ? <Isotipo thinking className="h-4 w-auto" title="Serbell está revisando" /> : null}
           </div>
         )}
-        <div ref={end} />
+        <div ref={end} className="scroll-mb-28" />
       </div>
       <form
-        className="shrink-0 px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-2"
+        className="absolute inset-x-0 bottom-0 px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-2"
         onSubmit={(event) => {
           event.preventDefault();
           send(draft);
         }}
       >
-        <div className="flex h-[52px] items-center gap-2 rounded-full border border-(--m-border) bg-(--m-surface) pl-5 pr-1.5 shadow-(--m-shadow)">
+        <div className="glass flex h-[54px] items-center gap-2 rounded-full pl-5 pr-1.5">
           <input
             ref={input}
             value={draft}
@@ -210,7 +212,7 @@ export function ChatScreen({ conversationId, topic }: { conversationId: string |
             data-testid="chat-input"
             className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-(--m-muted)"
           />
-          <button type="submit" aria-label="Enviar" disabled={!draft.trim() || thinking} className="grid size-9 place-items-center rounded-full bg-(--m-primary) text-(--m-on-primary) disabled:opacity-40" data-testid="chat-send">
+          <button type="submit" aria-label="Enviar" disabled={!draft.trim() || thinking} className="press grid size-10 place-items-center rounded-full bg-(--m-primary) text-(--m-on-primary) shadow-[inset_0_1px_0_rgb(255_255_255/0.35)] disabled:opacity-40" data-testid="chat-send">
             <ArrowUp className="size-[18px]" strokeWidth={2.2} />
           </button>
         </div>
