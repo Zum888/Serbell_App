@@ -36,16 +36,6 @@ export function balanceHistory(transactions: Transaction[], today: Day, endCents
 }
 
 /** Money in and out of one account (or all, with null) over the last `days` days. */
-export function accountActivity(transactions: Transaction[], accountId: string | null, today: Day, days = 30) {
-  const from = addDays(today, -(days - 1));
-  const rows = transactions.filter((tx) => (accountId === null || tx.accountId === accountId) && tx.day >= from && tx.day <= today);
-  return {
-    inCents: rows.filter((tx) => tx.amountCents > 0).reduce((sum, tx) => sum + tx.amountCents, 0),
-    outCents: rows.filter((tx) => tx.amountCents < 0).reduce((sum, tx) => sum - tx.amountCents, 0),
-    count: rows.length,
-  };
-}
-
 export function openCents(item: { totalCents: number; paidCents: number }): number {
   return Math.max(0, item.totalCents - item.paidCents);
 }

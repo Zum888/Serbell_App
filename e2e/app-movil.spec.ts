@@ -63,7 +63,6 @@ test("the web opens the mobile app, onboarding leads to a home that matches the 
   await expect(page).toHaveURL(/\/app\/bancos$/);
   await expect(page.getByTestId("tab-bancos")).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("ledger-available")).toHaveText("$84,250");
-  await expect(page.getByTestId("ledger-in")).toHaveText("+$35,900");
   await expect(page.getByTestId("span-30")).toHaveCount(0);
   await expect(page.getByTestId("move-row").filter({ hasText: "Lowe's" })).toBeVisible();
   await page.getByTestId("move-account-acct_chase").click();

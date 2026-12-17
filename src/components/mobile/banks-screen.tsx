@@ -12,7 +12,7 @@ import { Sheet } from "@/components/mobile/sheet";
 import { useCompany, type ActiveCompany } from "@/components/mobile/use-company";
 import { addDays, formatShortDay, type Day } from "@/lib/mobile/dates";
 import type { BankAccount, Transaction } from "@/lib/mobile/demo";
-import { accountActivity, bankSummary } from "@/lib/mobile/finance";
+import { bankSummary } from "@/lib/mobile/finance";
 import { formatMoney } from "@/lib/mobile/money";
 import { updateApp } from "@/lib/mobile/store";
 import { cn } from "@/lib/utils";
@@ -56,9 +56,7 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
   const byId = new Map(accounts.map((account) => [account.id, account]));
   const bank = bankSummary(accounts);
   const inPeriod = company.transactions.filter((tx) => byId.has(tx.accountId) && tx.day <= company.today && (!selected || tx.accountId === selected.id));
-  const cashTx = selected ? inPeriod : inPeriod.filter((tx) => byId.get(tx.accountId)?.kind === "checking");
   const available = selected ? selected.balanceCents : bank.cashCents;
-  const month = accountActivity(cashTx, null, company.today, 30);
   const counts: Record<FilterId, number> = {
     todos: inPeriod.length,
     ingresos: inPeriod.filter((tx) => passes(tx, "ingresos")).length,
@@ -85,24 +83,14 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
   return (
     <div data-testid="vista-bancos">
       <ScreenTitle title="Bancos">
-        <button type="button" onClick={() => setConnect(true)} className="glass press -mr-1 mb-1 flex h-10 items-center gap-1 rounded-full pl-3 pr-3.5 text-[14.5px] font-medium text-(--m-primary)" data-testid="banks-connect">
-          <Plus className="size-4" strokeWidth={2} /> Cuenta
-        </button>
+        <p className="mb-1.5 text-right leading-tight" data-testid="bank-totals">
+          <span className="block text-[12px] text-(--m-muted)">{selected?.kind === "credit" ? "Por pagar" : selected ? "Saldo" : "Saldo total"}</span>
+          <span className="num block text-[17px] font-semibold" data-testid="ledger-available">{money(available)}</span>
+        </p>
       </ScreenTitle>
-      <Card className="flex items-center gap-4 px-4 py-3.5">
-        <span className="min-w-0 flex-1" data-testid="bank-totals">
-          <span className="block text-[12.5px] text-(--m-muted)">{selected?.kind === "credit" ? "Por pagar" : selected ? "Disponible" : `Disponible · ${bank.cashCount} cuentas`}</span>
-          <span className="num display block text-[24px] font-semibold leading-tight" data-testid="ledger-available">{money(available)}</span>
-        </span>
-        <span className="text-right text-[13px] leading-snug">
-          <span className="num block font-medium text-(--m-positive)" data-testid="ledger-in">+{money(month.inCents)}</span>
-          <span className="num block font-medium" data-testid="ledger-out">−{money(month.outCents)}</span>
-          <span className="block text-[11.5px] text-(--m-muted)">últimos 30 días</span>
-        </span>
-      </Card>
 
-      <nav aria-label="Cambiar de cuenta" className="scroll-area mt-3 flex gap-2 overflow-x-auto px-5 py-1" data-testid="account-switcher">
-        <AccountTab active={!selected} title="Todas" detail={money(bank.cashCents)} onSelect={() => pick(null)} testId="move-account-all">
+      <nav aria-label="Cambiar de cuenta" className="scroll-area -mt-1 flex gap-2 overflow-x-auto px-5 py-1" data-testid="account-switcher">
+        <AccountTab active={!selected} title="Todas" detail={`${accounts.length} cuentas`} onSelect={() => pick(null)} testId="move-account-all">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-(--m-sunken)"><LayoutGrid className="size-4" /></span>
         </AccountTab>
         {accounts.map((account) => (
@@ -117,6 +105,9 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
             <BankLogo institution={account.institution} size={32} />
           </AccountTab>
         ))}
+        <button type="button" onClick={() => setConnect(true)} className="press flex h-[56px] shrink-0 items-center gap-2 rounded-2xl px-3.5 text-[14px] font-medium text-(--m-primary) border border-dashed border-(--m-border)" data-testid="banks-connect">
+          <Plus className="size-4" strokeWidth={2} /> Agregar cuenta
+        </button>
       </nav>
 
       <div className="scroll-area mt-4 flex gap-2 overflow-x-auto px-5" role="tablist" aria-label="Filtro">
@@ -141,16 +132,20 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar movimiento…" aria-label="Buscar movimientos" className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-(--m-muted)" data-testid="move-search" />
       </div>
 
-      {groups.map((group) => (
-        <section key={group.day} data-testid="move-day">
-          <h3 className="px-6 pb-1.5 pt-4 text-[13px] font-medium text-(--m-muted)">{dayLabel(group.day, company.today)}</h3>
-          <Card className="divide-y divide-(--m-border) overflow-hidden">
-            {group.items.map((tx) => (
-              <MovementRow key={tx.id} tx={tx} company={company} account={byId.get(tx.accountId)} showAccount={!selected} />
-            ))}
-          </Card>
-        </section>
-      ))}
+      {groups.length ? (
+        <Card className="mt-3 overflow-hidden">
+          {groups.map((group, index) => (
+            <section key={group.day} data-testid="move-day" className={cn(index > 0 && "border-t border-(--m-border)")}>
+              <h3 className="bg-(--m-sunken)/50 px-4 py-1.5 text-[12px] font-medium text-(--m-muted)">{dayLabel(group.day, company.today)}</h3>
+              <div className="divide-y divide-(--m-border)">
+                {group.items.map((tx) => (
+                  <MovementRow key={tx.id} tx={tx} company={company} account={byId.get(tx.accountId)} showAccount={!selected} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </Card>
+      ) : null}
       {rows.length === 0 ? (
         <p className="mx-6 mt-8 text-center text-[14.5px] text-(--m-muted)" data-testid="move-empty">
           {accounts.length === 0 ? "Conecta un banco para ver tus movimientos." : "No hay movimientos con este filtro."}
@@ -191,7 +186,7 @@ function MovementRow({ tx, company, account, showAccount }: { tx: Transaction; c
   const income = tx.amountCents > 0;
   const missing = !income && !tx.hasReceipt;
   return (
-    <div className="flex items-center gap-3 px-4 py-3" data-testid="move-row">
+    <div className="flex items-center gap-3 px-4 py-2.5" data-testid="move-row">
       <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", income ? "bg-(--m-positive-soft) text-(--m-positive)" : "bg-(--m-sunken) text-(--m-muted)")}>
         {income ? <ArrowDownLeft className="size-[18px]" strokeWidth={1.8} /> : <ArrowUpRight className="size-[18px]" strokeWidth={1.8} />}
       </span>
