@@ -92,6 +92,22 @@ export function payables(bills: Bill[], today: Day, windowDays = 7) {
   };
 }
 
+/** Cash today plus what is owed to the company, minus what it owes: where the money ends up if everything is collected and paid. */
+export function moneyOutlook(company: Pick<DemoCompany, "accounts" | "invoices" | "bills">, today: Day) {
+  const bank = bankSummary(company.accounts);
+  const ar = receivables(company.invoices, today);
+  const ap = payables(company.bills, today);
+  return {
+    cashCents: bank.cashCents,
+    inCents: ar.openCents,
+    overdueInCents: ar.overdueCents,
+    billsCents: ap.openCents,
+    dueSoonCents: ap.dueSoonCents,
+    creditCents: bank.creditOwedCents,
+    projectedCents: bank.cashCents + ar.openCents - ap.openCents - bank.creditOwedCents,
+  };
+}
+
 export function missingReceipts(transactions: Transaction[]) {
   const rows = transactions.filter((tx) => tx.amountCents < 0 && !tx.hasReceipt);
   return {

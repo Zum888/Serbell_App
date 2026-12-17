@@ -5,6 +5,7 @@ import { addDays, daysBetween, relativeDue } from "@/lib/mobile/dates";
 import { buildDemo } from "@/lib/mobile/demo";
 import {
   accountActivity,
+  moneyOutlook,
   balanceHistory,
   bankSummary,
   invoiceStatus,
@@ -206,5 +207,13 @@ describe("account activity", () => {
     expect(chase.inCents + boa.inCents + mercury.inCents).toBe(all.inCents);
     expect(chase.outCents + boa.outCents + mercury.outCents).toBe(all.outCents);
     expect(accountActivity(demo.transactions, "acct_chase_ink", TODAY, 30).count).toBe(0);
+  });
+});
+
+describe("money outlook", () => {
+  it("ends with cash plus receivables minus bills and card balances", () => {
+    const outlook = moneyOutlook(buildDemo(TODAY), TODAY);
+    expect(outlook).toMatchObject({ cashCents: 8_425_000, inCents: 3_240_000, overdueInCents: 1_240_000, billsCents: 1_860_000, creditCents: 428_000 });
+    expect(outlook.projectedCents).toBe(8_425_000 + 3_240_000 - 1_860_000 - 428_000);
   });
 });

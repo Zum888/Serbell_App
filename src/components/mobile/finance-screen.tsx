@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowLeftRight, Copy, HandCoins, Landmark, PieChart, Plus, Receipt } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, Copy, PieChart, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { BankLogo } from "@/components/mobile/bank-logo";
 import { BanksScreen, MovementsScreen } from "@/components/mobile/banks-screen";
-import { Card, FilterTabs, Pill, RowLink, ScreenTitle, SectionLabel } from "@/components/mobile/screen-bits";
+import { Card, Pill, RowLink, ScreenTitle, SectionLabel } from "@/components/mobile/screen-bits";
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany, type ActiveCompany } from "@/components/mobile/use-company";
 import { relativeDue } from "@/lib/mobile/dates";
@@ -13,7 +14,7 @@ import {
   bankSummary,
   INVOICE_STATUS_LABEL,
   invoiceStatus,
-  missingReceipts,
+  moneyOutlook,
   openCents,
   payables,
   periodSummary,
@@ -28,10 +29,9 @@ import { cn } from "@/lib/utils";
 
 
 const PERIODS = [
-  { id: "semana", label: "Semana", days: 7 },
-  { id: "mes", label: "Mes", days: 30 },
-  { id: "trimestre", label: "Trimestre", days: 90 },
-  { id: "ano", label: "Año", days: 365 },
+  { id: "semana", label: "Últimos 7 días", short: "Semana", days: 7 },
+  { id: "mes", label: "Últimos 30 días", short: "Mes", days: 30 },
+  { id: "ano", label: "Último año", short: "Año", days: 365 },
 ] as const;
 
 export function FinanceScreen({ vista, cuenta = null }: { vista: Vista | null; cuenta?: string | null }) {
@@ -49,38 +49,162 @@ function Overview({ company }: { company: ActiveCompany }) {
   const money = (cents: number) => formatMoney(cents, company.currency);
   const summary = periodSummary(company.transactions, company.today, period.days);
   const bank = bankSummary(company.accounts);
-  const ar = receivables(company.invoices, company.today);
-  const ap = payables(company.bills, company.today);
-  const receipts = missingReceipts(company.transactions);
+  const outlook = moneyOutlook(company, company.today);
+  const spentCents = summary.costCents + summary.opexCents;
+  const perHundred = summary.revenueCents > 0 ? Math.round((summary.operatingCents * 100) / summary.revenueCents) : null;
+  const scale = Math.max(outlook.cashCents, outlook.projectedCents, 1);
+  const flowScale = Math.max(summary.revenueCents, spentCents, 1);
   return (
     <div>
       <ScreenTitle title="Dinero" />
-      <FilterTabs items={PERIODS} value={period} onChange={setPeriod} label="Periodo" testIdPrefix="period" />
-      <Card className="mt-4 px-5 py-5">
-        <p className="text-[13px] text-(--m-muted)">Lo que te quedó · últimos {period.days} días</p>
-        <p className={cn("num display mt-1 text-[34px] font-semibold leading-none", summary.operatingCents < 0 && "text-(--m-error)")} data-testid="operating-result">
-          {money(summary.operatingCents)}
-        </p>
-        <p className="mt-2 text-[13px] text-(--m-muted)">Margen {formatBps(summary.marginBps)}</p>
-        <dl className="mt-5 space-y-3 border-t border-(--m-border) pt-4 text-[15px]">
-          <div className="flex justify-between"><dt className="text-(--m-muted)">Cobraste</dt><dd className="num font-medium" data-testid="period-revenue">{money(summary.revenueCents)}</dd></div>
-          <div className="flex justify-between"><dt className="text-(--m-muted)">Costos de obra</dt><dd className="num font-medium">{money(summary.costCents)}</dd></div>
-          <div className="flex justify-between"><dt className="text-(--m-muted)">Gastos del negocio</dt><dd className="num font-medium">{money(summary.opexCents)}</dd></div>
-        </dl>
-        <p className="mt-4 text-[12px] text-(--m-muted)">Sale de tus bancos, antes de impuestos.</p>
+      <p className="-mt-3 px-6 text-[15px] text-(--m-muted)">Lo que tienes, lo que viene y cómo te fue.</p>
+
+      <Question n={1}>¿Cuánto tengo?</Question>
+      <Card className="overflow-hidden">
+        <Link href="/app/finanzas?vista=bancos" className="flex items-center gap-3 px-5 py-4 active:bg-(--m-sunken)" data-testid="fin-bancos">
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13px] text-(--m-muted)">En tus bancos hoy</span>
+            <span className="num display block text-[32px] font-semibold leading-tight">{money(bank.cashCents)}</span>
+            <span className="mt-1 flex items-center gap-2 text-[13px] text-(--m-muted)">
+              <span className="flex -space-x-1">
+                {bank.institutions.map((institution) => (
+                  <BankLogo key={institution} institution={institution} size={18} ring />
+                ))}
+              </span>
+              {bank.cashCount === 1 ? "1 cuenta" : `${bank.cashCount} cuentas`}
+            </span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-(--m-faint)" />
+        </Link>
       </Card>
 
-      <SectionLabel>Tu dinero</SectionLabel>
+      <Question n={2}>¿Qué viene?</Question>
+      <Card className="overflow-hidden">
+        <FlowRow
+          href="/app/finanzas?vista=cobrar"
+          testId="fin-cobrar"
+          direction="in"
+          title="Te van a pagar"
+          detail={outlook.overdueInCents ? `${money(outlook.overdueInCents)} ya vencido` : "Nada vencido"}
+          tone={outlook.overdueInCents ? "error" : undefined}
+          value={`+${money(outlook.inCents)}`}
+        />
+        <FlowRow
+          href="/app/finanzas?vista=pagar"
+          testId="fin-pagar"
+          direction="out"
+          title="Tienes que pagar"
+          detail={outlook.dueSoonCents ? `${money(outlook.dueSoonCents)} esta semana` : "Nada esta semana"}
+          tone={outlook.dueSoonCents ? "warning" : undefined}
+          value={`−${money(outlook.billsCents)}`}
+        />
+        {outlook.creditCents ? (
+          <FlowRow href="/app/finanzas?vista=bancos" testId="fin-tarjeta" direction="out" title="Tarjeta de crédito" detail="Saldo por pagar" value={`−${money(outlook.creditCents)}`} />
+        ) : null}
+        <div className="border-t border-(--m-border) bg-(--m-sunken)/60 px-5 py-4" data-testid="fin-outlook">
+          <p className="text-[13px] text-(--m-muted)">Si cobras y pagas todo, te quedarían</p>
+          <p className={cn("num display text-[26px] font-semibold", outlook.projectedCents < 0 && "text-(--m-error)")} data-testid="fin-projected">{money(outlook.projectedCents)}</p>
+          <div className="mt-3 space-y-1.5 text-[12px] text-(--m-muted)">
+            <Bar label="Hoy" ratio={outlook.cashCents / scale} />
+            <Bar label="Después" ratio={Math.max(0, outlook.projectedCents) / scale} strong />
+          </div>
+        </div>
+      </Card>
+
+      <div className="flex items-end justify-between pr-5">
+        <Question n={3}>¿Cómo me fue?</Question>
+        <div role="tablist" aria-label="Periodo" className="mb-2 flex rounded-full bg-(--m-sunken) p-0.5">
+          {PERIODS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={item.id === period.id}
+              onClick={() => setPeriod(item)}
+              className={cn("h-7 rounded-full px-2.5 text-[12.5px]", item.id === period.id ? "bg-(--m-surface) font-medium shadow-(--m-shadow)" : "text-(--m-muted)")}
+              data-testid={`period-${item.id}`}
+            >
+              {item.short}
+            </button>
+          ))}
+        </div>
+      </div>
+      <Card className="px-5 py-4">
+        <p className="text-[13px] text-(--m-muted)">Te quedó · {period.label.toLowerCase()}</p>
+        <p className={cn("num display text-[32px] font-semibold leading-tight", summary.operatingCents < 0 && "text-(--m-error)")} data-testid="operating-result">
+          {money(summary.operatingCents)}
+        </p>
+        {perHundred !== null ? (
+          <p className="text-[13.5px] text-(--m-muted)">De cada $100 que entraron, te quedaron ${perHundred}.</p>
+        ) : (
+          <p className="text-[13.5px] text-(--m-muted)">No entró dinero en este periodo.</p>
+        )}
+        <div className="mt-4 space-y-3">
+          <FlowBar label="Entró" value={money(summary.revenueCents)} ratio={summary.revenueCents / flowScale} tone="in" testId="period-revenue" />
+          <FlowBar label="Salió" value={money(spentCents)} ratio={spentCents / flowScale} tone="out" testId="period-spent" />
+        </div>
+        <p className="mt-2 text-[12.5px] text-(--m-muted)">Salió: {money(summary.costCents)} en obras y {money(summary.opexCents)} en gastos del negocio.</p>
+        <Link href="/app/finanzas?vista=movimientos" className="mt-3 flex w-fit items-center gap-0.5 text-[15px] font-medium text-(--m-primary)" data-testid="fin-movimientos">
+          Ver movimientos <ChevronRight className="size-4" />
+        </Link>
+      </Card>
+
+      <SectionLabel>Más</SectionLabel>
       <Card className="divide-y divide-(--m-border) overflow-hidden">
-        <RowLink href="/app/finanzas?vista=bancos" icon={<Landmark className="size-[18px]" strokeWidth={1.7} />} title="Bancos y tarjetas" detail={`${bank.cashCount} cuentas · ${bank.creditCount} tarjeta`} value={money(bank.cashCents)} testId="fin-bancos" />
-        <RowLink href="/app/finanzas?vista=cobrar" icon={<HandCoins className="size-[18px]" strokeWidth={1.7} />} title="Te deben" detail={ar.overdueCents ? `${money(ar.overdueCents)} vencido` : "Nada vencido"} tone={ar.overdueCents ? "error" : undefined} value={money(ar.openCents)} testId="fin-cobrar" />
-        <RowLink href="/app/finanzas?vista=pagar" icon={<Receipt className="size-[18px]" strokeWidth={1.7} />} title="Debes pagar" detail={`${money(ap.dueSoonCents)} esta semana`} tone={ap.dueSoonCents ? "warning" : undefined} value={money(ap.openCents)} testId="fin-pagar" />
-        <RowLink href="/app/finanzas?vista=movimientos" icon={<ArrowLeftRight className="size-[18px]" strokeWidth={1.7} />} title="Movimientos" detail={receipts.count ? `${receipts.count} sin comprobante` : "Todos con comprobante"} tone={receipts.count ? "warning" : undefined} testId="fin-movimientos" />
-        <RowLink href="/app/finanzas?vista=rentabilidad" icon={<PieChart className="size-[18px]" strokeWidth={1.7} />} title="Tus proyectos" detail={`${company.projects.length} proyectos activos`} testId="fin-rentabilidad" />
+        <RowLink href="/app/finanzas?vista=rentabilidad" icon={<PieChart className="size-[18px]" strokeWidth={1.7} />} title="Cuánto deja cada proyecto" detail={`${company.projects.length} proyectos activos`} testId="fin-rentabilidad" />
       </Card>
 
       <TaxSummary company={company} />
+    </div>
+  );
+}
 
+function Question({ n, children }: { n: number; children: React.ReactNode }) {
+  return (
+    <h2 className="flex items-center gap-2 px-6 pb-2 pt-7 text-[17px] font-semibold">
+      <span className="grid size-6 place-items-center rounded-full bg-(--m-select) text-[12.5px] text-(--m-primary)">{n}</span>
+      {children}
+    </h2>
+  );
+}
+
+function FlowRow({ href, testId, direction, title, detail, tone, value }: { href: string; testId: string; direction: "in" | "out"; title: string; detail: string; tone?: "error" | "warning"; value: string }) {
+  return (
+    <Link href={href} className="flex items-center gap-3 border-b border-(--m-border) px-5 py-3.5 last:border-b-0 active:bg-(--m-sunken)" data-testid={testId}>
+      <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", direction === "in" ? "bg-(--m-positive-soft) text-(--m-positive)" : "bg-(--m-sunken) text-(--m-muted)")}>
+        {direction === "in" ? <ArrowDownLeft className="size-[18px]" strokeWidth={1.8} /> : <ArrowUpRight className="size-[18px]" strokeWidth={1.8} />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15.5px]">{title}</span>
+        <span className={cn("num block text-[13px]", tone === "error" ? "text-(--m-error)" : tone === "warning" ? "text-(--m-warning)" : "text-(--m-muted)")}>{detail}</span>
+      </span>
+      <span className={cn("num text-[16px] font-semibold", direction === "in" && "text-(--m-positive)")}>{value}</span>
+      <ChevronRight className="size-[18px] shrink-0 text-(--m-faint)" />
+    </Link>
+  );
+}
+
+function Bar({ label, ratio, strong = false }: { label: string; ratio: number; strong?: boolean }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="w-14 shrink-0">{label}</span>
+      <span className="h-2 flex-1 overflow-hidden rounded-full bg-(--m-border)">
+        <span className={cn("block h-full rounded-full", strong ? "bg-(--m-primary)" : "bg-(--m-faint)")} style={{ width: `${Math.round(Math.min(1, ratio) * 100)}%` }} />
+      </span>
+    </div>
+  );
+}
+
+function FlowBar({ label, value, ratio, tone, testId }: { label: string; value: string; ratio: number; tone: "in" | "out"; testId: string }) {
+  return (
+    <div>
+      <div className="flex justify-between text-[14.5px]">
+        <span className="text-(--m-muted)">{label}</span>
+        <span className="num font-semibold" data-testid={testId}>{value}</span>
+      </div>
+      <span className="mt-1 block h-2.5 overflow-hidden rounded-full bg-(--m-sunken)">
+        <span className={cn("block h-full rounded-full", tone === "in" ? "bg-(--m-positive)" : "bg-(--m-warning)")} style={{ width: `${Math.round(Math.min(1, ratio) * 100)}%` }} />
+      </span>
     </div>
   );
 }
