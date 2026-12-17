@@ -47,29 +47,25 @@ export function BankStrip({ company }: { company: ActiveCompany }) {
   }
 
   return (
-    <Link href="/app/bancos" data-testid="bank-strip" className="press block rounded-[24px] bg-(--m-surface) px-5 pb-3 pt-4 shadow-(--m-shadow)">
-      <span className="flex items-start justify-between gap-3">
-        <span className="min-w-0">
-          <span className="block text-[13px] text-(--m-muted)">Saldo en bancos</span>
-          <span className="num display block text-[30px] font-semibold leading-tight" data-testid="bank-total">{formatMoney(bank.cashCents, company.currency)}</span>
-          <span className={cn("num block text-[12.5px] font-medium", week >= 0 ? "text-(--m-positive)" : "text-(--m-error)")} data-testid="bank-week">
-            {formatSignedMoney(week, company.currency)} esta semana
-          </span>
-        </span>
-        <span className="mt-0.5 flex items-center gap-1.5">
-          <span className="flex gap-1">
+    <Link href="/app/bancos" data-testid="bank-strip" className="press flex items-center gap-3 rounded-[20px] bg-(--m-surface) py-3 pl-4 pr-3 shadow-(--m-shadow)">
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5 text-[12.5px] text-(--m-muted)">
+          Saldo en bancos
+          <span className="flex gap-0.5">
             {bank.institutions.map((institution) => (
-              <BankLogo key={institution} institution={institution} size={20} />
+              <BankLogo key={institution} institution={institution} size={14} />
             ))}
           </span>
-          <ChevronRight className="size-4 text-(--m-faint)" />
+        </span>
+        <span className="flex items-baseline gap-2">
+          <span className="num display text-[22px] font-semibold leading-tight" data-testid="bank-total">{formatMoney(bank.cashCents, company.currency)}</span>
+          <span className={cn("num truncate text-[12px] font-medium", week >= 0 ? "text-(--m-positive)" : "text-(--m-error)")} data-testid="bank-week">
+            {formatSignedMoney(week, company.currency)} sem.
+          </span>
         </span>
       </span>
       <BalanceLine points={history} />
-      <span className="mt-1 flex justify-between text-[11px] text-(--m-muted)">
-        <span>Hace 30 días</span>
-        <span>Hoy</span>
-      </span>
+      <ChevronRight className="size-4 shrink-0 text-(--m-faint)" />
     </Link>
   );
 }
@@ -77,16 +73,16 @@ export function BankStrip({ company }: { company: ActiveCompany }) {
 function BalanceLine({ points }: { points: number[] }) {
   const id = useId();
   if (points.length < 2) return null;
-  const w = 320;
-  const h = 56;
+  const w = 96;
+  const h = 32;
   const min = Math.min(...points);
   const max = Math.max(...points);
   const span = max - min || 1;
-  const coords = points.map((value, index) => [(index / (points.length - 1)) * w, h - 4 - ((value - min) / span) * (h - 10)] as const);
+  const coords = points.map((value, index) => [(index / (points.length - 1)) * w, h - 3 - ((value - min) / span) * (h - 6)] as const);
   const line = coords.map(([x, y], index) => `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
   const [lastX, lastY] = coords[coords.length - 1];
   return (
-    <span className="relative mt-3 block h-14" data-testid="bank-line">
+    <span className="relative block h-8 w-24 shrink-0" data-testid="bank-line">
       <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-label="Saldo de los últimos 30 días" role="img">
         <defs>
           <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
@@ -97,7 +93,7 @@ function BalanceLine({ points }: { points: number[] }) {
         <path d={`${line}L${w} ${h}L0 ${h}Z`} fill={`url(#${id})`} />
         <path d={line} fill="none" stroke="var(--m-primary)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       </svg>
-      <span className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-(--m-primary) ring-[3px] ring-(--m-surface)" style={{ left: `${(lastX / w) * 100}%`, top: `${(lastY / h) * 100}%` }} />
+      <span className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-(--m-primary) ring-2 ring-(--m-surface)" style={{ left: `${(lastX / w) * 100}%`, top: `${(lastY / h) * 100}%` }} />
     </span>
   );
 }
