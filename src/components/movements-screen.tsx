@@ -137,7 +137,7 @@ export function MovementsScreen({
   const pending = detail?.match && !detail.match.linked ? detail.match : null;
   const wide = Boolean(pending);
   return (
-    <div className={!side ? "" : `grid items-start gap-4 lg:h-[calc(100dvh-6rem)] lg:grid-rows-[minmax(0,1fr)] lg:items-stretch ${wide ? "lg:grid-cols-[minmax(0,1fr)_480px]" : "lg:grid-cols-[minmax(0,1fr)_400px]"}`}>
+    <div className={!side ? "" : `split-panes grid items-start gap-4 lg:grid-rows-[minmax(0,1fr)] lg:items-stretch ${wide ? "lg:grid-cols-[minmax(0,1fr)_480px]" : "lg:grid-cols-[minmax(0,1fr)_400px]"}`}>
       <div data-testid="ledger-pane" className={side ? "relative min-w-0 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:pr-1 [scrollbar-width:thin]" : "min-w-0"}>
         <BankLedger
           companyName={companyName}
