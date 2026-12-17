@@ -29,6 +29,8 @@ it("accepts a same-origin browser call and rejects another site", () => {
   expect(requestIsSameOrigin(other)).toBe(false);
   expect(requestIsSameOrigin(fetchSame)).toBe(true);
   expect(requestIsSameOrigin(new Headers({ host: "127.0.0.1:3000" }))).toBe(false);
+  expect(requestIsSameOrigin(new Headers({ origin: "null" }))).toBe(false);
+  expect(requestIsSameOrigin(new Headers({ "sec-fetch-site": "same-site", origin: "https://serbell.apps.grok.bot" }))).toBe(false);
 });
 
 it("locks the password gate after eight failures", () => {
