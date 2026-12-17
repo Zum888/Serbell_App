@@ -8,6 +8,7 @@ import { categoryPath } from "@/lib/category-path";
 import type { CategoryNode } from "@/lib/category-path";
 import { TicketMatch } from "@/components/ticket-match";
 import { formatCentsPlain } from "@/lib/money";
+import { SIDE_PANEL } from "@/lib/side-panel";
 
 export function MovementMatch({
   detail,
@@ -43,7 +44,7 @@ export function MovementMatch({
   const amount = `${detail.amountCents < 0 ? "-" : ""}$${formatCentsPlain(detail.amountCents)}`;
 
   return (
-    <aside data-testid="movement-match" className="w-fade-in relative rounded-2xl border border-border bg-white p-5 md:h-full md:overflow-y-auto md:overscroll-contain [scrollbar-width:thin]">
+    <aside data-testid="movement-match" className={`w-fade-in rounded-2xl border border-border bg-white p-5 ${SIDE_PANEL}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-3xl font-semibold tracking-tight tabular-nums">{amount}</p>

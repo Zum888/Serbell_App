@@ -13,6 +13,7 @@ import type { TicketCandidate } from "@/server/queries";
 import { StateView } from "@/components/state-view";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SIDE_PANEL } from "@/lib/side-panel";
 
 type Row = {
   id: string;
@@ -163,6 +164,7 @@ export function MovementsScreen({
           priorMonth={accountId ? null : priorMonth}
         />
       </div>
+      {side ? <Link href={stay(filter, q, accountId)} aria-label="Cerrar panel" className="fixed inset-0 z-30 bg-slate-900/30 backdrop-blur-[1px] md:hidden" /> : null}
       {receipt ? <ReceiptPanel receipt={receipt} filter={filter} q={q} error={error} /> : detail && pending ? (
         <MovementMatch
           detail={{ ...detail, match: pending }}
@@ -266,7 +268,7 @@ function Drawer({
   const label = path.length > 1 ? path.join(" › ") : detail.categoryLabel;
   const reconciled = detail.reconciliationState === "Reconciled";
   return (
-    <aside data-testid="drawer" className="w-fade-in relative rounded-2xl border border-border bg-white p-5 md:h-full md:overflow-y-auto md:overscroll-contain [scrollbar-width:thin]">
+    <aside data-testid="drawer" className={`w-fade-in rounded-2xl border border-border bg-white p-5 ${SIDE_PANEL}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-3xl font-semibold tracking-tight tabular-nums">{formatUsd(detail.amountCents)}</p>
