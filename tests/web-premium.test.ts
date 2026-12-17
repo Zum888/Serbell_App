@@ -8,6 +8,8 @@ import { aging, balanceSheet, ledgerInvoices } from "@/lib/report-ledger";
 import { buildPulse } from "@/lib/pulse";
 import { applyCategoryTemplate, reconcileTransaction, replaceTransactionDocument } from "@/server/domain";
 import { listCategoryTree, loadActor, ticketCandidates } from "@/server/queries";
+import { createInvoice, invoicePanel } from "@/server/invoices";
+import { invoiceProblems, invoiceTotals, nextInvoiceNumber } from "@/lib/invoice-draft";
 import { seedDatabase } from "@/server/seed";
 
 const databaseUrl = "file:/tmp/serbell-web-premium.db";
@@ -149,5 +151,35 @@ describe("comprobantes en el sistema para un movimiento sin ticket", () => {
     expect(movement).toMatchObject({ documentState: "Linked", reconciliationState: "Reconciled" });
     expect(await ticketCandidates(prisma, actor, "tx_qpl_x17")).toEqual([]);
     expect((await ticketCandidates(prisma, actor, "tx_qpl_x06")).some((item) => item.id === "doc_x_flyingj")).toBe(false);
+  });
+});
+
+describe("nueva factura desde la hoja", () => {
+  const draft = {
+    customer: "Transportes Norte",
+    customerEmail: "pagos@norte.com",
+    issuedOn: "2026-12-17",
+    termsDays: 30,
+    taxRate: 8.25,
+    notes: "Gracias",
+    lines: [
+      { description: "Flete Dallas – Houston", quantity: 3, unitCents: 85000 },
+      { description: "", quantity: 1, unitCents: 0 },
+    ],
+  };
+
+  it("calcula totales, folio y faltantes", () => {
+    expect(invoiceTotals(draft.lines, 8.25)).toEqual({ subtotalCents: 255000, taxCents: 21038, totalCents: 276038 });
+    expect(nextInvoiceNumber(["FAC-101", "FAC-602", "otro"])).toBe("FAC-603");
+    expect(invoiceProblems({ ...draft, customer: "", lines: [] }).map((item) => item.field)).toEqual(["customer", "lines"]);
+  });
+
+  it("emite la factura en Por cobrar con sus conceptos y crea al cliente", async () => {
+    const actor = (await loadActor(prisma, USER.padrino))!;
+    const id = await createInvoice(prisma, actor, COMPANY.qpl, draft);
+    const panel = await invoicePanel(prisma, actor, id);
+    expect(panel).toMatchObject({ direction: "receivable", partyName: "Transportes Norte", amountCents: 276038, dueOn: "2027-01-16" });
+    expect(panel.details?.lines).toHaveLength(1);
+    await expect(createInvoice(prisma, actor, COMPANY.qpl, { ...draft, lines: [] })).rejects.toThrow("concepto");
   });
 });

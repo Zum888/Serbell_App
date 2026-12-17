@@ -92,6 +92,7 @@ export function InvoiceBoard({
   activeId,
   extraSuggestions = [],
   aside,
+  action,
 }: {
   title: string;
   subtitle: string;
@@ -106,6 +107,7 @@ export function InvoiceBoard({
   activeId?: string;
   extraSuggestions?: Suggestion[];
   aside?: ReactNode;
+  action?: ReactNode;
 }) {
   const [tab, setTab] = useState<Tab>("facturas");
   const [query, setQuery] = useState("");
@@ -144,13 +146,16 @@ export function InvoiceBoard({
           <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
           <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
         </div>
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={`Buscar factura, ${partyNoun.toLowerCase()} o monto`}
-          className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm sm:w-72"
-          aria-label="Buscar facturas"
-        />
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={`Buscar factura, ${partyNoun.toLowerCase()} o monto`}
+            className="w-full rounded-xl border border-border bg-white px-3 py-2 text-sm sm:w-72"
+            aria-label="Buscar facturas"
+          />
+          {action}
+        </div>
       </header>
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
