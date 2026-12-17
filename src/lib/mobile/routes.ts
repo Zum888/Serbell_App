@@ -1,4 +1,4 @@
-export const VISTAS = ["cobrar", "pagar", "bancos", "movimientos", "rentabilidad"] as const;
+export const VISTAS = ["cobrar", "pagar", "rentabilidad"] as const;
 export type Vista = (typeof VISTAS)[number];
 
 export function asVista(value: string | string[] | undefined): Vista | null {

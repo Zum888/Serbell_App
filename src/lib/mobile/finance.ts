@@ -46,6 +46,46 @@ export function accountActivity(transactions: Transaction[], accountId: string |
   };
 }
 
+export const LEDGER_SPANS = [
+  { id: "7", label: "7 días" },
+  { id: "30", label: "30 días" },
+  { id: "90", label: "3 meses" },
+  { id: "year", label: "Este año" },
+] as const;
+
+export type LedgerSpan = (typeof LEDGER_SPANS)[number]["id"];
+
+export function ledgerRange(today: Day, span: LedgerSpan): { start: Day; end: Day } {
+  if (span === "year") return { start: `${today.slice(0, 4)}-01-01`, end: today };
+  return { start: addDays(today, -(Number(span) - 1)), end: today };
+}
+
+/** Day-by-day lines for the bank charts: money in and out so far in the range, and the closing balance each day. */
+export function ledgerSeries(transactions: Transaction[], start: Day, end: Day, endBalanceCents: number) {
+  const days: Day[] = [];
+  for (let day = start; day <= end && days.length < 400; day = addDays(day, 1)) days.push(day);
+  const net = new Map<Day, number>();
+  for (const tx of transactions) if (tx.day >= start && tx.day <= end) net.set(tx.day, (net.get(tx.day) ?? 0) + tx.amountCents);
+  let balance = endBalanceCents - [...net.values()].reduce((sum, value) => sum + value, 0);
+  let inCents = 0;
+  let outCents = 0;
+  const inflows: number[] = [];
+  const outflows: number[] = [];
+  const balances: number[] = [];
+  for (const day of days) {
+    for (const tx of transactions) {
+      if (tx.day !== day) continue;
+      if (tx.amountCents > 0) inCents += tx.amountCents;
+      else outCents -= tx.amountCents;
+    }
+    balance += net.get(day) ?? 0;
+    inflows.push(inCents);
+    outflows.push(outCents);
+    balances.push(balance);
+  }
+  return { inflows, outflows, balances };
+}
+
 export function openCents(item: { totalCents: number; paidCents: number }): number {
   return Math.max(0, item.totalCents - item.paidCents);
 }

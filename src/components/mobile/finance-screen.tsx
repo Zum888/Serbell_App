@@ -4,7 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, ChevronRight, Copy, PieChart, Plus } from 
 import Link from "next/link";
 import { useState } from "react";
 import { BankLogo } from "@/components/mobile/bank-logo";
-import { BanksScreen, MovementsScreen } from "@/components/mobile/banks-screen";
+import { banksHref } from "@/components/mobile/banks-screen";
 import { Card, Pill, RowLink, ScreenTitle, SectionLabel } from "@/components/mobile/screen-bits";
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany, type ActiveCompany } from "@/components/mobile/use-company";
@@ -34,12 +34,10 @@ const PERIODS = [
   { id: "ano", label: "Último año", short: "Año", days: 365 },
 ] as const;
 
-export function FinanceScreen({ vista, cuenta = null }: { vista: Vista | null; cuenta?: string | null }) {
+export function FinanceScreen({ vista }: { vista: Vista | null }) {
   const company = useCompany();
   if (vista === "cobrar") return <Receivables company={company} />;
   if (vista === "pagar") return <Payables company={company} />;
-  if (vista === "bancos") return <BanksScreen company={company} />;
-  if (vista === "movimientos") return <MovementsScreen company={company} accountId={cuenta} />;
   if (vista === "rentabilidad") return <Profitability company={company} />;
   return <Overview company={company} />;
 }
@@ -61,7 +59,7 @@ function Overview({ company }: { company: ActiveCompany }) {
 
       <Question n={1}>¿Cuánto tengo?</Question>
       <Card className="overflow-hidden">
-        <Link href="/app/finanzas?vista=bancos" className="flex items-center gap-3 px-5 py-4 active:bg-(--m-sunken)" data-testid="fin-bancos">
+        <Link href={banksHref()} className="flex items-center gap-3 px-5 py-4 active:bg-(--m-sunken)" data-testid="fin-bancos">
           <span className="min-w-0 flex-1">
             <span className="block text-[13px] text-(--m-muted)">En tus bancos hoy</span>
             <span className="num display block text-[32px] font-semibold leading-tight">{money(bank.cashCents)}</span>
@@ -99,7 +97,7 @@ function Overview({ company }: { company: ActiveCompany }) {
           value={`−${money(outlook.billsCents)}`}
         />
         {outlook.creditCents ? (
-          <FlowRow href="/app/finanzas?vista=bancos" testId="fin-tarjeta" direction="out" title="Tarjeta de crédito" detail="Saldo por pagar" value={`−${money(outlook.creditCents)}`} />
+          <FlowRow href={banksHref(company.accounts.find((account) => account.kind === "credit")?.id ?? null)} testId="fin-tarjeta" direction="out" title="Tarjeta de crédito" detail="Saldo por pagar" value={`−${money(outlook.creditCents)}`} />
         ) : null}
         <div className="border-t border-(--m-border) bg-(--m-sunken)/60 px-5 py-4" data-testid="fin-outlook">
           <p className="text-[13px] text-(--m-muted)">Si cobras y pagas todo, te quedarían</p>
@@ -144,7 +142,7 @@ function Overview({ company }: { company: ActiveCompany }) {
           <FlowBar label="Salió" value={money(spentCents)} ratio={spentCents / flowScale} tone="out" testId="period-spent" />
         </div>
         <p className="mt-2 text-[12.5px] text-(--m-muted)">Salió: {money(summary.costCents)} en obras y {money(summary.opexCents)} en gastos del negocio.</p>
-        <Link href="/app/finanzas?vista=movimientos" className="mt-3 flex w-fit items-center gap-0.5 text-[15px] font-medium text-(--m-primary)" data-testid="fin-movimientos">
+        <Link href={banksHref()} className="mt-3 flex w-fit items-center gap-0.5 text-[15px] font-medium text-(--m-primary)" data-testid="fin-movimientos">
           Ver movimientos <ChevronRight className="size-4" />
         </Link>
       </Card>

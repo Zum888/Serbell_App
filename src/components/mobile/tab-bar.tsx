@@ -30,8 +30,21 @@ function DocumentIcon() {
   );
 }
 
+function BankIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-[22px]" fill="currentColor" aria-hidden>
+      <path d="M11.1 2.9a2 2 0 0 1 1.8 0l7.4 3.7c.9.5.6 1.9-.5 1.9H4.2c-1 0-1.4-1.4-.5-1.9z" />
+      <rect x="5" y="10" width="2.8" height="7.5" rx="1" />
+      <rect x="10.6" y="10" width="2.8" height="7.5" rx="1" />
+      <rect x="16.2" y="10" width="2.8" height="7.5" rx="1" />
+      <rect x="3.4" y="18.8" width="17.2" height="2.4" rx="1.2" />
+    </svg>
+  );
+}
+
 const TABS = [
   { href: "/app", label: "Inicio", icon: HomeIcon, testId: "tab-inicio" },
+  { href: "/app/bancos", label: "Bancos", icon: BankIcon, testId: "tab-bancos" },
   { href: "/app/finanzas", label: "Dinero", icon: FinanceIcon, testId: "tab-finanzas" },
   { href: "/app/documentos", label: "Documentos", icon: DocumentIcon, testId: "tab-documentos" },
 ];
@@ -40,10 +53,10 @@ export function TabBar() {
   const pathname = usePathname();
   const current = TABS.findIndex((tab) => (tab.href === "/app" ? pathname === "/app" : pathname.startsWith(tab.href)));
   return (
-    <nav aria-label="Navegación principal" className="glass relative mx-auto mb-[max(10px,env(safe-area-inset-bottom))] flex w-[304px] rounded-full p-1">
+    <nav aria-label="Navegación principal" className="glass relative mx-auto mb-[max(10px,env(safe-area-inset-bottom))] flex w-[352px] rounded-full p-1">
       <span
         aria-hidden
-        className={cn("tab-drop absolute inset-y-1 left-1 w-[calc((100%-8px)/3)] rounded-full bg-(--m-glass-tint) shadow-[inset_0_1px_0_var(--m-glass-shine)]", current < 0 && "opacity-0")}
+        className={cn("tab-drop absolute inset-y-1 left-1 w-[calc((100%-8px)/4)] rounded-full bg-(--m-glass-tint) shadow-[inset_0_1px_0_var(--m-glass-shine)]", current < 0 && "opacity-0")}
         style={{ transform: `translateX(${Math.max(0, current) * 100}%)` }}
       />
       {TABS.map((tab) => {

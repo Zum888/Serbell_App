@@ -106,7 +106,7 @@ export function searchAll(query: string, company: DemoCompany, conversations: Co
       id: tx.id,
       title: tx.merchant,
       detail: `${formatShortDay(tx.day)} · ${tx.amountCents < 0 ? "−" : "+"}${money(Math.abs(tx.amountCents))}`,
-      href: "/app/finanzas?vista=movimientos",
+      href: "/app/bancos",
     }));
 
   const customers = [...new Set(company.invoices.map((invoice) => invoice.customer))]

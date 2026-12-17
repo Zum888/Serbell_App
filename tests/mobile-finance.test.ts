@@ -5,6 +5,8 @@ import { addDays, daysBetween, relativeDue } from "@/lib/mobile/dates";
 import { buildDemo } from "@/lib/mobile/demo";
 import {
   accountActivity,
+  ledgerRange,
+  ledgerSeries,
   moneyOutlook,
   balanceHistory,
   bankSummary,
@@ -215,5 +217,24 @@ describe("money outlook", () => {
     const outlook = moneyOutlook(buildDemo(TODAY), TODAY);
     expect(outlook).toMatchObject({ cashCents: 8_425_000, inCents: 3_240_000, overdueInCents: 1_240_000, billsCents: 1_860_000, creditCents: 428_000 });
     expect(outlook.projectedCents).toBe(8_425_000 + 3_240_000 - 1_860_000 - 428_000);
+  });
+});
+
+describe("bank ledger", () => {
+  it("covers the chosen span ending today", () => {
+    expect(ledgerRange(TODAY, "7")).toEqual({ start: "2026-12-09", end: TODAY });
+    expect(ledgerRange(TODAY, "year")).toEqual({ start: "2026-01-01", end: TODAY });
+  });
+
+  it("builds lines that end at the totals and today's balance", () => {
+    const demo = buildDemo(TODAY);
+    const { start, end } = ledgerRange(TODAY, "30");
+    const activity = accountActivity(demo.transactions, null, TODAY, 30);
+    const series = ledgerSeries(demo.transactions, start, end, 8_425_000);
+    expect(series.balances).toHaveLength(30);
+    expect(series.inflows.at(-1)).toBe(activity.inCents);
+    expect(series.outflows.at(-1)).toBe(activity.outCents);
+    expect(series.balances.at(-1)).toBe(8_425_000);
+    expect(series.balances[0]).toBe(balanceHistory(demo.transactions, TODAY, 8_425_000, 30)[0]);
   });
 });

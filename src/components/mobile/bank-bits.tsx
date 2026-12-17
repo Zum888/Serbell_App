@@ -66,7 +66,7 @@ export function BankStrip({ company }: { company: ActiveCompany }) {
 
   return (
       <Link
-        href="/app/finanzas?vista=bancos"
+        href="/app/bancos"
         data-testid="bank-strip"
         className="flex w-full items-center gap-3 rounded-[20px] bg-(--m-surface) py-3 pl-3.5 pr-2.5 text-left shadow-(--m-shadow)"
       >
