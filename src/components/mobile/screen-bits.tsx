@@ -27,6 +27,35 @@ export function TopBar({ title, back, children }: { title: string; back?: string
   );
 }
 
+/** Minimal underlined tabs used to filter a list; counts sit beside each label. */
+export function TextTabs<T extends string>({ items, value, onChange, label, testIdPrefix, className }: {
+  items: { id: T; label: string; count?: number }[];
+  value: T;
+  onChange: (id: T) => void;
+  label: string;
+  testIdPrefix: string;
+  className?: string;
+}) {
+  return (
+    <div className={cn("scroll-area mx-5 flex gap-5 overflow-x-auto border-b border-(--m-border)", className)} role="tablist" aria-label={label}>
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          role="tab"
+          aria-selected={item.id === value}
+          onClick={() => onChange(item.id)}
+          className={cn("-mb-px flex h-9 shrink-0 items-center gap-1 border-b-2 text-[14px]", item.id === value ? "border-(--m-text) font-medium" : "border-transparent text-(--m-muted)")}
+          data-testid={`${testIdPrefix}-${item.id}`}
+        >
+          {item.label}
+          {item.count !== undefined ? <span className="num text-[12px] text-(--m-muted)">{item.count}</span> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function SectionLabel({ children }: { children: React.ReactNode }) {
   return <h2 className="px-6 pb-2 pt-7 text-[13px] font-medium text-(--m-muted)">{children}</h2>;
 }

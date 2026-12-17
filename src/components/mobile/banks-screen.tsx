@@ -7,7 +7,7 @@ import { noteReplace } from "@/components/mobile/back";
 import { BankLogo } from "@/components/mobile/bank-logo";
 import { MovementSheet } from "@/components/mobile/movement-sheet";
 import { PlaidDemo } from "@/components/mobile/plaid-demo";
-import { Card, TopBar } from "@/components/mobile/screen-bits";
+import { Card, TextTabs, TopBar } from "@/components/mobile/screen-bits";
 import { BankIcon } from "@/components/mobile/tab-bar";
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany, type ActiveCompany } from "@/components/mobile/use-company";
@@ -108,22 +108,7 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
         </button>
       </nav>
 
-      <div className="scroll-area mx-5 mt-4 flex gap-5 overflow-x-auto border-b border-(--m-border)" role="tablist" aria-label="Filtro">
-        {FILTERS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={item.id === filter}
-            onClick={() => setFilter(item.id)}
-            className={cn("-mb-px flex h-9 shrink-0 items-center gap-1 border-b-2 text-[14px]", item.id === filter ? "border-(--m-text) font-medium" : "border-transparent text-(--m-muted)")}
-            data-testid={`move-filter-${item.id}`}
-          >
-            {item.label}
-            <span className="num text-[12px] text-(--m-muted)">{counts[item.id]}</span>
-          </button>
-        ))}
-      </div>
+      <TextTabs items={FILTERS.map((item) => ({ ...item, count: counts[item.id] }))} value={filter} onChange={setFilter} label="Filtro" testIdPrefix="move-filter" className="mt-4" />
 
       <div className="mx-5 mt-3 flex h-10 items-center gap-2 rounded-xl bg-(--m-sunken) px-3">
         <Search className="size-4 text-(--m-muted)" />
