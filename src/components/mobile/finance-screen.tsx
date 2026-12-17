@@ -11,7 +11,7 @@ import { Card, Pill, RowLink, ScreenTitle, SectionLabel, TopBar } from "@/compon
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany, type ActiveCompany } from "@/components/mobile/use-company";
 import { balanceSheet, type BalanceLine } from "@/lib/mobile/balance";
-import { addDays, relativeDue } from "@/lib/mobile/dates";
+import { addDays, formatShortDay, relativeDue } from "@/lib/mobile/dates";
 import type { Invoice } from "@/lib/mobile/demo";
 import {
   INVOICE_STATUS_LABEL,
@@ -70,32 +70,47 @@ function Overview({ company, seccion }: { company: ActiveCompany; seccion: Secci
 }
 
 function Summary({ company }: { company: ActiveCompany }) {
-  const [rank, setRank] = useState<"clientes" | "gastos">("clientes");
+  const [rank, setRank] = useState<"ingresos" | "gastos">("ingresos");
   const money = (cents: number) => formatMoney(cents, company.currency);
   const ar = receivables(company.invoices, company.today);
   const ap = payables(company.bills, company.today);
   const from = addDays(company.today, -29);
   const pnl = profitAndLoss(company.transactions, from, company.today);
-  const customers = topCustomers(company.transactions, from, company.today);
+  const incomes = topCustomers(company.transactions, from, company.today);
   const expenses = topExpenses(company.transactions, from, company.today);
   const leaks = findLeaks(company, company.today);
+  const activeProjects = company.projects.filter((project) => project.status === "active").length;
   return (
     <div data-testid="fin-resumen">
-      <div className="mx-5 mt-4 grid grid-cols-2 gap-3">
-        <OpenCard
-          href="/app/finanzas?vista=pagar"
-          testId="fin-pagar"
-          title="Cuentas por pagar"
-          value={money(ap.openCents)}
-          count={ap.open.length === 1 ? "1 bill" : `${ap.open.length} bills`}
-          detail={ap.dueSoonCents ? `${money(ap.dueSoonCents)} esta semana` : "Nada esta semana"}
-          tone={ap.dueSoonCents ? "warning" : undefined}
-          icon={<ArrowUpRight className="size-4" strokeWidth={2} />}
-        />
+      <SectionHead title="Últimos 30 días" detail={`${formatShortDay(from)} – ${formatShortDay(company.today)}`} />
+      <Card className="overflow-hidden shadow-(--m-shadow)">
+        <div className="grid grid-cols-3 divide-x divide-(--m-border) py-3.5">
+          <TotalCell label="Ingresos" value={`+${money(pnl.revenueCents)}`} className="text-(--m-positive)" testId="fin-total-in" />
+          <TotalCell label="Gastos" value={`−${money(pnl.costCents + pnl.opexCents)}`} testId="fin-total-out" />
+          <TotalCell label="Utilidad" value={money(pnl.netCents)} className={pnl.netCents < 0 ? "text-(--m-error)" : undefined} testId="fin-total-net" />
+        </div>
+        <div className="mx-4 grid grid-cols-2 rounded-full bg-(--m-sunken) p-1" role="tablist" aria-label="Ranking">
+          {([["ingresos", "Top ingresos"], ["gastos", "Top gastos"]] as const).map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={rank === id} onClick={() => setRank(id)} className={cn("h-8 rounded-full text-[13.5px]", rank === id ? "bg-(--m-surface) font-semibold shadow-(--m-shadow)" : "text-(--m-muted)")} data-testid={`fin-rank-${id}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="mt-1 pb-1">
+          {rank === "ingresos" ? (
+            <Ranking rows={incomes} tone="in" currency={company.currency} empty="No entró dinero en estos 30 días." detail={(row) => `${formatBps(row.shareBps)} de tus ingresos`} testId="fin-top-income" />
+          ) : (
+            <Ranking rows={expenses} tone="out" currency={company.currency} empty="No hubo gastos en estos 30 días." detail={(row) => row.category} testId="fin-top-expense" />
+          )}
+        </div>
+      </Card>
+
+      <SectionHead title="Por cobrar y por pagar" detail="Facturas abiertas" />
+      <div className="mx-5 grid grid-cols-2 gap-3">
         <OpenCard
           href="/app/finanzas?vista=cobrar"
           testId="fin-cobrar"
-          title="Cuentas por cobrar"
+          title="Por cobrar"
           value={money(ar.openCents)}
           count={ar.open.length === 1 ? "1 factura" : `${ar.open.length} facturas`}
           detail={ar.overdueCents ? `${money(ar.overdueCents)} vencido` : "Nada vencido"}
@@ -103,27 +118,16 @@ function Summary({ company }: { company: ActiveCompany }) {
           icon={<ArrowDownLeft className="size-4" strokeWidth={2} />}
           positive
         />
-      </div>
-
-      <SectionHead title="Totales" detail="Últimos 30 días" />
-      <Card className="grid grid-cols-3 divide-x divide-(--m-border) py-3.5">
-        <TotalCell label="Ingresos" value={`+${money(pnl.revenueCents)}`} className="text-(--m-positive)" testId="fin-total-in" />
-        <TotalCell label="Gastos" value={`−${money(pnl.costCents + pnl.opexCents)}`} testId="fin-total-out" />
-        <TotalCell label="Utilidad" value={money(pnl.netCents)} className={pnl.netCents < 0 ? "text-(--m-error)" : undefined} testId="fin-total-net" />
-      </Card>
-      <div className="mx-5 mt-3 grid grid-cols-2 rounded-full bg-(--m-sunken) p-1" role="tablist" aria-label="Ranking">
-        {([["clientes", "Top clientes"], ["gastos", "Top gastos"]] as const).map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={rank === id} onClick={() => setRank(id)} className={cn("h-8 rounded-full text-[13.5px]", rank === id ? "bg-(--m-surface) font-semibold shadow-(--m-shadow)" : "text-(--m-muted)")} data-testid={`fin-rank-${id}`}>
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="mt-3">
-        {rank === "clientes" ? (
-          <Ranking rows={customers} tone="in" currency={company.currency} empty="Nadie te pagó en estos 30 días." detail={(row) => `${formatBps(row.shareBps)} de tus ventas`} testId="fin-top-customer" />
-        ) : (
-          <Ranking rows={expenses} tone="out" currency={company.currency} empty="No hubo gastos en estos 30 días." detail={(row) => row.category} testId="fin-top-expense" />
-        )}
+        <OpenCard
+          href="/app/finanzas?vista=pagar"
+          testId="fin-pagar"
+          title="Por pagar"
+          value={money(ap.openCents)}
+          count={ap.open.length === 1 ? "1 bill" : `${ap.open.length} bills`}
+          detail={ap.dueSoonCents ? `${money(ap.dueSoonCents)} esta semana` : "Nada esta semana"}
+          tone={ap.dueSoonCents ? "warning" : undefined}
+          icon={<ArrowUpRight className="size-4" strokeWidth={2} />}
+        />
       </div>
 
       <div className="flex items-end justify-between gap-3 px-6 pb-2 pt-7">
@@ -149,8 +153,8 @@ function Summary({ company }: { company: ActiveCompany }) {
         <p className="mx-5 rounded-[20px] bg-(--m-surface) px-5 py-5 text-center text-[14px] text-(--m-muted)" data-testid="fin-leaks-none">No detecté fugas. Te aviso si aparece algo.</p>
       )}
 
-      <Card className="mt-5 overflow-hidden">
-        <RowLink href="/app/finanzas?vista=rentabilidad" icon={<PieChart className="size-[18px]" strokeWidth={1.7} />} title="Cuánto deja cada proyecto" detail={`${company.projects.length} proyectos activos`} testId="fin-rentabilidad" />
+      <Card className="mt-6 overflow-hidden">
+        <RowLink href="/app/finanzas?vista=rentabilidad" icon={<PieChart className="size-[18px]" strokeWidth={1.7} />} title="Cuánto deja cada proyecto" detail={activeProjects === 1 ? "1 proyecto activo" : `${activeProjects} proyectos activos`} testId="fin-rentabilidad" />
       </Card>
       <TaxSummary company={company} />
     </div>
@@ -412,10 +416,10 @@ function Ranking({ rows, tone, currency, empty, detail, testId }: {
   detail: (row: ReturnType<typeof topCustomers>[number]) => string;
   testId: string;
 }) {
-  if (!rows.length) return <p className="mx-6 text-[13.5px] text-(--m-muted)">{empty}</p>;
+  if (!rows.length) return <p className="px-4 py-4 text-center text-[13.5px] text-(--m-muted)">{empty}</p>;
   const top = rows[0].cents;
   return (
-    <Card className="divide-y divide-(--m-border) overflow-hidden">
+    <div className="divide-y divide-(--m-border)">
       {rows.map((row, index) => (
         <div key={row.name} className="flex items-center gap-3 px-4 py-2.5" data-testid={testId}>
           <span className="num w-4 shrink-0 text-center text-[12.5px] font-medium text-(--m-muted)">{index + 1}</span>
@@ -433,7 +437,7 @@ function Ranking({ rows, tone, currency, empty, detail, testId }: {
           </span>
         </div>
       ))}
-    </Card>
+    </div>
   );
 }
 

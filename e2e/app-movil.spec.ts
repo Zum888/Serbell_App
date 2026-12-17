@@ -94,7 +94,7 @@ test("the web opens the mobile app, onboarding leads to a home that matches the 
   await expect(page.getByTestId("fin-pagar")).toContainText("$18,600");
   await expect(page.getByTestId("fin-total-in")).toHaveText("+$35,900");
   await expect(page.getByTestId("fin-total-net")).toHaveText("$18,335");
-  await expect(page.getByTestId("fin-top-customer").first()).toContainText("Hudson Yards Homes");
+  await expect(page.getByTestId("fin-top-income").first()).toContainText("Hudson Yards Homes");
   await page.getByTestId("fin-rank-gastos").click();
   await expect(page.getByTestId("fin-top-expense").first()).toBeVisible();
   await expect(page.getByTestId("fin-leak-overdue")).toContainText("$12,400");
