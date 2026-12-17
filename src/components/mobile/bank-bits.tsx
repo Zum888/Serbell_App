@@ -47,25 +47,23 @@ export function BankStrip({ company }: { company: ActiveCompany }) {
   }
 
   return (
-    <Link href="/app/bancos" data-testid="bank-strip" className="press flex items-center gap-3 rounded-[20px] bg-(--m-surface) py-3 pl-4 pr-3 shadow-(--m-shadow)">
+    <Link href="/app/bancos" data-testid="bank-strip" className="press group flex items-end gap-4">
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 text-[12.5px] text-(--m-muted)">
+        <span className="flex items-center gap-1.5 text-[13px] text-(--m-muted)">
           Saldo en bancos
-          <span className="flex gap-0.5">
+          <span className="flex gap-1">
             {bank.institutions.map((institution) => (
               <BankLogo key={institution} institution={institution} size={14} />
             ))}
           </span>
+          <ChevronRight className="size-3.5 text-(--m-faint)" />
         </span>
-        <span className="flex items-baseline gap-2">
-          <span className="num display text-[22px] font-semibold leading-tight" data-testid="bank-total">{formatMoney(bank.cashCents, company.currency)}</span>
-          <span className={cn("num truncate text-[12px] font-medium", week >= 0 ? "text-(--m-positive)" : "text-(--m-error)")} data-testid="bank-week">
-            {formatSignedMoney(week, company.currency)} sem.
-          </span>
+        <span className="num display mt-0.5 block text-[40px] font-semibold leading-none tracking-tight" data-testid="bank-total">{formatMoney(bank.cashCents, company.currency)}</span>
+        <span className={cn("num mt-2.5 inline-flex rounded-full px-2 py-0.5 text-[12.5px] font-medium", week >= 0 ? "bg-(--m-positive-soft) text-(--m-positive)" : "bg-(--m-error-soft) text-(--m-error)")} data-testid="bank-week">
+          {formatSignedMoney(week, company.currency)} esta semana
         </span>
       </span>
       <BalanceLine points={history} />
-      <ChevronRight className="size-4 shrink-0 text-(--m-faint)" />
     </Link>
   );
 }
@@ -73,8 +71,8 @@ export function BankStrip({ company }: { company: ActiveCompany }) {
 function BalanceLine({ points }: { points: number[] }) {
   const id = useId();
   if (points.length < 2) return null;
-  const w = 96;
-  const h = 32;
+  const w = 120;
+  const h = 52;
   const min = Math.min(...points);
   const max = Math.max(...points);
   const span = max - min || 1;
@@ -82,7 +80,7 @@ function BalanceLine({ points }: { points: number[] }) {
   const line = coords.map(([x, y], index) => `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
   const [lastX, lastY] = coords[coords.length - 1];
   return (
-    <span className="relative block h-8 w-24 shrink-0" data-testid="bank-line">
+    <span className="relative mb-1 block h-[52px] w-[120px] shrink-0" data-testid="bank-line">
       <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-label="Saldo de los últimos 30 días" role="img">
         <defs>
           <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">

@@ -46,19 +46,20 @@ export function HomeScreen() {
   return (
     <div>
       <AppHeader />
-      <section className="rise px-6 pb-5 pt-4">
-        <h1 className="display text-[30px] font-semibold leading-[1.1]" data-testid="home-greeting">{greeting}</h1>
-        <p className="mt-1.5 text-[15px] text-(--m-muted)">
-          {items.length ? `Hay ${COUNT[items.length]} que atender hoy.` : "Revisé tus finanzas. No hay pendientes importantes."}
-        </p>
+      <section className="rise px-6 pb-7 pt-3">
+        <h1 className="display mb-5 text-[24px] font-semibold leading-tight" data-testid="home-greeting">{greeting}</h1>
+        <BankStrip company={company} />
       </section>
-      <section className="rise px-5 [animation-delay:60ms]" aria-labelledby="prioridades">
-        <div className="flex items-center justify-between px-1 pb-2.5">
-          <h2 id="prioridades" className="flex items-center gap-2 text-[17px] font-semibold">
-            <Sparkles className="size-[18px] text-(--m-primary)" strokeWidth={1.8} />
-            Prioridades de hoy
-          </h2>
-          {items.length ? <span className="num grid h-6 min-w-6 place-items-center rounded-full bg-(--m-primary) px-2 text-[12.5px] font-semibold text-(--m-on-primary)">{items.length}</span> : null}
+      <section className="rise px-5 pb-4 [animation-delay:60ms]" aria-labelledby="prioridades">
+        <div className="px-1 pb-3">
+          <span>
+            <h2 id="prioridades" className="flex items-center gap-2 text-[19px] font-semibold">
+              <Sparkles className="size-[18px] text-(--m-primary)" strokeWidth={1.8} />
+              Prioridades de hoy
+              {items.length ? <span className="num grid h-6 min-w-6 place-items-center rounded-full bg-(--m-primary) px-2 text-[12.5px] font-semibold text-(--m-on-primary)">{items.length}</span> : null}
+            </h2>
+            <span className="mt-0.5 block text-[13px] text-(--m-muted)">{items.length ? `Revisé tus finanzas: ${COUNT[items.length]} por atender` : "Revisé tus finanzas esta mañana"}</span>
+          </span>
         </div>
         {items.length ? (
           <ul className="space-y-2" data-testid="priorities">
@@ -88,9 +89,6 @@ export function HomeScreen() {
             Todo en orden. Te aviso si detecto algo.
           </p>
         )}
-      </section>
-      <section className="rise mt-6 px-5 [animation-delay:120ms]">
-        <BankStrip company={company} />
       </section>
     </div>
   );

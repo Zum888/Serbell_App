@@ -94,6 +94,11 @@ test("the web opens the mobile app, onboarding leads to a home that matches the 
   await expect(page.getByTestId("pnl-net-value")).toHaveText("$18,335");
   await expect(page.getByTestId("fin-top-customer").first()).toContainText("Hudson Yards Homes");
   await expect(page.getByTestId("fin-chart")).toBeVisible();
+  await expect(page.getByTestId("fin-net-top")).toHaveText("$18,335");
+  await page.getByTestId("fin-section-balance").click();
+  await expect(page).toHaveURL(/seccion=balance/);
+  await expect(page.getByTestId("bal-assets")).toHaveText("$116,650");
+  await page.getByTestId("fin-section-flujo").click();
   await expect(page.getByTestId("fin-cobrar")).toContainText("$32,400");
   await page.getByTestId("fin-rentabilidad").click();
   await expect(page.getByTestId("profit-prj_casa_y")).toHaveText("$12,500");
@@ -198,6 +203,7 @@ test("a sample US receipt from the gallery is read and linked to its bank purcha
   await expect(page.getByTestId("document-detail")).toContainText("$63.58");
 
   await page.getByTestId("tab-finanzas").click();
+  await page.getByTestId("fin-section-flujo").click();
   await expect(page.getByTestId("tax-paid")).toHaveText("$63.58");
 });
 
@@ -262,6 +268,7 @@ test("every screen has a way back, and back returns to where the owner came from
   await page.getByTestId("onboarding-enter").click();
 
   await page.getByTestId("tab-finanzas").click();
+  await page.getByTestId("fin-section-flujo").click();
   await page.getByTestId("fin-cobrar").click();
   await expect(page.getByTestId("vista-cobrar")).toBeVisible();
   await page.getByTestId("screen-back").click();
@@ -441,7 +448,7 @@ test("a bank movement opens with its invoice or ticket, and its category can be 
   await expect(page.getByTestId("move-row").filter({ hasText: "Lowe's" })).toContainText("Materiales");
 });
 
-test("the company switcher lives in the left sidebar and priorities lead the home", async ({ page }) => {
+test("the company switcher lives in the left sidebar, and the home opens with the bank balance and today's priorities", async ({ page }) => {
   await page.goto("/app/bienvenida");
   await page.getByTestId("welcome-signin").click();
   await page.getByTestId("cognito-submit").click();
@@ -450,7 +457,8 @@ test("the company switcher lives in the left sidebar and priorities lead the hom
   await expect(page.getByTestId("company-switcher")).toHaveCount(0);
   const priorities = await page.getByTestId("priorities").boundingBox();
   const bank = await page.getByTestId("bank-strip").boundingBox();
-  expect(priorities!.y).toBeLessThan(bank!.y);
+  expect(bank!.y).toBeLessThan(priorities!.y);
+  expect(priorities!.y).toBeLessThan(844 / 2);
   await expect(page.getByTestId("priority-receivables")).toContainText("Cobrar");
 
   await page.getByTestId("sidebar-open").click();
