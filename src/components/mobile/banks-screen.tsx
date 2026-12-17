@@ -1,13 +1,14 @@
 "use client";
 
-import { ArrowDownLeft, ArrowUpRight, LayoutGrid, Plus, Search } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Plus, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { noteReplace } from "@/components/mobile/back";
 import { BankLogo } from "@/components/mobile/bank-logo";
 import { openCapture } from "@/components/mobile/capture-events";
 import { PlaidDemo } from "@/components/mobile/plaid-demo";
-import { Card, ScreenTitle } from "@/components/mobile/screen-bits";
+import { Card } from "@/components/mobile/screen-bits";
+import { MenuButton } from "@/components/mobile/sidebar";
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany, type ActiveCompany } from "@/components/mobile/use-company";
 import { addDays, formatShortDay, type Day } from "@/lib/mobile/dates";
@@ -25,7 +26,7 @@ const FILTERS = [
   { id: "todos", label: "Todos" },
   { id: "ingresos", label: "Ingresos" },
   { id: "gastos", label: "Gastos" },
-  { id: "sin", label: "Sin comprobante" },
+  { id: "sin", label: "Sin ticket" },
 ] as const;
 
 type FilterId = (typeof FILTERS)[number]["id"];
@@ -64,16 +65,11 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
     sin: inPeriod.filter((tx) => passes(tx, "sin")).length,
   };
   const needle = query.trim().toLowerCase();
-  const rows = inPeriod
-    .filter((tx) => passes(tx, filter))
-    .filter((tx) => !needle || tx.merchant.toLowerCase().includes(needle) || tx.category.toLowerCase().includes(needle) || (Math.abs(tx.amountCents) / 100).toFixed(2).includes(needle))
-    .sort((a, b) => b.day.localeCompare(a.day));
-  const groups: { day: Day; items: Transaction[] }[] = [];
-  for (const tx of rows) {
-    const last = groups.at(-1);
-    if (last?.day === tx.day) last.items.push(tx);
-    else groups.push({ day: tx.day, items: [tx] });
-  }
+  const searched = inPeriod.filter((tx) => !needle || tx.merchant.toLowerCase().includes(needle) || tx.category.toLowerCase().includes(needle) || (Math.abs(tx.amountCents) / 100).toFixed(2).includes(needle));
+  const rows = searched.filter((tx) => passes(tx, filter)).sort((a, b) => b.day.localeCompare(a.day));
+  const totalIn = searched.reduce((sum, tx) => sum + Math.max(0, tx.amountCents), 0);
+  const totalOut = searched.reduce((sum, tx) => sum + Math.max(0, -tx.amountCents), 0);
+  const institutions = [...new Set(accounts.map((account) => account.institution))].slice(0, 3);
 
   function pick(id: string | null) {
     noteReplace();
@@ -82,16 +78,20 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
 
   return (
     <div data-testid="vista-bancos">
-      <ScreenTitle title="Bancos">
-        <p className="mb-1.5 text-right leading-tight" data-testid="bank-totals">
-          <span className="block text-[12px] text-(--m-muted)">{selected?.kind === "credit" ? "Por pagar" : selected ? "Saldo" : "Saldo total"}</span>
+      <header className="flex items-center gap-3 px-5 pb-3 pt-3">
+        <MenuButton />
+        <h1 className="display min-w-0 flex-1 text-[28px] font-semibold leading-none">Bancos</h1>
+        <p className="text-right leading-tight" data-testid="bank-totals">
+          <span className="block text-[11.5px] text-(--m-muted)">{selected?.kind === "credit" ? "Por pagar" : selected ? "Saldo" : "Saldo total"}</span>
           <span className="num block text-[17px] font-semibold" data-testid="ledger-available">{money(available)}</span>
         </p>
-      </ScreenTitle>
+      </header>
 
-      <nav aria-label="Cambiar de cuenta" className="scroll-area -mt-1 flex gap-2 overflow-x-auto px-5 py-1" data-testid="account-switcher">
+      <nav aria-label="Cambiar de cuenta" className="scroll-area flex gap-2 overflow-x-auto px-5 py-1" data-testid="account-switcher">
         <AccountTab active={!selected} title="Todas" detail={`${accounts.length} cuentas`} onSelect={() => pick(null)} testId="move-account-all">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-(--m-sunken)"><LayoutGrid className="size-4" /></span>
+          <span className="flex shrink-0 -space-x-1.5">
+            {institutions.map((institution) => <BankLogo key={institution} institution={institution} size={24} ring />)}
+          </span>
         </AccountTab>
         {accounts.map((account) => (
           <AccountTab
@@ -110,7 +110,7 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
         </button>
       </nav>
 
-      <div className="scroll-area mt-4 flex gap-2 overflow-x-auto px-5" role="tablist" aria-label="Filtro">
+      <div className="scroll-area mx-5 mt-4 flex gap-5 overflow-x-auto border-b border-(--m-border)" role="tablist" aria-label="Filtro">
         {FILTERS.map((item) => (
           <button
             key={item.id}
@@ -118,31 +118,29 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
             role="tab"
             aria-selected={item.id === filter}
             onClick={() => setFilter(item.id)}
-            className={cn("flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[14px]", item.id === filter ? "bg-(--m-text) font-medium text-(--m-bg)" : "bg-(--m-sunken)")}
+            className={cn("-mb-px flex h-9 shrink-0 items-center gap-1 border-b-2 text-[14px]", item.id === filter ? "border-(--m-text) font-medium" : "border-transparent text-(--m-muted)")}
             data-testid={`move-filter-${item.id}`}
           >
             {item.label}
-            <span className={cn("num text-[12.5px]", item.id === filter ? "opacity-70" : "text-(--m-muted)")}>{counts[item.id]}</span>
+            <span className="num text-[12px] text-(--m-muted)">{counts[item.id]}</span>
           </button>
         ))}
       </div>
 
-      <div className="mx-5 mt-3 flex h-11 items-center gap-2 rounded-xl bg-(--m-sunken) px-3">
+      <div className="mx-5 mt-3 flex h-10 items-center gap-2 rounded-xl bg-(--m-sunken) px-3">
         <Search className="size-4 text-(--m-muted)" />
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar movimiento…" aria-label="Buscar movimientos" className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-(--m-muted)" data-testid="move-search" />
       </div>
 
-      {groups.length ? (
-        <Card className="mt-3 overflow-hidden">
-          {groups.map((group, index) => (
-            <section key={group.day} data-testid="move-day" className={cn(index > 0 && "border-t border-(--m-border)")}>
-              <h3 className="bg-(--m-sunken)/50 px-4 py-1.5 text-[12px] font-medium text-(--m-muted)">{dayLabel(group.day, company.today)}</h3>
-              <div className="divide-y divide-(--m-border)">
-                {group.items.map((tx) => (
-                  <MovementRow key={tx.id} tx={tx} company={company} account={byId.get(tx.accountId)} showAccount={!selected} />
-                ))}
-              </div>
-            </section>
+      <div className="mx-6 mt-3 flex items-baseline gap-4 text-[13px]" data-testid="move-totals">
+        <span className="text-(--m-muted)">Ingresos <span className="num font-semibold text-(--m-positive)" data-testid="total-in">+{money(totalIn)}</span></span>
+        <span className="text-(--m-muted)">Egresos <span className="num font-semibold text-(--m-text)" data-testid="total-out">−{money(totalOut)}</span></span>
+      </div>
+
+      {rows.length ? (
+        <Card className="mt-2 divide-y divide-(--m-border) overflow-hidden">
+          {rows.map((tx) => (
+            <MovementRow key={tx.id} tx={tx} company={company} account={byId.get(tx.accountId)} showAccount={!selected} />
           ))}
         </Card>
       ) : null}
@@ -186,14 +184,14 @@ function MovementRow({ tx, company, account, showAccount }: { tx: Transaction; c
   const income = tx.amountCents > 0;
   const missing = !income && !tx.hasReceipt;
   return (
-    <div className="flex items-center gap-3 px-4 py-2.5" data-testid="move-row">
-      <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", income ? "bg-(--m-positive-soft) text-(--m-positive)" : "bg-(--m-sunken) text-(--m-muted)")}>
+    <div className="flex items-center gap-3 px-4 py-2" data-testid="move-row">
+      <span className={cn("grid size-8 shrink-0 place-items-center rounded-full", income ? "bg-(--m-positive-soft) text-(--m-positive)" : "bg-(--m-sunken) text-(--m-muted)")}>
         {income ? <ArrowDownLeft className="size-[18px]" strokeWidth={1.8} /> : <ArrowUpRight className="size-[18px]" strokeWidth={1.8} />}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-medium">{tx.merchant}</span>
         <span className="block truncate text-[12.5px] text-(--m-muted)">
-          {tx.category}
+          {dayLabel(tx.day, company.today)} · {tx.category}
           {showAccount && account ? ` · ${account.name}` : ""}
         </span>
       </span>
