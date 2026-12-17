@@ -1,7 +1,7 @@
 import { AppError } from "@/lib/errors";
 import { safeNext } from "@/lib/utils";
 import { db } from "@/server/db";
-import { replaceTransactionDocument } from "@/server/domain";
+import { reconcileTransaction, replaceTransactionDocument } from "@/server/domain";
 import { redirectError, redirectTo } from "@/server/http";
 import { requireActor, requireViewer } from "@/server/session";
 
@@ -40,7 +40,12 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (!documentId) {
       throw new AppError("Elige un comprobante de demostración.", 400, "DOCUMENT_REQUIRED");
     }
-    await replaceTransactionDocument((await db()), actor, id, documentId);
+    const database = await db();
+    await replaceTransactionDocument(database, actor, id, documentId);
+    if (form.get("vista") === "movimiento") {
+      if (form.get("conciliar") === "1") await reconcileTransaction(database, actor, id);
+      return redirectTo(request, safeNext(String(form.get("next") ?? ""), `/movimientos?movimiento=${id}`));
+    }
     return redirectTo(request, movementPath(id, form, documentId));
   } catch (error) {
     return redirectError(request, back, error);

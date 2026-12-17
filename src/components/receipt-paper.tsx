@@ -270,6 +270,10 @@ export function ReceiptPaper({
   fileName: string;
 }) {
   const random = rng(hash(`${merchant}|${figures.total}|${day}`));
+  if (INCOME.test(merchant)) {
+    const client = merchant.replace(/^(cobro\s+(de\s+)?)?cliente\s+/i, "").trim() || merchant;
+    return <InvoicePaper merchant="Quick Pick Logistics LLC" billTo={client} day={day} figures={figures} random={random} services />;
+  }
   if (/fac|inv|factura|invoice/i.test(fileName)) return <InvoicePaper merchant={merchant} day={day} figures={figures} random={random} />;
   const store = STORES.find((entry) => entry.match.test(merchant))?.store ?? genericStore(merchant);
   const when = stamp(day, random);
@@ -359,8 +363,32 @@ export function ReceiptPaper({
   );
 }
 
-function InvoicePaper({ merchant, day, figures, random }: { merchant: string; day: string; figures: Figures; random: () => number }) {
-  const store = STORES.find((entry) => entry.match.test(merchant))?.store ?? genericStore(merchant);
+const INCOME = /^(cobro|dep[oó]sito|anticipo|cliente)\b/i;
+
+const FREIGHT: [string, string][] = [
+  ["Linehaul freight · Dallas–Houston", ""],
+  ["Fuel surcharge", ""],
+  ["Detention / layover", ""],
+];
+
+function InvoicePaper({
+  merchant,
+  billTo = "Quick Pick Logistics LLC",
+  day,
+  figures,
+  random,
+  services = false,
+}: {
+  merchant: string;
+  billTo?: string;
+  day: string;
+  figures: Figures;
+  random: () => number;
+  services?: boolean;
+}) {
+  const store = services
+    ? { ...genericStore(merchant), items: FREIGHT, address: ["2400 W Airport Fwy", "Irving TX 75062"] }
+    : STORES.find((entry) => entry.match.test(merchant))?.store ?? genericStore(merchant);
   const parts = split(figures.subtotal, Math.min(store.items.length, 3), random);
   return (
     <div className="w-[280px] rounded-sm bg-[#fdfdfb] px-5 py-5 text-[10px] leading-snug text-[#1d1d1f] shadow-[0_6px_18px_rgba(0,0,0,0.14)]">
@@ -379,7 +407,7 @@ function InvoicePaper({ merchant, day, figures, random }: { merchant: string; da
       </div>
       <div className="mt-3 rounded-sm bg-[#f2f2f0] px-2.5 py-1.5">
         <p className="text-[8px] font-semibold tracking-wider text-[#6e6e73]">BILL TO</p>
-        <p>Quick Pick Logistics LLC</p>
+        <p>{billTo}</p>
       </div>
       <table className="mt-3 w-full">
         <thead>

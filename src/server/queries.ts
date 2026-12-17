@@ -371,6 +371,51 @@ export async function getReceiptContext(db: Db, actor: Actor, transactionId: str
   };
 }
 
+/** Unlinked receipts of the same company, closest first, for a movement that has none. */
+export async function ticketCandidates(db: Db, actor: Actor, transactionId: string) {
+  const transaction = await db.bankTransaction.findUnique({
+    where: { id: transactionId },
+    include: { links: { where: { status: "confirmed" }, select: { id: true } } },
+  });
+  if (!transaction || !companyRole(actor, transaction.companyId)) return [];
+  if (transaction.links.length || transaction.sealedAt) return [];
+  const documents = await db.document.findMany({
+    where: {
+      companyId: transaction.companyId,
+      status: { not: "duplicate" },
+      links: { none: { status: "confirmed" } },
+      extraction: { isNot: null },
+    },
+    include: { extraction: true },
+  });
+  const amount = Math.abs(transaction.amountCents);
+  const merchant = normalizeMerchant(transaction.merchant);
+  const posted = transaction.postedOn.getTime();
+  return documents
+    .map((document) => {
+      const extraction = document.extraction!;
+      const cents = extraction.amountCents ?? 0;
+      const name = extraction.merchant ?? document.fileName;
+      const sameMerchant = Boolean(merchant) && normalizeMerchant(name) === merchant;
+      const days = extraction.occurredOn ? Math.abs(extraction.occurredOn.getTime() - posted) / 86_400_000 : 99;
+      const score = (cents === amount ? 0 : 1000 + Math.abs(cents - amount) / 100) + (sameMerchant ? 0 : 500) + days;
+      return {
+        score,
+        id: document.id,
+        fileName: document.fileName,
+        merchant: name,
+        amountCents: cents,
+        day: extraction.occurredOn ? dayKey(extraction.occurredOn) : null,
+        exact: cents === amount,
+        sameMerchant,
+      };
+    })
+    .sort((a, b) => a.score - b.score)
+    .slice(0, 6);
+}
+
+export type TicketCandidate = Awaited<ReturnType<typeof ticketCandidates>>[number];
+
 export async function getChat(db: Db, actor: Actor, companyId: string, documentId?: string) {
   if (!companyRole(actor, companyId)) {
     throw new AppError("El servidor rechazó la solicitud: no tienes acceso a esta empresa.", 403, "COMPANY_FORBIDDEN");

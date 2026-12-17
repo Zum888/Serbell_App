@@ -6,8 +6,8 @@ import { COMPANY, USER } from "@/lib/ids";
 import { CATEGORY_TEMPLATES, missingCount } from "@/lib/category-templates";
 import { aging, balanceSheet, ledgerInvoices } from "@/lib/report-ledger";
 import { buildPulse } from "@/lib/pulse";
-import { applyCategoryTemplate } from "@/server/domain";
-import { listCategoryTree, loadActor } from "@/server/queries";
+import { applyCategoryTemplate, reconcileTransaction, replaceTransactionDocument } from "@/server/domain";
+import { listCategoryTree, loadActor, ticketCandidates } from "@/server/queries";
 import { seedDatabase } from "@/server/seed";
 
 const databaseUrl = "file:/tmp/serbell-web-premium.db";
@@ -133,5 +133,21 @@ describe("inicio", () => {
     });
     expect(pulse.inflowsNote).toBe("+9% vs. mes anterior");
     expect(pulse.outflowsNote).toBe("+5% vs. mes anterior");
+  });
+});
+
+describe("comprobantes en el sistema para un movimiento sin ticket", () => {
+  it("sugiere primero el del mismo importe y proveedor y al elegirlo concilia", async () => {
+    const actor = (await loadActor(prisma, USER.padrino))!;
+    const candidates = await ticketCandidates(prisma, actor, "tx_qpl_x17");
+    expect(candidates[0]).toMatchObject({ id: "doc_x_flyingj", exact: true, sameMerchant: true });
+    expect(candidates.every((item) => item.id !== "doc_qpl_dup_21148")).toBe(true);
+
+    await replaceTransactionDocument(prisma, actor, "tx_qpl_x17", "doc_x_flyingj");
+    await reconcileTransaction(prisma, actor, "tx_qpl_x17");
+    const movement = await prisma.bankTransaction.findUniqueOrThrow({ where: { id: "tx_qpl_x17" } });
+    expect(movement).toMatchObject({ documentState: "Linked", reconciliationState: "Reconciled" });
+    expect(await ticketCandidates(prisma, actor, "tx_qpl_x17")).toEqual([]);
+    expect((await ticketCandidates(prisma, actor, "tx_qpl_x06")).some((item) => item.id === "doc_x_flyingj")).toBe(false);
   });
 });
