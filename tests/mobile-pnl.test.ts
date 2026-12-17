@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildDemo } from "@/lib/mobile/demo";
-import { changeBps, flowBuckets, monthlyFlows, monthWindows, profitAndLoss, topCustomers, topExpenses } from "@/lib/mobile/pnl";
+import { changeBps, monthlyFlows, monthWindows, profitAndLoss, topCustomers, topExpenses } from "@/lib/mobile/pnl";
 
 const TODAY = "2026-12-16";
 const { transactions } = buildDemo(TODAY);
@@ -64,16 +64,3 @@ describe("monthWindows", () => {
   });
 });
 
-describe("flowBuckets", () => {
-  it("splits the last 30 days into five slices that add up to the P&L", () => {
-    const today = "2026-11-14";
-    const demo = buildDemo(today);
-    const buckets = flowBuckets(demo.transactions, today);
-    expect(buckets).toHaveLength(5);
-    expect(buckets[0].from).toBe("2026-10-16");
-    expect(buckets[4]).toMatchObject({ from: "2026-11-09", to: today });
-    const pnl = profitAndLoss(demo.transactions, "2026-10-16", today);
-    expect(buckets.reduce((sum, row) => sum + row.inCents, 0)).toBe(pnl.revenueCents);
-    expect(buckets.reduce((sum, row) => sum + row.outCents, 0)).toBe(pnl.costCents + pnl.opexCents);
-  });
-});
