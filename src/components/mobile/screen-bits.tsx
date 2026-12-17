@@ -16,6 +16,17 @@ export function ScreenTitle({ title, back, children }: { title: string; back?: s
   );
 }
 
+/** Top of a main section: menu (or back) and the title on one line, with an optional figure or action on the right. */
+export function TopBar({ title, back, children }: { title: string; back?: string; children?: React.ReactNode }) {
+  return (
+    <header className="flex items-center gap-3 px-5 pb-3 pt-3">
+      {back ? <BackButton fallback={back} iconOnly /> : <MenuButton />}
+      <h1 className="display min-w-0 flex-1 truncate text-[28px] font-semibold leading-none">{title}</h1>
+      {children}
+    </header>
+  );
+}
+
 export function SectionLabel({ children }: { children: React.ReactNode }) {
   return <h2 className="px-6 pb-2 pt-7 text-[13px] font-medium text-(--m-muted)">{children}</h2>;
 }

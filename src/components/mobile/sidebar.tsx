@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, Check, ChevronsUpDown, CircleHelp, Globe2, Moon, RotateCcw, Search, SquarePen, X } from "lucide-react";
+import { Building2, Check, ChevronsUpDown, CircleHelp, Globe2, Moon, RotateCcw, Search, SquarePen, Tags, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -221,7 +221,7 @@ function Sidebar({ open, onOpen, onClose, activeChatId }: { open: boolean; onOpe
         </div>
       </div>
 
-      <Sheet open={account} onClose={() => setAccount(false)} title="Tu cuenta" testId="account-sheet">
+      <Sheet open={account} onClose={() => setAccount(false)} title="Configuración" testId="account-sheet">
         <ul className="divide-y divide-(--m-border) pb-2">
           <li className="flex h-16 items-center gap-3">
             <span className="grid size-10 place-items-center rounded-xl bg-(--m-select) text-[14px] font-semibold text-(--m-primary)">{initials(company.legalName)}</span>
@@ -252,6 +252,7 @@ function Sidebar({ open, onOpen, onClose, activeChatId }: { open: boolean; onOpe
               ))}
             </div>
           </li>
+          <AccountLink href="/app/categorias" onClick={() => { setAccount(false); close(); }} icon={<Tags className="size-5" strokeWidth={1.7} />} title="Categorías de movimientos" testId="account-categories" />
           <AccountLink href="/app/negocio" onClick={() => { setAccount(false); close(); }} icon={<Building2 className="size-5" strokeWidth={1.7} />} title="Tu negocio: proyectos, clientes y equipo" testId="account-business" />
           <AccountLink href="/app/chat?tema=ayuda" onClick={() => { setAccount(false); close(); }} icon={<CircleHelp className="size-5" strokeWidth={1.7} />} title="Ayuda" testId="account-help" />
           <li>

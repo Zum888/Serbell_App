@@ -382,3 +382,57 @@ test("the owner creates an invoice for a customer and it shows up in receivables
   await page.getByTestId("invoice-new-link").click();
   await expect(page.getByTestId("invoice-new")).toContainText("INV-1056");
 });
+
+test("a bank movement opens with its invoice or ticket, and its category can be changed or created", async ({ page }) => {
+  await page.goto("/app/bienvenida");
+  await page.getByTestId("welcome-signin").click();
+  await page.getByTestId("cognito-submit").click();
+  await page.getByTestId("onboarding-enter").click();
+  await page.getByTestId("tab-bancos").click();
+
+  await page.getByTestId("move-row").filter({ hasText: "Park Slope Residence" }).click();
+  const sheet = page.getByTestId("move-sheet");
+  await expect(sheet.getByTestId("move-sheet-amount")).toHaveText("+$8,500");
+  await expect(sheet.getByTestId("move-invoice")).toContainText("INV-1054");
+  await page.keyboard.press("Escape");
+
+  await page.getByTestId("move-row").filter({ hasText: "Brooklyn Lumber" }).click();
+  await expect(sheet.getByTestId("move-ticket")).toContainText("Brooklyn Lumber Co.");
+  await page.keyboard.press("Escape");
+
+  await page.getByTestId("move-row").filter({ hasText: "Lowe's" }).click();
+  await expect(sheet.getByTestId("move-upload")).toBeVisible();
+  await expect(sheet.getByTestId("move-category")).toContainText("Materiales");
+  await sheet.getByTestId("move-category").click();
+  await sheet.getByTestId("category-new-costos").click();
+  await sheet.getByTestId("category-new-name").fill("materiales");
+  await sheet.getByTestId("category-new-save").click();
+  await expect(sheet.getByRole("alert")).toContainText("Ya existe");
+  await sheet.getByTestId("category-new-name").fill("Permisos de obra");
+  await sheet.getByTestId("category-new-save").click();
+  await expect(sheet.getByTestId("move-category")).toContainText("Permisos de obra");
+  await sheet.getByTestId("move-project").click();
+  await sheet.getByTestId("project-option").filter({ hasText: "Sin proyecto" }).click();
+  await expect(sheet.getByTestId("move-project")).toContainText("Sin proyecto");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("move-row").filter({ hasText: "Lowe's" })).toContainText("Permisos de obra");
+
+  await page.reload();
+  await expect(page.getByTestId("move-row").filter({ hasText: "Lowe's" })).toContainText("Permisos de obra");
+
+  await page.getByTestId("sidebar-open").click();
+  await page.getByTestId("sidebar-profile").click();
+  await page.getByTestId("account-categories").click();
+  const permisos = page.getByTestId("category-row").filter({ hasText: "Permisos de obra" });
+  await expect(permisos).toContainText("1 movimiento");
+  await permisos.click();
+  await page.getByTestId("category-rename").fill("Permisos");
+  await page.getByTestId("category-rename-save").click();
+  await page.getByTestId("category-row").filter({ hasText: "Permisos" }).click();
+  await page.getByTestId("category-remove").click();
+  await page.getByTestId("category-move-to").selectOption({ label: "Materiales" });
+  await page.getByTestId("category-remove-yes").click();
+  await expect(page.getByTestId("category-row").filter({ hasText: "Permisos" })).toHaveCount(0);
+  await page.getByTestId("screen-back").click();
+  await expect(page.getByTestId("move-row").filter({ hasText: "Lowe's" })).toContainText("Materiales");
+});

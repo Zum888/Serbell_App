@@ -194,7 +194,6 @@ export function buildDemo(today: Day): DemoCompany {
 
   const ticketDocs: VaultDocument[] = transactions
     .filter((tx) => tx.hasReceipt && tx.kind !== "income")
-    .slice(0, 6)
     .map((tx) => ({
       id: `doc_${tx.id}`,
       type: "ticket",

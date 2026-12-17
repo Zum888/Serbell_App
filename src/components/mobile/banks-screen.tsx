@@ -5,10 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { noteReplace } from "@/components/mobile/back";
 import { BankLogo } from "@/components/mobile/bank-logo";
-import { openCapture } from "@/components/mobile/capture-events";
+import { MovementSheet } from "@/components/mobile/movement-sheet";
 import { PlaidDemo } from "@/components/mobile/plaid-demo";
-import { Card } from "@/components/mobile/screen-bits";
-import { MenuButton } from "@/components/mobile/sidebar";
+import { Card, TopBar } from "@/components/mobile/screen-bits";
 import { BankIcon } from "@/components/mobile/tab-bar";
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany, type ActiveCompany } from "@/components/mobile/use-company";
@@ -51,6 +50,7 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
   const [filter, setFilter] = useState<FilterId>("todos");
   const [query, setQuery] = useState("");
   const [connect, setConnect] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
   const money = (cents: number) => formatMoney(cents, company.currency);
 
   const accounts = company.accounts;
@@ -78,14 +78,12 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
 
   return (
     <div data-testid="vista-bancos">
-      <header className="flex items-center gap-3 px-5 pb-3 pt-3">
-        <MenuButton />
-        <h1 className="display min-w-0 flex-1 text-[28px] font-semibold leading-none">Bancos</h1>
+      <TopBar title="Bancos">
         <p className="text-right leading-tight" data-testid="bank-totals">
           <span className="block text-[11.5px] text-(--m-muted)">{selected?.kind === "credit" ? "Por pagar" : selected ? "Saldo" : "Saldo total"}</span>
           <span className="num block text-[17px] font-semibold" data-testid="ledger-available">{money(available)}</span>
         </p>
-      </header>
+      </TopBar>
 
       <nav aria-label="Cambiar de cuenta" className="scroll-area flex gap-2 overflow-x-auto px-5 py-1" data-testid="account-switcher">
         <AccountTab active={!selected} title="Todas" detail={`${accounts.length} cuentas`} onSelect={() => pick(null)} testId="move-account-all">
@@ -140,7 +138,7 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
       {rows.length ? (
         <Card className="mt-2 divide-y divide-(--m-border) overflow-hidden">
           {rows.map((tx) => (
-            <MovementRow key={tx.id} tx={tx} company={company} account={byId.get(tx.accountId)} showAccount={!selected} />
+            <MovementRow key={tx.id} tx={tx} company={company} account={byId.get(tx.accountId)} showAccount={!selected} onOpen={() => setOpenId(tx.id)} />
           ))}
         </Card>
       ) : null}
@@ -150,6 +148,8 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
         </p>
       ) : null}
       <p className="mx-6 mt-5 text-[12px] text-(--m-muted)">Cuentas de demostración con un Plaid simulado. Ningún banco real está conectado.</p>
+
+      <MovementSheet tx={company.transactions.find((tx) => tx.id === openId) ?? null} company={company} onClose={() => setOpenId(null)} />
 
       <Sheet open={connect} onClose={() => setConnect(false)} full testId="plaid-sheet">
         <PlaidDemo
@@ -180,11 +180,11 @@ function AccountTab({ active, title, detail, onSelect, testId, children }: { act
   );
 }
 
-function MovementRow({ tx, company, account, showAccount }: { tx: Transaction; company: ActiveCompany; account?: BankAccount; showAccount: boolean }) {
+function MovementRow({ tx, company, account, showAccount, onOpen }: { tx: Transaction; company: ActiveCompany; account?: BankAccount; showAccount: boolean; onOpen: () => void }) {
   const income = tx.amountCents > 0;
   const missing = !income && !tx.hasReceipt;
   return (
-    <div className="flex items-center gap-3 px-4 py-2" data-testid="move-row">
+    <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 px-4 py-2 text-left active:bg-(--m-sunken)" data-testid="move-row">
       <span className={cn("grid size-8 shrink-0 place-items-center rounded-full", income ? "bg-(--m-positive-soft) text-(--m-positive)" : "bg-(--m-sunken) text-(--m-muted)")}>
         {income ? <ArrowDownLeft className="size-[18px]" strokeWidth={1.8} /> : <ArrowUpRight className="size-[18px]" strokeWidth={1.8} />}
       </span>
@@ -199,12 +199,8 @@ function MovementRow({ tx, company, account, showAccount }: { tx: Transaction; c
         <span className={cn("num text-[15px] font-semibold", income && "text-(--m-positive)")}>
           {income ? "+" : "−"}{formatMoney(Math.abs(tx.amountCents), company.currency)}
         </span>
-        {missing ? (
-          <button type="button" onClick={openCapture} className="text-[12px] font-medium text-(--m-warning)" data-testid="move-upload">
-            Subir ticket
-          </button>
-        ) : null}
+        {missing ? <span className="text-[12px] font-medium text-(--m-warning)">Falta ticket</span> : null}
       </span>
-    </div>
+    </button>
   );
 }

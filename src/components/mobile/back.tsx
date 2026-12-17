@@ -47,11 +47,17 @@ export function useBack(fallback: string) {
   }, [router, fallback]);
 }
 
-export function BackButton({ fallback, label = "Atrás", className }: { fallback: string; label?: string; className?: string }) {
+export function BackButton({ fallback, label = "Atrás", iconOnly = false, className }: { fallback: string; label?: string; iconOnly?: boolean; className?: string }) {
   const back = useBack(fallback);
   return (
-    <button type="button" onClick={back} className={cn("glass press flex h-11 w-fit items-center gap-0.5 rounded-full pl-2 pr-4 text-[15px] font-medium text-(--m-text)", className)} data-testid="screen-back">
-      <ChevronLeft className="size-5" /> {label}
+    <button
+      type="button"
+      onClick={back}
+      aria-label={iconOnly ? label : undefined}
+      className={cn("glass press flex h-11 shrink-0 items-center rounded-full text-[15px] font-medium text-(--m-text)", iconOnly ? "w-11 justify-center" : "w-fit gap-0.5 pl-2 pr-4", className)}
+      data-testid="screen-back"
+    >
+      <ChevronLeft className={iconOnly ? "size-[22px]" : "size-5"} /> {iconOnly ? null : label}
     </button>
   );
 }

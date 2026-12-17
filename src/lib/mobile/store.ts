@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { Category, TxEdits } from "@/lib/mobile/categories";
 import type { Conversation } from "@/lib/mobile/conversations";
 import type { Basics, Business, CompanyProfile } from "@/lib/mobile/onboarding";
 import type { IssuedInvoice } from "@/lib/mobile/invoicing";
@@ -44,6 +45,9 @@ export type AppState = {
   invoices: IssuedInvoice[];
   chats: Conversation[];
   chatsSeeded: boolean;
+  /** null until the owner edits the list; then it replaces the starting categories. */
+  categories: Category[] | null;
+  txEdits: TxEdits;
 };
 
 const KEY = "serbell-app-v1";
@@ -61,6 +65,8 @@ export const EMPTY_STATE: AppState = {
   invoices: [],
   chats: [],
   chatsSeeded: false,
+  categories: null,
+  txEdits: {},
 };
 
 let cached: AppState | null = null;

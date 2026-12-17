@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo } from "react";
+import { applyTxEdits, DEFAULT_CATEGORIES, type Category } from "@/lib/mobile/categories";
 import { localToday } from "@/lib/mobile/dates";
 import { buildDemo, DEMO_COMPANY_NAME, DEMO_OWNER, type DemoCompany } from "@/lib/mobile/demo";
 import { toReceivable } from "@/lib/mobile/invoicing";
 import { useAppState, type AppState } from "@/lib/mobile/store";
 
-export type ActiveCompany = DemoCompany & { ownerName: string; today: string; app: AppState };
+export type ActiveCompany = DemoCompany & { ownerName: string; today: string; app: AppState; categories: Category[] };
 
 /** Demo company as the signed-in owner sees it: only the bank accounts they connected. */
 export function useCompany(): ActiveCompany {
@@ -16,9 +17,12 @@ export function useCompany(): ActiveCompany {
   return useMemo(() => {
     const connected = new Set(state.connectedAccounts);
     const linked = new Set(state.captures.map((capture) => capture.transactionId).filter(Boolean));
+    const categories = state.categories ?? DEFAULT_CATEGORIES;
+    const withReceipts = demo.transactions.map((tx) => (linked.has(tx.id) ? { ...tx, hasReceipt: true } : tx));
     return {
       ...demo,
-      transactions: demo.transactions.map((tx) => (linked.has(tx.id) ? { ...tx, hasReceipt: true } : tx)),
+      categories,
+      transactions: applyTxEdits(withReceipts, state.txEdits, categories),
       invoices: [...state.invoices.map(toReceivable), ...demo.invoices],
       legalName: state.company?.legalName || DEMO_COMPANY_NAME,
       accounts: demo.accounts.filter((account) => connected.has(account.id)),
