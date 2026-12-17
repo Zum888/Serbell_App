@@ -10,7 +10,7 @@ const buttonVariants = cva(
       variant: {
         default: "bg-primary text-white hover:bg-stone-800",
         outline: "border border-border bg-white text-foreground hover:bg-slate-50",
-        ghost: "text-primary hover:bg-[#efede8]",
+        ghost: "text-primary hover:bg-(--w-sunken)",
       },
       size: {
         default: "h-10 px-4",

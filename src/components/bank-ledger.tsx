@@ -179,7 +179,7 @@ export function BankLedger({
                 setSpan(key);
                 setCalendarOpen(false);
               }}
-              className={span === key ? "rounded-full bg-stone-900 px-3 py-1.5 text-xs font-medium text-[#f7f6f4]" : "rounded-full px-3 py-1.5 text-xs text-stone-500 hover:bg-white"}
+              className={span === key ? "rounded-full bg-stone-900 px-3 py-1.5 text-xs font-medium text-(--w-on-ink)" : "rounded-full px-3 py-1.5 text-xs text-stone-500 hover:bg-white"}
             >
               {label}
             </button>
@@ -190,7 +190,7 @@ export function BankLedger({
               aria-label="Elegir fechas"
               aria-expanded={calendarOpen}
               onClick={() => setCalendarOpen((open) => !open)}
-              className={span === "custom" ? "grid size-8 place-items-center rounded-full bg-stone-900 text-[#f7f6f4]" : "grid size-8 place-items-center rounded-full border border-[#e6e1d8] bg-white text-stone-500"}
+              className={span === "custom" ? "grid size-8 place-items-center rounded-full bg-stone-900 text-(--w-on-ink)" : "grid size-8 place-items-center rounded-full border border-(--w-line) bg-white text-stone-500"}
             >
               <Calendar className="size-4" />
             </button>
@@ -206,7 +206,7 @@ export function BankLedger({
                 </label>
                 <button
                   type="button"
-                  className="mt-3 w-full rounded-full bg-stone-900 py-1.5 text-xs font-medium text-[#f7f6f4]"
+                  className="mt-3 w-full rounded-full bg-stone-900 py-1.5 text-xs font-medium text-(--w-on-ink)"
                   onClick={() => {
                     const from = (document.getElementById("bank-from") as HTMLInputElement | null)?.value;
                     const to = (document.getElementById("bank-to") as HTMLInputElement | null)?.value;
@@ -226,7 +226,7 @@ export function BankLedger({
 
       <div data-testid="bank-totals" className="mt-4 grid gap-3 lg:grid-cols-3">
         <Metric
-          icon={<TrendingUp className="size-3.5" />}
+          icon={<TrendingUp className="size-3" />}
           iconClass="bg-emerald-50 text-emerald-600"
           label="Ingresos"
           value={formatUsd(counts.inflows)}
@@ -234,11 +234,11 @@ export function BankLedger({
           note={inflowDelta}
           noteClass="text-emerald-600"
           series={lines.inflows}
-          color="#059669"
+          color="var(--w-chart-in)"
           fromZero
         />
         <Metric
-          icon={<CreditCard className="size-3.5" />}
+          icon={<CreditCard className="size-3" />}
           iconClass="bg-rose-50 text-rose-600"
           label="Gastos"
           value={formatUsd(counts.outflows)}
@@ -246,19 +246,19 @@ export function BankLedger({
           note={outflowDelta}
           noteClass="text-rose-600"
           series={lines.outflows}
-          color="#e11d48"
+          color="var(--w-chart-out)"
           fromZero
         />
         <Metric
-          icon={<Wallet className="size-3.5" />}
-          iconClass="bg-[#efede8] text-stone-700"
+          icon={<Wallet className="size-3" />}
+          iconClass="bg-(--w-sunken) text-stone-700"
           label="Disponible"
           value={formatUsd(availableCents)}
           tone="text-slate-900"
           note={selected ? "Esta cuenta" : `Las ${accounts.length} cuentas`}
           noteClass="text-stone-500"
           series={lines.balance}
-          color="#57534e"
+          color="var(--w-chart-balance)"
         />
       </div>
 
@@ -273,7 +273,7 @@ export function BankLedger({
               remember({ cuenta: null });
             }}
           >
-            <span className="flex size-7 items-center justify-center rounded-lg bg-[#efede8] text-stone-800"><LayoutGrid className="size-3.5" /></span>
+            <span className="flex size-7 items-center justify-center rounded-lg bg-(--w-sunken) text-stone-800"><LayoutGrid className="size-3.5" /></span>
           </AccountTab>
           {accounts.map((account) => (
             <AccountTab
@@ -299,7 +299,7 @@ export function BankLedger({
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <div className="flex items-center rounded-full border border-slate-200 bg-white p-0.5">
           <Link href={focusHref} className="rounded-full px-3 py-1.5 text-xs text-slate-500">Modo enfoque</Link>
-          <span className="rounded-full bg-[#efede8] px-3 py-1.5 text-xs font-medium text-stone-800">Vista detallada</span>
+          <span className="rounded-full bg-(--w-sunken) px-3 py-1.5 text-xs font-medium text-stone-800">Vista detallada</span>
         </div>
         {filters.map(([key, label]) => (
           <button
@@ -384,7 +384,7 @@ function AccountTab({
       type="button"
       aria-current={active ? "page" : undefined}
       onClick={onSelect}
-      className={`flex h-[52px] shrink-0 items-center gap-2 rounded-2xl border bg-white px-2.5 text-left ${wide ? "w-[210px]" : ""} ${active ? "border-stone-900 shadow-sm" : "border-[#e6e1d8] hover:border-stone-300"}`}
+      className={`flex h-[52px] shrink-0 items-center gap-2 rounded-2xl border bg-white px-2.5 text-left ${wide ? "w-[210px]" : ""} ${active ? "border-stone-900 shadow-sm" : "border-(--w-line) hover:border-stone-300"}`}
     >
       {children}
       <span className="min-w-0">
@@ -419,14 +419,18 @@ function Metric({
   fromZero?: boolean;
 }) {
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-sm">
-      <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
-        <span className={`grid size-7 place-items-center rounded-lg ${iconClass}`}>{icon}</span>
-        {label}
+    <article className="@container rounded-2xl border border-slate-200 bg-white px-4 py-3">
+      <div className="flex flex-col gap-2 @[15rem]:flex-row @[15rem]:items-center @[15rem]:gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+            <span className={`grid size-5 place-items-center rounded-md ${iconClass}`}>{icon}</span>
+            {label}
+          </p>
+          <p className={`mt-1 text-lg font-semibold tracking-tight whitespace-nowrap tabular-nums ${tone}`}>{value}</p>
+          {note ? <p className={`truncate text-[11px] font-medium ${noteClass}`}>{note}</p> : null}
+        </div>
+        <AreaChart series={series} color={color} fromZero={fromZero} />
       </div>
-      <p className={`mt-3 text-[22px] font-semibold tracking-tight tabular-nums ${tone}`}>{value}</p>
-      {note ? <p className={`mt-1 text-xs font-medium ${noteClass}`}>{note}</p> : <p className="mt-1 text-xs text-transparent">.</p>}
-      <AreaChart series={series} color={color} fromZero={fromZero} />
     </article>
   );
 }

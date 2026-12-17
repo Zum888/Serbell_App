@@ -3,7 +3,8 @@ import Link from "next/link";
 import { AGING_LABEL, type AgingKey } from "@/lib/aging";
 import { ADVANCE_LABEL, APPROVAL_LABEL, APPROVAL_TONE, type Approval, nextApproval } from "@/lib/approval";
 import { formatDay } from "@/lib/dates";
-import { formatUsd } from "@/lib/money";
+import { lineCents, type InvoiceDraft } from "@/lib/invoice-draft";
+import { formatCentsPlain, formatUsd } from "@/lib/money";
 import type { DeskSummary, InvoiceCard, InvoiceFolder } from "@/server/invoices";
 import { Button } from "@/components/ui/button";
 
@@ -290,6 +291,7 @@ export function InvoicePanel({
   closeHref,
   next,
   error,
+  fresh = false,
 }: {
   panel: {
     number: string;
@@ -306,10 +308,12 @@ export function InvoicePanel({
     matchNote: string | null;
     candidates: { transactionId: string; merchant: string; postedOn: string; amountLabel: string; sealed: boolean }[];
     id: string;
+    details?: InvoiceDraft | null;
   };
   closeHref: string;
   next: string;
   error?: string;
+  fresh?: boolean;
 }) {
   const openCandidates = panel.candidates.filter((candidate) => !candidate.sealed);
   return (
@@ -325,6 +329,28 @@ export function InvoicePanel({
       <p className="mt-3 text-2xl font-semibold tracking-tight">{panel.amountLabel}</p>
       <p className="text-sm text-slate-500">Emitida {formatDay(panel.issuedOn)} · Vence {formatDay(panel.dueOn)}</p>
       <div className="mt-2"><ApprovalChip approval={panel.approval} /></div>
+      {fresh ? (
+        <p data-testid="invoice-issued-note" className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Factura emitida. Ya está en Por cobrar.</p>
+      ) : null}
+      {panel.details ? (
+        <div className="mt-3 rounded-xl border border-border">
+          <p className="border-b border-border px-3 py-2 text-xs font-medium text-slate-500">Conceptos</p>
+          <ul className="divide-y divide-border text-sm">
+            {panel.details.lines.map((line, index) => (
+              <li key={index} className="flex items-baseline justify-between gap-3 px-3 py-2">
+                <span className="min-w-0">
+                  <span className="block truncate">{line.description}</span>
+                  <span className="text-xs text-slate-500 tabular-nums">{line.quantity} × ${formatCentsPlain(line.unitCents)}</span>
+                </span>
+                <span className="shrink-0 tabular-nums">${formatCentsPlain(lineCents(line))}</span>
+              </li>
+            ))}
+          </ul>
+          {panel.details.taxRate ? (
+            <p className="border-t border-border px-3 py-2 text-xs text-slate-500">Incluye impuesto de {panel.details.taxRate}%</p>
+          ) : null}
+        </div>
+      ) : null}
       <p className="mt-2 text-sm text-slate-600">{panel.status === "matched" ? "Conciliada con el banco" : agingCaption(panel.aging)}</p>
       {panel.status !== "matched" && nextApproval(panel.approval) ? (
         <form action={`/api/invoices/${panel.id}/approval`} method="post" className="mt-3">

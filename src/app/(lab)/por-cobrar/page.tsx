@@ -6,12 +6,13 @@ import { isAppError } from "@/lib/errors";
 import { db } from "@/server/db";
 import { pageContext } from "@/server/context";
 import { invoiceDesk, invoicePanel } from "@/server/invoices";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 
 export default async function ReceivablesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ parte?: string; factura?: string; error?: string; vista?: string }>;
+  searchParams: Promise<{ parte?: string; factura?: string; error?: string; vista?: string; emitida?: string }>;
 }) {
   const session = await pageContext();
   const params = await searchParams;
@@ -67,11 +68,20 @@ export default async function ReceivablesPage({
             rows={rows}
             folders={folders}
             activeId={params.factura}
+            action={
+              <Link
+                href="/por-cobrar/nueva"
+                data-testid="new-invoice"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-(--w-brand) px-3.5 text-sm font-medium text-(--w-on-brand) shadow-sm transition hover:opacity-90"
+              >
+                <Plus className="size-4" /> Nueva factura
+              </Link>
+            }
           />
         )}
       </section>
       {panel && panel.direction === "receivable" && panel.companyId === session.companyId ? (
-        <InvoicePanel panel={panel} closeHref={folder ? `/por-cobrar?parte=${folder.partyId}` : indexHref} next={next} error={panelError} />
+        <InvoicePanel panel={panel} closeHref={folder ? `/por-cobrar?parte=${folder.partyId}` : indexHref} next={next} error={panelError} fresh={params.emitida === "1"} />
       ) : null}
     </div>
   );

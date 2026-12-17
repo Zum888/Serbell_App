@@ -106,7 +106,7 @@ export function ChatShell({
         {show ? (
           <div className={folded ? "hidden" : dock ? "sticky top-0 flex h-[calc(100vh-5rem)] w-[320px] shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-white" : ""}>
             {dock ? (
-              <div className="flex items-center justify-between border-b border-[#e6e1d8] px-3 py-2">
+              <div className="flex items-center justify-between border-b border-(--w-line) px-3 py-2">
                 <span className="text-sm font-medium text-stone-800">Chat</span>
                 <button
                   type="button"
@@ -114,7 +114,7 @@ export function ChatShell({
                   aria-label="Cerrar el chat"
                   title="Cerrar el chat"
                   onClick={closeTab}
-                  className="grid size-7 place-items-center rounded-md text-stone-500 hover:bg-[#efede8] hover:text-stone-900"
+                  className="grid size-7 place-items-center rounded-md text-stone-500 hover:bg-(--w-sunken) hover:text-stone-900"
                 >
                   <X className="size-4" />
                 </button>
@@ -131,7 +131,7 @@ export function ChatShell({
               type="button"
               data-testid="chat-open"
               onClick={openTab}
-              className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#e6e1d8] bg-white px-3 py-1.5 text-sm font-medium text-stone-800"
+              className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-(--w-line) bg-white px-3 py-1.5 text-sm font-medium text-stone-800"
             >
               Chat
             </button>

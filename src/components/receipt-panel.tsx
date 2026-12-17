@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ReceiptFrame } from "@/components/receipt-frame";
 import { ReceiptPicker } from "@/components/receipt-picker";
+import { SIDE_PANEL } from "@/lib/side-panel";
 
 export function ReceiptPanel({
   receipt,
@@ -31,7 +32,7 @@ export function ReceiptPanel({
     recibo: receipt.document?.id ?? "",
   };
   return (
-    <aside data-testid="receipt-panel" className="rounded-2xl border border-border bg-white p-4 lg:sticky lg:top-4">
+    <aside data-testid="receipt-panel" className={`rounded-2xl border border-border bg-white p-4 ${SIDE_PANEL}`}>
       <p className="text-xs text-slate-500">Comprobante</p>
       <h2 className="text-lg font-semibold">{receipt.merchant}</h2>
       <p className="text-sm text-slate-600">{receipt.document?.fileName ?? "Sin comprobante"}</p>

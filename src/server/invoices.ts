@@ -3,6 +3,7 @@ import { type Approval, nextApproval, normalizeApproval } from "@/lib/approval";
 import { dayKey } from "@/lib/dates";
 import { AppError } from "@/lib/errors";
 import { evaluateMatch } from "@/lib/matching";
+import { addDays, cleanLines, invoiceProblems, parseDraft, invoiceTotals, nextInvoiceNumber, type InvoiceDraft } from "@/lib/invoice-draft";
 import { formatUsd } from "@/lib/money";
 import { assertCompanyAccess, type Actor } from "@/lib/permissions";
 import type { Db } from "@/server/db";
@@ -311,6 +312,7 @@ export async function invoicePanel(db: Db, actor: Actor, invoiceId: string) {
           sealed: Boolean(movement.sealedAt),
         }
       : null,
+    details: invoice.detailsJson ? parseDraft(invoice.detailsJson) : null,
     matchNote: result?.reasonsAgainst[0] ?? result?.reasonsFor[0] ?? null,
     candidates: transactions.map((transaction) => ({
       transactionId: transaction.id,
@@ -320,4 +322,35 @@ export async function invoicePanel(db: Db, actor: Actor, invoiceId: string) {
       sealed: Boolean(transaction.sealedAt),
     })),
   };
+}
+
+/** Issues a receivable written on the invoice sheet. The customer becomes a party if it is new. */
+export async function createInvoice(db: Db, actor: Actor, companyId: string, draft: InvoiceDraft) {
+  assertCompanyAccess(actor, companyId);
+  const problems = invoiceProblems(draft);
+  if (problems.length) throw new AppError(problems[0]!.message, 400, "INVOICE_INCOMPLETE");
+  const lines = cleanLines(draft.lines);
+  const totals = invoiceTotals(lines, draft.taxRate);
+  const customer = draft.customer.trim();
+  const parties = await db.party.findMany({ where: { companyId } });
+  const party =
+    parties.find((item) => item.name.localeCompare(customer, "es", { sensitivity: "base" }) === 0) ??
+    (await db.party.create({ data: { id: nid("party"), companyId, name: customer, kind: "customer", isDemonstration: false } }));
+  const existing = await db.invoice.findMany({ where: { companyId }, select: { number: true } });
+  const invoice = await db.invoice.create({
+    data: {
+      id: nid("inv"),
+      companyId,
+      partyId: party.id,
+      number: nextInvoiceNumber(existing.map((item) => item.number)),
+      direction: "receivable",
+      issuedOn: new Date(`${draft.issuedOn}T12:00:00Z`),
+      dueOn: new Date(`${addDays(draft.issuedOn, draft.termsDays)}T12:00:00Z`),
+      amountCents: totals.totalCents,
+      approval: "autorizada",
+      isDemonstration: false,
+      detailsJson: JSON.stringify({ ...draft, customer, lines }),
+    },
+  });
+  return invoice.id;
 }

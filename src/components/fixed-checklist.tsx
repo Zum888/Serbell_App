@@ -62,7 +62,7 @@ export function FixedDueWindow(props: {
 
   return (
     <>
-      <section className="rounded-2xl border border-[#e6e1d8] bg-white" data-testid="fixed-slot">
+      <section className="rounded-2xl border border-(--w-line) bg-white" data-testid="fixed-slot">
         <button
           type="button"
           data-testid="fixed-open"
@@ -88,7 +88,7 @@ export function FixedDueWindow(props: {
               </span>
             </span>
             <span className="min-w-0">
-              <span className="block text-sm font-medium text-[#3f6b4e]">Ya pagados</span>
+              <span className="block text-sm font-medium text-(--w-positive)">Ya pagados</span>
               <span className="block text-xs text-slate-500">{formatUsd(paid)} · {paidPct}%</span>
               <span className="mt-1.5 block text-sm font-medium text-stone-800">Por pagar</span>
               <span className="block text-xs text-slate-500">{formatUsd(pending)} · {pendingPct}%</span>
@@ -170,8 +170,8 @@ function FixedTab({
   }
 
   return (
-    <aside data-testid="fixed-list" className="fixed bottom-0 right-0 top-16 z-40 flex w-[440px] max-w-full flex-col border-l border-[#e6e1d8] bg-[#f7f6f4] shadow-xl">
-      <header className="flex items-center gap-3 border-b border-[#e6e1d8] bg-white px-4 py-3">
+    <aside data-testid="fixed-list" className="fixed bottom-0 right-0 top-16 z-40 flex w-[440px] max-w-full flex-col border-l border-(--w-line) bg-(--w-bg) shadow-xl">
+      <header className="flex items-center gap-3 border-b border-(--w-line) bg-white px-4 py-3">
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-stone-900">Gastos fijos</h2>
           <p className="text-xs text-slate-500">{monthLabel}</p>
@@ -181,7 +181,7 @@ function FixedTab({
           data-testid="fixed-close"
           aria-label="Cerrar gastos fijos"
           onClick={onClose}
-          className="ml-auto grid size-7 place-items-center rounded-md text-stone-500 hover:bg-[#efede8] hover:text-stone-900"
+          className="ml-auto grid size-7 place-items-center rounded-md text-stone-500 hover:bg-(--w-sunken) hover:text-stone-900"
         >
           <X className="size-4" />
         </button>
@@ -204,7 +204,7 @@ function FixedTab({
           <button
             type="button"
             onClick={() => setAdding((value) => !value)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#e6e1d8] bg-white px-3 py-1.5 text-sm font-medium text-slate-700"
+            className="inline-flex items-center gap-1.5 rounded-full border border-(--w-line) bg-white px-3 py-1.5 text-sm font-medium text-slate-700"
           >
             {adding ? <X className="size-4" /> : <Plus className="size-4" />}
             {adding ? "Cerrar" : "Agregar gasto fijo"}
@@ -250,9 +250,9 @@ function ChecklistSection({
           {groups.map((group) => {
             const Icon = KIND_ICON[group.key] ?? Receipt;
             return (
-              <div key={group.key} data-category={group.key} className="overflow-hidden rounded-2xl border border-[#e6e1d8] bg-white">
-                <p className="flex items-center gap-2 border-b border-[#e6e1d8] px-3 py-2 text-sm font-medium text-stone-800">
-                  <span className="grid size-7 place-items-center rounded-lg bg-[#efede8] text-stone-700">
+              <div key={group.key} data-category={group.key} className="overflow-hidden rounded-2xl border border-(--w-line) bg-white">
+                <p className="flex items-center gap-2 border-b border-(--w-line) px-3 py-2 text-sm font-medium text-stone-800">
+                  <span className="grid size-7 place-items-center rounded-lg bg-(--w-sunken) text-stone-700">
                     <Icon className="size-3.5" />
                   </span>
                   {group.label}
@@ -278,7 +278,7 @@ function FixedLine({ row, onToggle }: { row: FixedRowView; onToggle: (row: Fixed
     ? row.paidOn ? formatDay(row.paidOn) : "Pagado"
     : row.status === "vencido" ? `Venció el día ${row.dueDay}` : `Vence el día ${row.dueDay}`;
   return (
-    <li data-testid={`fixed-${row.id}`} data-status={row.status} className="flex items-start gap-2 border-b border-[#f3f1ec] px-3 py-2.5 last:border-b-0">
+    <li data-testid={`fixed-${row.id}`} data-status={row.status} className="flex items-start gap-2 border-b border-(--w-line-soft) px-3 py-2.5 last:border-b-0">
       <button
         type="button"
         onClick={() => onToggle(row)}
@@ -613,7 +613,7 @@ function Proposal({ proposal, onDone }: { proposal: FixedProposal; onDone: () =>
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#e6e1d8] bg-[#f7f6f4] px-3 py-2">
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-(--w-line) bg-(--w-bg) px-3 py-2">
       <p className="min-w-[180px] flex-1 text-sm text-stone-800">
         {proposal.merchant} apareció {proposal.count} veces. ¿Lo dejas como gasto fijo?
       </p>
@@ -621,9 +621,9 @@ function Proposal({ proposal, onDone }: { proposal: FixedProposal; onDone: () =>
         value={amount}
         onChange={(event) => setAmount(event.target.value)}
         aria-label={`Monto de ${proposal.merchant}`}
-        className="h-8 w-28 rounded-lg border border-[#e6e1d8] bg-white px-2 text-sm"
+        className="h-8 w-28 rounded-lg border border-(--w-line) bg-white px-2 text-sm"
       />
-      <button type="button" disabled={busy} onClick={() => void confirm()} className="rounded-lg bg-stone-900 px-3 py-1.5 text-sm font-medium text-[#f7f6f4] disabled:opacity-50">
+      <button type="button" disabled={busy} onClick={() => void confirm()} className="rounded-lg bg-stone-900 px-3 py-1.5 text-sm font-medium text-(--w-on-ink) disabled:opacity-50">
         {busy ? "Guardando…" : "Confirmar"}
       </button>
       {error ? <p className="text-sm text-rose-700">{error}</p> : null}

@@ -21,13 +21,13 @@ export function Sparkline({ points, color, fill = false }: { points: number[]; c
       {fill ? (
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity="0.55" />
-            <stop offset="100%" stopColor={color} stopOpacity="0" />
+            <stop offset="0%" style={{ stopColor: color, stopOpacity: 0.55 }} />
+            <stop offset="100%" style={{ stopColor: color, stopOpacity: 0 }} />
           </linearGradient>
         </defs>
       ) : null}
       {fill ? <path d={area} fill={`url(#${gradientId})`} stroke="none" /> : null}
-      <path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={path} fill="none" style={{ stroke: color }} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -44,7 +44,7 @@ export function AreaChart({
   const gradientId = `area-${useId().replace(/:/g, "")}`;
   const points = series.length > 0 ? series : [{ label: "", value: 0 }];
   const values = points.map((point) => point.value);
-  const { bottom, mid, top } = axisRange(values, fromZero);
+  const { bottom, top } = axisRange(values, fromZero);
   const span = top - bottom || 1;
   const width = 320;
   const height = 112;
@@ -57,37 +57,23 @@ export function AreaChart({
   const line = coords.map((point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(" ");
   const area = `${line} L${width} ${height} L0 ${height} Z`;
   const last = coords[coords.length - 1] ?? { x: width, y: height / 2 };
-  const ticks = [top, mid, bottom];
-  const labels = axisLabels(points);
   return (
-    <div className="mt-3">
-      <div className="flex gap-2">
-        <div className="flex h-28 w-11 shrink-0 flex-col justify-between text-right text-[10px] tabular-nums leading-none text-slate-400">
-          {ticks.map((tick, index) => (
-            <span key={`${index}-${tick}`}>{compactAxis(tick)}</span>
-          ))}
-        </div>
-        <div className="relative h-28 min-w-0 flex-1">
-          <svg viewBox={`0 0 ${width} ${height}`} className="h-full w-full" preserveAspectRatio="none" aria-hidden>
-            <defs>
-              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={color} stopOpacity="0.42" />
-                <stop offset="100%" stopColor={color} stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <path d={area} fill={`url(#${gradientId})`} stroke="none" />
-            <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-          </svg>
-          <span
-            className="absolute size-2.5 rounded-full ring-2 ring-white"
-            style={{ left: `${(last.x / width) * 100}%`, top: `${(last.y / height) * 100}%`, transform: "translate(-50%, -50%)", backgroundColor: color }}
-          />
-        </div>
-      </div>
-      <div className="mt-1.5 flex justify-between pl-[3.25rem] text-[10px] text-slate-400">
-        {labels.map((label) => (
-          <span key={label.key}>{label.text}</span>
-        ))}
+    <div className="w-full shrink-0 @[15rem]:w-24" title={series.length ? `${points[0]?.label} – ${points.at(-1)?.label}` : undefined}>
+      <div className="relative h-7 @[15rem]:h-9">
+        <svg viewBox={`0 0 ${width} ${height}`} className="h-full w-full" preserveAspectRatio="none" aria-hidden>
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" style={{ stopColor: color, stopOpacity: 0.18 }} />
+              <stop offset="100%" style={{ stopColor: color, stopOpacity: 0 }} />
+            </linearGradient>
+          </defs>
+          <path d={area} fill={`url(#${gradientId})`} stroke="none" />
+          <path d={line} fill="none" style={{ stroke: color }} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        </svg>
+        <span
+          className="absolute size-1.5 rounded-full"
+          style={{ left: `${(last.x / width) * 100}%`, top: `${(last.y / height) * 100}%`, transform: "translate(-50%, -50%)", backgroundColor: color }}
+        />
       </div>
     </div>
   );
@@ -121,18 +107,6 @@ function niceStep(rough: number) {
   const frac = rough / exp;
   const nice = frac <= 1 ? 1 : frac <= 2 ? 2 : frac <= 2.5 ? 2.5 : frac <= 5 ? 5 : 10;
   return nice * exp;
-}
-
-function compactAxis(cents: number) {
-  const dollars = Math.round(cents / 100);
-  return dollars.toLocaleString("en-US");
-}
-
-function axisLabels(points: { label: string }[]) {
-  const count = Math.min(7, points.length);
-  if (count <= 1) return points.map((point, index) => ({ key: String(index), text: point.label }));
-  const indexes = [...new Set(Array.from({ length: count }, (_, index) => Math.round((index * (points.length - 1)) / (count - 1))))];
-  return indexes.map((index) => ({ key: String(index), text: points[index]?.label ?? "" }));
 }
 
 export function Bars({ rows }: { rows: { label: string; value: number; hint: string }[] }) {

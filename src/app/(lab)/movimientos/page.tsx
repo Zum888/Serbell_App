@@ -8,7 +8,7 @@ import { db } from "@/server/db";
 import { pageContext } from "@/server/context";
 import { focusQueue } from "@/server/focus";
 import { monthHistory } from "@/server/planning";
-import { getHome, getMovement, getReceiptContext, listCategoryTree, listMovements } from "@/server/queries";
+import { getHome, getMovement, getReceiptContext, listCategoryTree, listMovements, ticketCandidates } from "@/server/queries";
 
 export default async function MovementsPage({
   searchParams,
@@ -55,10 +55,12 @@ export default async function MovementsPage({
     const prior = history.filter((row) => row.month < latest.slice(0, 7)).at(-1) ?? null;
     let detail = null;
     let receipt = null;
+    let candidates: Awaited<ReturnType<typeof ticketCandidates>> = [];
     if (params.fila) {
       receipt = await getReceiptContext((await db()), session.actor, params.fila);
     } else if (params.movimiento) {
       detail = await getMovement((await db()), session.actor, params.movimiento);
+      if (detail && !detail.document) candidates = await ticketCandidates(database, session.actor, params.movimiento);
     }
     return (
       <MovementsScreen
@@ -73,6 +75,7 @@ export default async function MovementsPage({
         q={q}
         error={params.error}
         detail={detail}
+        candidates={candidates}
         receipt={receipt}
         canReview={canReview(session.actor, session.companyId)}
         categories={categories}

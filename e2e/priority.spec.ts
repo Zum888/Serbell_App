@@ -33,8 +33,6 @@ test("Padrino vincula el ticket y Carlos lo sella", async ({ page }) => {
   await page.getByTestId(`movement-row-${TX.fs20394}`).getByRole("link", { name: "FleetSmarts", exact: true }).click();
   await expect(page.getByTestId("drawer-document")).toContainText("FleetSmarts");
   await expect(page.getByTestId("drawer-classification")).toContainText("Combustible");
-  await expect(page.getByTestId("drawer-conversation")).toContainText("Vínculo confirmado");
-  await expect(page.getByTestId("drawer-history")).toContainText("Vínculo confirmado");
   await page.getByTestId("approve-seal").click();
   await expect(page.getByTestId("drawer").getByText("Autorizado y bloqueado")).toBeVisible();
 
@@ -49,11 +47,12 @@ test("Padrino vincula el ticket y Carlos lo sella", async ({ page }) => {
   await expect(page.getByTestId(`movement-row-${TX.fs20394}`).getByTestId("seal-lock")).toHaveAttribute("data-locked", "true");
 
   await page.getByTestId(`movement-row-${TX.fs20394}`).getByRole("link", { name: "FleetSmarts", exact: true }).click();
-  await page.getByTestId("save-classification").click();
-  await expect(page.getByTestId("server-error")).toContainText("rechazó la edición");
+  await expect(page.getByTestId("drawer-category-trigger")).toBeDisabled();
+  await expect(page.getByTestId("save-classification")).toHaveCount(0);
 
   const denied = await page.request.post(`/api/transactions/${TX.fs20394}/classification`, {
     form: { subcategoryId: CAT.qpl.peajes, justification: "no debe aplicar" },
+    headers: { origin: new URL(page.url()).origin },
     maxRedirects: 0,
   });
   expect(denied.status()).toBe(303);

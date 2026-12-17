@@ -28,6 +28,10 @@ export type Pulse = {
   companyName: string;
   balanceCents: number;
   balanceNote: string | null;
+  inflowsCents: number;
+  outflowsCents: number;
+  inflowsNote: string;
+  outflowsNote: string;
   receivableCents: number;
   receivableNote: string;
   payableCents: number;
@@ -42,6 +46,8 @@ export function buildPulse(input: {
   balanceCents: number;
   monthLabel: string;
   priorBalanceCents: number | null;
+  priorInflows: number | null;
+  priorOutflows: number | null;
   receivableCents: number;
   receivableCount: number;
   payableCents: number;
@@ -138,6 +144,10 @@ export function buildPulse(input: {
     companyName: input.companyName,
     balanceCents: input.balanceCents,
     balanceNote: balanceNote(input.monthLabel, input.balanceCents, input.priorBalanceCents),
+    inflowsCents: input.inflows,
+    outflowsCents: input.outflows,
+    inflowsNote: changeNote(input.monthLabel, input.inflows, input.priorInflows),
+    outflowsNote: changeNote(input.monthLabel, input.outflows, input.priorOutflows),
     receivableCents: input.receivableCents,
     receivableNote,
     payableCents: input.payableCents,
@@ -152,5 +162,12 @@ function balanceNote(monthLabel: string, currentBalance: number, priorBalance: n
   if (priorBalance === null || priorBalance === 0) return monthLabel;
   const pct = Math.round(((currentBalance - priorBalance) / Math.abs(priorBalance)) * 100);
   if (!Number.isFinite(pct) || pct === 0) return monthLabel;
+  return `${pct > 0 ? "+" : ""}${pct}% vs. mes anterior`;
+}
+
+function changeNote(monthLabel: string, current: number, prior: number | null) {
+  if (prior === null || prior === 0) return monthLabel;
+  const pct = Math.round(((current - prior) / Math.abs(prior)) * 100);
+  if (!Number.isFinite(pct) || pct === 0) return `Igual que el mes anterior`;
   return `${pct > 0 ? "+" : ""}${pct}% vs. mes anterior`;
 }
