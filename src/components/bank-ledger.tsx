@@ -419,16 +419,18 @@ function Metric({
   fromZero?: boolean;
 }) {
   return (
-    <article className="@container flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-          <span className={`grid size-5 place-items-center rounded-md ${iconClass}`}>{icon}</span>
-          {label}
-        </p>
-        <p className={`mt-1 text-lg font-semibold tracking-tight whitespace-nowrap tabular-nums ${tone}`}>{value}</p>
-        {note ? <p className={`truncate text-[11px] font-medium ${noteClass}`}>{note}</p> : null}
+    <article className="@container rounded-2xl border border-slate-200 bg-white px-4 py-3">
+      <div className="flex flex-col gap-2 @[15rem]:flex-row @[15rem]:items-center @[15rem]:gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+            <span className={`grid size-5 place-items-center rounded-md ${iconClass}`}>{icon}</span>
+            {label}
+          </p>
+          <p className={`mt-1 text-lg font-semibold tracking-tight whitespace-nowrap tabular-nums ${tone}`}>{value}</p>
+          {note ? <p className={`truncate text-[11px] font-medium ${noteClass}`}>{note}</p> : null}
+        </div>
+        <AreaChart series={series} color={color} fromZero={fromZero} />
       </div>
-      <AreaChart series={series} color={color} fromZero={fromZero} />
     </article>
   );
 }
