@@ -141,8 +141,8 @@ export function MovementsScreen({
   const pending = detail?.match && !detail.match.linked ? detail.match : null;
   const wide = Boolean(pending);
   return (
-    <div className={!side ? "" : `split-panes grid items-start gap-4 md:grid-rows-[minmax(0,1fr)] md:items-stretch ${wide ? "md:grid-cols-[minmax(0,1fr)_minmax(320px,40%)] xl:grid-cols-[minmax(0,1fr)_480px]" : "md:grid-cols-[minmax(0,1fr)_minmax(300px,38%)] xl:grid-cols-[minmax(0,1fr)_400px]"}`}>
-      <div data-testid="ledger-pane" className={side ? "relative min-w-0 md:h-full md:overflow-y-auto md:overscroll-contain md:pr-1 [scrollbar-width:thin]" : "min-w-0"}>
+    <div className={!side ? "" : `split-panes grid items-start gap-3 sm:grid-rows-[minmax(0,1fr)] sm:items-stretch md:gap-4 ${wide ? "sm:grid-cols-[minmax(0,1fr)_minmax(310px,46%)] xl:grid-cols-[minmax(0,1fr)_480px]" : "sm:grid-cols-[minmax(0,1fr)_minmax(300px,44%)] lg:grid-cols-[minmax(0,1fr)_minmax(300px,38%)] xl:grid-cols-[minmax(0,1fr)_400px]"}`}>
+      <div data-testid="ledger-pane" className={side ? "relative min-w-0 sm:h-full sm:overflow-y-auto sm:overscroll-contain sm:pr-1 [scrollbar-width:thin]" : "min-w-0"}>
         <BankLedger
           companyName={companyName}
           companyId={companyId}
@@ -164,7 +164,7 @@ export function MovementsScreen({
           priorMonth={accountId ? null : priorMonth}
         />
       </div>
-      {side ? <Link href={stay(filter, q, accountId)} aria-label="Cerrar panel" className="fixed inset-0 z-30 bg-slate-900/30 backdrop-blur-[1px] md:hidden" /> : null}
+      {side ? <Link href={stay(filter, q, accountId)} aria-label="Cerrar panel" className="fixed inset-0 z-30 bg-slate-900/30 backdrop-blur-[1px] sm:hidden" /> : null}
       {receipt ? <ReceiptPanel receipt={receipt} filter={filter} q={q} error={error} /> : detail && pending ? (
         <MovementMatch
           detail={{ ...detail, match: pending }}
