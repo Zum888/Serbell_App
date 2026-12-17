@@ -3,36 +3,28 @@
 import { ArrowDownLeft, ArrowUpRight, ChevronRight, Copy, PieChart, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { BankLogo } from "@/components/mobile/bank-logo";
 import { banksHref } from "@/components/mobile/banks-screen";
-import { Card, Pill, RowLink, ScreenTitle, SectionLabel } from "@/components/mobile/screen-bits";
+import { Card, Pill, RowLink, ScreenTitle, SectionLabel, TextTabs, TopBar } from "@/components/mobile/screen-bits";
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany, type ActiveCompany } from "@/components/mobile/use-company";
 import { relativeDue } from "@/lib/mobile/dates";
 import type { Invoice } from "@/lib/mobile/demo";
 import {
-  bankSummary,
   INVOICE_STATUS_LABEL,
   invoiceStatus,
   moneyOutlook,
   openCents,
   payables,
-  periodSummary,
   projectProfit,
   receivables,
 } from "@/lib/mobile/finance";
 import { reminderMessage } from "@/lib/mobile/chat-actions";
+import { changeBps, monthlyFlows, PNL_PERIODS, pnlWindows, profitAndLoss, topCustomers, topExpenses, type PnlLine, type PnlPeriod } from "@/lib/mobile/pnl";
 import { formatBps, formatMoney } from "@/lib/mobile/money";
 import type { Vista } from "@/lib/mobile/routes";
 import { salesTaxSummary } from "@/lib/mobile/tax";
 import { cn } from "@/lib/utils";
 
-
-const PERIODS = [
-  { id: "semana", label: "Últimos 7 días", short: "Semana", days: 7 },
-  { id: "mes", label: "Últimos 30 días", short: "Mes", days: 30 },
-  { id: "ano", label: "Último año", short: "Año", days: 365 },
-] as const;
 
 export function FinanceScreen({ vista }: { vista: Vista | null }) {
   const company = useCompany();
@@ -43,46 +35,62 @@ export function FinanceScreen({ vista }: { vista: Vista | null }) {
 }
 
 function Overview({ company }: { company: ActiveCompany }) {
-  const [period, setPeriod] = useState<(typeof PERIODS)[number]>(PERIODS[1]);
+  const [periodId, setPeriodId] = useState<PnlPeriod>("30");
+  const period = PNL_PERIODS.find((item) => item.id === periodId) ?? PNL_PERIODS[0];
   const money = (cents: number) => formatMoney(cents, company.currency);
-  const summary = periodSummary(company.transactions, company.today, period.days);
-  const bank = bankSummary(company.accounts);
+  const { from, to, previousFrom, previousTo } = pnlWindows(company.today, period.days);
+  const pnl = profitAndLoss(company.transactions, from, to);
+  const before = profitAndLoss(company.transactions, previousFrom, previousTo);
+  const months = monthlyFlows(company.transactions, company.today);
+  const customers = topCustomers(company.transactions, from, to);
+  const expenses = topExpenses(company.transactions, from, to);
   const outlook = moneyOutlook(company, company.today);
-  const spentCents = summary.costCents + summary.opexCents;
-  const perHundred = summary.revenueCents > 0 ? Math.round((summary.operatingCents * 100) / summary.revenueCents) : null;
-  const scale = Math.max(outlook.cashCents, outlook.projectedCents, 1);
-  const flowScale = Math.max(summary.revenueCents, spentCents, 1);
   return (
-    <div>
-      <ScreenTitle title="Dinero" />
-      <p className="-mt-3 px-6 text-[15px] text-(--m-muted)">Lo que tienes, lo que viene y cómo te fue.</p>
+    <div data-testid="vista-dinero">
+      <TopBar title="Dinero">
+        <p className="text-right leading-tight">
+          <span className="block text-[11.5px] text-(--m-muted)">Utilidad · {period.label}</span>
+          <span className={cn("num block text-[17px] font-semibold", pnl.netCents < 0 && "text-(--m-error)")} data-testid="fin-net-top">{money(pnl.netCents)}</span>
+        </p>
+      </TopBar>
+      <TextTabs items={PNL_PERIODS.map((item) => ({ id: item.id, label: item.label }))} value={periodId} onChange={setPeriodId} label="Periodo" testIdPrefix="fin-period" />
 
-      <Question n={1}>¿Cuánto tengo?</Question>
-      <Card className="overflow-hidden">
-        <Link href={banksHref()} className="flex items-center gap-3 px-5 py-4 active:bg-(--m-sunken)" data-testid="fin-bancos">
-          <span className="min-w-0 flex-1">
-            <span className="block text-[13px] text-(--m-muted)">En tus bancos hoy</span>
-            <span className="num display block text-[32px] font-semibold leading-tight">{money(bank.cashCents)}</span>
-            <span className="mt-1 flex items-center gap-2 text-[13px] text-(--m-muted)">
-              <span className="flex -space-x-1">
-                {bank.institutions.map((institution) => (
-                  <BankLogo key={institution} institution={institution} size={18} ring />
-                ))}
-              </span>
-              {bank.cashCount === 1 ? "1 cuenta" : `${bank.cashCount} cuentas`}
-            </span>
+      <Card className="mt-4 px-4 pb-3 pt-4">
+        <div className="flex items-start justify-between gap-3">
+          <span>
+            <span className="block text-[15px] font-semibold">Ingresos vs. gastos</span>
+            <span className="block text-[12px] text-(--m-muted)">{months.length ? `Por mes, desde ${months[0].label} · tus bancos` : "Por mes"}</span>
           </span>
-          <ChevronRight className="size-5 shrink-0 text-(--m-faint)" />
-        </Link>
+          <span className="flex shrink-0 flex-col items-end gap-0.5 text-[11.5px] text-(--m-muted)">
+            <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-(--m-positive)" /> Ingresos</span>
+            <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-(--m-chart-out)" /> Gastos</span>
+          </span>
+        </div>
+        <FlowsChart months={months} currency={company.currency} />
       </Card>
 
-      <Question n={2}>¿Qué viene?</Question>
+      <SectionHead title="Estado de resultados" detail={`${period.label} · según tus bancos`} />
+      <Card className="divide-y divide-(--m-border) overflow-hidden">
+        <PnlRow label="Ventas" cents={pnl.revenueCents} lines={pnl.revenue} change={changeBps(pnl.revenueCents, before.revenueCents)} currency={company.currency} testId="pnl-revenue" />
+        <PnlRow label="Costos de obra" sign="−" cents={pnl.costCents} lines={pnl.cost} currency={company.currency} testId="pnl-cost" />
+        <PnlTotal label="Utilidad bruta" cents={pnl.grossCents} marginBps={pnl.grossMarginBps} currency={company.currency} testId="pnl-gross" />
+        <PnlRow label="Gastos del negocio" sign="−" cents={pnl.opexCents} lines={pnl.opex} currency={company.currency} testId="pnl-opex" />
+        <PnlTotal label="Utilidad neta" cents={pnl.netCents} marginBps={pnl.netMarginBps} change={changeBps(pnl.netCents, before.netCents)} currency={company.currency} strong testId="pnl-net" />
+      </Card>
+
+      <SectionHead title="Top clientes" detail="Quién te pagó más" />
+      <Ranking rows={customers} tone="in" currency={company.currency} empty="Nadie te pagó en este periodo." detail={(row) => `${formatBps(row.shareBps)} de tus ventas`} testId="fin-top-customer" />
+
+      <SectionHead title="Gastos más altos" detail="A quién le pagaste más" />
+      <Ranking rows={expenses} tone="out" currency={company.currency} empty="No hubo gastos en este periodo." detail={(row) => row.category} testId="fin-top-expense" />
+
+      <SectionHead title="Lo que viene" detail="Facturas abiertas hoy" />
       <Card className="overflow-hidden">
         <FlowRow
           href="/app/finanzas?vista=cobrar"
           testId="fin-cobrar"
           direction="in"
-          title="Te van a pagar"
+          title="Por cobrar"
           detail={outlook.overdueInCents ? `${money(outlook.overdueInCents)} ya vencido` : "Nada vencido"}
           tone={outlook.overdueInCents ? "error" : undefined}
           value={`+${money(outlook.inCents)}`}
@@ -91,7 +99,7 @@ function Overview({ company }: { company: ActiveCompany }) {
           href="/app/finanzas?vista=pagar"
           testId="fin-pagar"
           direction="out"
-          title="Tienes que pagar"
+          title="Por pagar"
           detail={outlook.dueSoonCents ? `${money(outlook.dueSoonCents)} esta semana` : "Nada esta semana"}
           tone={outlook.dueSoonCents ? "warning" : undefined}
           value={`−${money(outlook.billsCents)}`}
@@ -99,56 +107,6 @@ function Overview({ company }: { company: ActiveCompany }) {
         {outlook.creditCents ? (
           <FlowRow href={banksHref(company.accounts.find((account) => account.kind === "credit")?.id ?? null)} testId="fin-tarjeta" direction="out" title="Tarjeta de crédito" detail="Saldo por pagar" value={`−${money(outlook.creditCents)}`} />
         ) : null}
-        <div className="border-t border-(--m-border) bg-(--m-sunken)/60 px-5 py-4" data-testid="fin-outlook">
-          <p className="text-[13px] text-(--m-muted)">Si cobras y pagas todo, te quedarían</p>
-          <p className={cn("num display text-[26px] font-semibold", outlook.projectedCents < 0 && "text-(--m-error)")} data-testid="fin-projected">{money(outlook.projectedCents)}</p>
-          <div className="mt-3 space-y-1.5 text-[12px] text-(--m-muted)">
-            <Bar label="Hoy" ratio={outlook.cashCents / scale} />
-            <Bar label="Después" ratio={Math.max(0, outlook.projectedCents) / scale} strong />
-          </div>
-        </div>
-      </Card>
-
-      <div className="flex items-end justify-between pr-5">
-        <Question n={3}>¿Cómo me fue?</Question>
-        <div role="tablist" aria-label="Periodo" className="mb-2 flex rounded-full bg-(--m-sunken) p-0.5">
-          {PERIODS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={item.id === period.id}
-              onClick={() => setPeriod(item)}
-              className={cn("h-7 rounded-full px-2.5 text-[12.5px]", item.id === period.id ? "bg-(--m-surface) font-medium shadow-(--m-shadow)" : "text-(--m-muted)")}
-              data-testid={`period-${item.id}`}
-            >
-              {item.short}
-            </button>
-          ))}
-        </div>
-      </div>
-      <Card className="px-5 py-4">
-        <p className="text-[13px] text-(--m-muted)">Te quedó · {period.label.toLowerCase()}</p>
-        <p className={cn("num display text-[32px] font-semibold leading-tight", summary.operatingCents < 0 && "text-(--m-error)")} data-testid="operating-result">
-          {money(summary.operatingCents)}
-        </p>
-        {perHundred !== null ? (
-          <p className="text-[13.5px] text-(--m-muted)">De cada $100 que entraron, te quedaron ${perHundred}.</p>
-        ) : (
-          <p className="text-[13.5px] text-(--m-muted)">No entró dinero en este periodo.</p>
-        )}
-        <div className="mt-4 space-y-3">
-          <FlowBar label="Entró" value={money(summary.revenueCents)} ratio={summary.revenueCents / flowScale} tone="in" testId="period-revenue" />
-          <FlowBar label="Salió" value={money(spentCents)} ratio={spentCents / flowScale} tone="out" testId="period-spent" />
-        </div>
-        <p className="mt-2 text-[12.5px] text-(--m-muted)">Salió: {money(summary.costCents)} en obras y {money(summary.opexCents)} en gastos del negocio.</p>
-        <Link href={banksHref()} className="mt-3 flex w-fit items-center gap-0.5 text-[15px] font-medium text-(--m-primary)" data-testid="fin-movimientos">
-          Ver movimientos <ChevronRight className="size-4" />
-        </Link>
-      </Card>
-
-      <SectionLabel>Más</SectionLabel>
-      <Card className="divide-y divide-(--m-border) overflow-hidden">
         <RowLink href="/app/finanzas?vista=rentabilidad" icon={<PieChart className="size-[18px]" strokeWidth={1.7} />} title="Cuánto deja cada proyecto" detail={`${company.projects.length} proyectos activos`} testId="fin-rentabilidad" />
       </Card>
 
@@ -157,12 +115,140 @@ function Overview({ company }: { company: ActiveCompany }) {
   );
 }
 
-function Question({ n, children }: { n: number; children: React.ReactNode }) {
+function SectionHead({ title, detail }: { title: string; detail: string }) {
   return (
-    <h2 className="flex items-center gap-2 px-6 pb-2 pt-7 text-[17px] font-semibold">
-      <span className="grid size-6 place-items-center rounded-full bg-(--m-select) text-[12.5px] text-(--m-primary)">{n}</span>
-      {children}
-    </h2>
+    <div className="flex items-baseline justify-between gap-3 px-6 pb-2 pt-6">
+      <h2 className="text-[16px] font-semibold">{title}</h2>
+      <span className="truncate text-[12px] text-(--m-muted)">{detail}</span>
+    </div>
+  );
+}
+
+function compactMoney(cents: number) {
+  const dollars = cents / 100;
+  if (dollars >= 1000) return `$${(dollars / 1000).toFixed(dollars >= 10_000 ? 0 : 1)}k`;
+  return `$${Math.round(dollars)}`;
+}
+
+function FlowsChart({ months, currency }: { months: ReturnType<typeof monthlyFlows>; currency: ActiveCompany["currency"] }) {
+  if (!months.length) return <p className="py-8 text-center text-[13px] text-(--m-muted)">Conecta un banco para ver tus meses.</p>;
+  const max = Math.max(...months.flatMap((row) => [row.inCents, row.outCents]), 1);
+  const last = months.at(-1)!;
+  return (
+    <div data-testid="fin-chart">
+      <div className="mt-4 flex h-[112px] items-end justify-around gap-2 border-b border-(--m-border)">
+        {months.map((row) => (
+          <div key={row.month} className="flex h-full flex-1 items-end justify-center gap-1" title={`${row.label}: entró ${formatMoney(row.inCents, currency)}, salió ${formatMoney(row.outCents, currency)}`}>
+            <Column cents={row.inCents} max={max} className="bg-(--m-positive)" />
+            <Column cents={row.outCents} max={max} className="bg-(--m-chart-out)" />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1.5 flex justify-around gap-2">
+        {months.map((row) => (
+          <span key={row.month} className={cn("flex-1 text-center text-[11.5px]", row === last ? "font-medium" : "text-(--m-muted)")}>{row.label}</span>
+        ))}
+      </div>
+      <p className="num mt-2 text-[12.5px] text-(--m-muted)">
+        Este mes: <span className="font-medium text-(--m-positive)">+{formatMoney(last.inCents, currency)}</span> · <span className="font-medium text-(--m-text)">−{formatMoney(last.outCents, currency)}</span>
+      </p>
+    </div>
+  );
+}
+
+function Column({ cents, max, className }: { cents: number; max: number; className: string }) {
+  const height = cents ? Math.max(4, Math.round((cents / max) * 100)) : 0;
+  return (
+    <span className="flex h-full w-[18px] flex-col items-center justify-end">
+      {cents ? <span className="num mb-0.5 text-[9.5px] leading-none text-(--m-muted)">{compactMoney(cents)}</span> : null}
+      <span className={cn("block w-full rounded-t-[5px]", className)} style={{ height: `${height}%` }} />
+    </span>
+  );
+}
+
+function Change({ bps }: { bps: number | null }) {
+  if (bps === null) return null;
+  const up = bps >= 0;
+  return (
+    <span className={cn("num rounded-full px-1.5 py-0.5 text-[11px] font-medium", up ? "bg-(--m-positive-soft) text-(--m-positive)" : "bg-(--m-error-soft) text-(--m-error)")}>
+      {up ? "▲" : "▼"} {formatBps(Math.abs(bps))}
+    </span>
+  );
+}
+
+function PnlRow({ label, sign, cents, lines, change = null, currency, testId }: { label: string; sign?: string; cents: number; lines: PnlLine[]; change?: number | null; currency: ActiveCompany["currency"]; testId: string }) {
+  return (
+    <details className="group" data-testid={testId}>
+      <summary className="flex h-[52px] cursor-pointer list-none items-center gap-2 px-4 active:bg-(--m-sunken) [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="size-4 shrink-0 text-(--m-faint) transition-transform group-open:rotate-90" />
+        <span className="flex-1 text-[15px]">{label}</span>
+        <Change bps={change} />
+        <span className="num text-[15px]" data-testid={`${testId}-value`}>{sign ? `${sign}` : ""}{formatMoney(cents, currency)}</span>
+      </summary>
+      <div className="space-y-2 bg-(--m-sunken)/50 px-4 py-3 pl-10">
+        {lines.length ? (
+          lines.map((line) => (
+            <div key={line.name}>
+              <div className="flex justify-between gap-3 text-[13.5px]">
+                <span className="truncate">{line.name}</span>
+                <span className="num text-(--m-muted)">{formatMoney(line.cents, currency)}</span>
+              </div>
+              <span className="mt-1 block h-1 overflow-hidden rounded-full bg-(--m-border)">
+                <span className="block h-full rounded-full bg-(--m-faint)" style={{ width: `${cents ? Math.round((line.cents / cents) * 100) : 0}%` }} />
+              </span>
+            </div>
+          ))
+        ) : (
+          <p className="text-[13px] text-(--m-muted)">Sin movimientos en este periodo.</p>
+        )}
+      </div>
+    </details>
+  );
+}
+
+function PnlTotal({ label, cents, marginBps, change = null, strong = false, currency, testId }: { label: string; cents: number; marginBps: number | null; change?: number | null; strong?: boolean; currency: ActiveCompany["currency"]; testId: string }) {
+  return (
+    <div className={cn("flex items-center gap-2 px-4", strong ? "h-[60px] bg-(--m-select)/60" : "h-[52px] bg-(--m-sunken)/40")} data-testid={testId}>
+      <span className="flex-1">
+        <span className={cn("block", strong ? "text-[15.5px] font-semibold" : "text-[15px] font-medium")}>{label}</span>
+        {marginBps !== null ? <span className="block text-[11.5px] text-(--m-muted)">Margen {formatBps(marginBps)}</span> : null}
+      </span>
+      <Change bps={change} />
+      <span className={cn("num", strong ? "text-[19px] font-semibold" : "text-[15px] font-semibold", cents < 0 && "text-(--m-error)")} data-testid={`${testId}-value`}>{formatMoney(cents, currency)}</span>
+    </div>
+  );
+}
+
+function Ranking({ rows, tone, currency, empty, detail, testId }: {
+  rows: ReturnType<typeof topCustomers>;
+  tone: "in" | "out";
+  currency: ActiveCompany["currency"];
+  empty: string;
+  detail: (row: ReturnType<typeof topCustomers>[number]) => string;
+  testId: string;
+}) {
+  if (!rows.length) return <p className="mx-6 text-[13.5px] text-(--m-muted)">{empty}</p>;
+  const top = rows[0].cents;
+  return (
+    <Card className="divide-y divide-(--m-border) overflow-hidden">
+      {rows.map((row, index) => (
+        <div key={row.name} className="flex items-center gap-3 px-4 py-2.5" data-testid={testId}>
+          <span className="num w-4 shrink-0 text-center text-[12.5px] font-medium text-(--m-muted)">{index + 1}</span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-baseline justify-between gap-3">
+              <span className="truncate text-[14.5px] font-medium">{row.name}</span>
+              <span className={cn("num shrink-0 text-[14.5px] font-semibold", tone === "in" && "text-(--m-positive)")}>{formatMoney(row.cents, currency)}</span>
+            </span>
+            <span className="mt-1 flex items-center gap-2">
+              <span className="h-1 flex-1 overflow-hidden rounded-full bg-(--m-sunken)">
+                <span className={cn("block h-full rounded-full", tone === "in" ? "bg-(--m-positive)" : "bg-(--m-chart-out)")} style={{ width: `${Math.round((row.cents / top) * 100)}%` }} />
+              </span>
+              <span className="w-[42%] shrink-0 truncate text-right text-[11.5px] text-(--m-muted)">{detail(row)}</span>
+            </span>
+          </span>
+        </div>
+      ))}
+    </Card>
   );
 }
 
@@ -179,31 +265,6 @@ function FlowRow({ href, testId, direction, title, detail, tone, value }: { href
       <span className={cn("num text-[16px] font-semibold", direction === "in" && "text-(--m-positive)")}>{value}</span>
       <ChevronRight className="size-[18px] shrink-0 text-(--m-faint)" />
     </Link>
-  );
-}
-
-function Bar({ label, ratio, strong = false }: { label: string; ratio: number; strong?: boolean }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className="w-14 shrink-0">{label}</span>
-      <span className="h-2 flex-1 overflow-hidden rounded-full bg-(--m-border)">
-        <span className={cn("block h-full rounded-full", strong ? "bg-(--m-primary)" : "bg-(--m-faint)")} style={{ width: `${Math.round(Math.min(1, ratio) * 100)}%` }} />
-      </span>
-    </div>
-  );
-}
-
-function FlowBar({ label, value, ratio, tone, testId }: { label: string; value: string; ratio: number; tone: "in" | "out"; testId: string }) {
-  return (
-    <div>
-      <div className="flex justify-between text-[14.5px]">
-        <span className="text-(--m-muted)">{label}</span>
-        <span className="num font-semibold" data-testid={testId}>{value}</span>
-      </div>
-      <span className="mt-1 block h-2.5 overflow-hidden rounded-full bg-(--m-sunken)">
-        <span className={cn("block h-full rounded-full", tone === "in" ? "bg-(--m-positive)" : "bg-(--m-warning)")} style={{ width: `${Math.round(Math.min(1, ratio) * 100)}%` }} />
-      </span>
-    </div>
   );
 }
 

@@ -90,6 +90,10 @@ test("the web opens the mobile app, onboarding leads to a home that matches the 
   await page.keyboard.press("Escape");
 
   await page.getByTestId("tab-finanzas").click();
+  await expect(page.getByTestId("pnl-revenue-value")).toHaveText("$35,900");
+  await expect(page.getByTestId("pnl-net-value")).toHaveText("$18,335");
+  await expect(page.getByTestId("fin-top-customer").first()).toContainText("Hudson Yards Homes");
+  await expect(page.getByTestId("fin-chart")).toBeVisible();
   await expect(page.getByTestId("fin-cobrar")).toContainText("$32,400");
   await page.getByTestId("fin-rentabilidad").click();
   await expect(page.getByTestId("profit-prj_casa_y")).toHaveText("$12,500");
