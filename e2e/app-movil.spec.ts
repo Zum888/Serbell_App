@@ -60,11 +60,22 @@ test("the web opens the mobile app, onboarding leads to a home that matches the 
   await expect(page.getByTestId("priority-receipts")).toContainText("4 compras sin comprobante");
 
   await page.getByTestId("bank-strip").click();
-  const sheet = page.getByTestId("bank-sheet");
-  await expect(sheet).toContainText("Chase Business ····4412");
-  await expect(sheet).toContainText("$52,400");
-  await expect(sheet).toContainText("no suman al disponible");
-  await page.keyboard.press("Escape");
+  const banks = page.getByTestId("vista-bancos");
+  await expect(page.getByTestId("banks-total")).toHaveText("$84,250");
+  await expect(banks).toContainText("no suman al disponible");
+  await page.getByTestId("bank-account").filter({ hasText: "Chase Business" }).click();
+  await expect(page).toHaveURL(/vista=movimientos&cuenta=acct_chase$/);
+  await expect(page.getByTestId("move-balance")).toHaveText("$52,400");
+  await expect(page.getByTestId("move-row").filter({ hasText: "Lowe's" })).toHaveCount(0);
+  await expect(page.getByTestId("move-row").filter({ hasText: "Park Slope Residence" })).toBeVisible();
+  await page.getByTestId("move-account-acct_boa").click();
+  await expect(page.getByTestId("move-row").filter({ hasText: "Lowe's" })).toBeVisible();
+  await page.getByTestId("move-filter-sin").click();
+  await expect(page.getByTestId("move-row")).toHaveCount(1);
+  await page.getByTestId("screen-back").click();
+  await expect(page.getByTestId("vista-bancos")).toBeVisible();
+  await page.getByTestId("screen-back").click();
+  await expect(page.getByTestId("home-greeting")).toBeVisible();
 
   await page.getByTestId("priority-receivables").click();
   await expect(page.getByTestId("vista-cobrar")).toBeVisible();

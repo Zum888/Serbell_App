@@ -1,11 +1,11 @@
 "use client";
 
-import { ChevronRight, CreditCard, Landmark } from "lucide-react";
+import { ChevronRight, Landmark } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { PlaidDemo } from "@/components/mobile/plaid-demo";
 import { Sheet } from "@/components/mobile/sheet";
 import type { ActiveCompany } from "@/components/mobile/use-company";
-import type { BankAccount } from "@/lib/mobile/demo";
 import { BankLogo } from "@/components/mobile/bank-logo";
 import { balanceHistory, bankSummary, netChange } from "@/lib/mobile/finance";
 import { formatMoney, formatSignedMoney } from "@/lib/mobile/money";
@@ -32,7 +32,6 @@ export function Sparkline({ points, className }: { points: number[]; className?:
 }
 
 export function BankStrip({ company }: { company: ActiveCompany }) {
-  const [open, setOpen] = useState(false);
   const [connect, setConnect] = useState(false);
   const bank = bankSummary(company.accounts);
   const week = netChange(company.transactions, company.today, 7);
@@ -66,10 +65,8 @@ export function BankStrip({ company }: { company: ActiveCompany }) {
   }
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
+      <Link
+        href="/app/finanzas?vista=bancos"
         data-testid="bank-strip"
         className="flex w-full items-center gap-3 rounded-[20px] bg-(--m-surface) py-3 pl-3.5 pr-2.5 text-left shadow-[0_1px_2px_rgb(21_45_68/0.04),0_10px_30px_-18px_rgb(21_45_68/0.25)]"
       >
@@ -89,53 +86,6 @@ export function BankStrip({ company }: { company: ActiveCompany }) {
           </span>
         </span>
         <ChevronRight className="size-5 text-(--m-muted)" />
-      </button>
-      <BankSheet open={open} onClose={() => setOpen(false)} company={company} />
-    </>
-  );
-}
-
-export function BankSheet({ open, onClose, company }: { open: boolean; onClose: () => void; company: ActiveCompany }) {
-  const bank = bankSummary(company.accounts);
-  const cash = company.accounts.filter((account) => account.kind === "checking");
-  const credit = company.accounts.filter((account) => account.kind === "credit");
-  return (
-    <Sheet open={open} onClose={onClose} title="Bancos" testId="bank-sheet">
-      <p className="text-[13px] text-(--m-muted)">Disponible</p>
-      <p className="num display text-[34px] font-semibold leading-tight">{formatMoney(bank.cashCents, company.currency)}</p>
-      <ul className="mt-4 divide-y divide-(--m-border)">
-        {cash.map((account) => (
-          <AccountRow key={account.id} account={account} currency={company.currency} />
-        ))}
-      </ul>
-      {credit.length ? (
-        <>
-          <p className="mt-6 flex items-center gap-2 text-[13px] font-medium text-(--m-muted)"><CreditCard className="size-4" /> Tarjetas de crédito · no suman al disponible</p>
-          <ul className="mt-1 divide-y divide-(--m-border)">
-            {credit.map((account) => (
-              <AccountRow key={account.id} account={account} currency={company.currency} />
-            ))}
-          </ul>
-        </>
-      ) : null}
-      <p className="mb-2 mt-5 rounded-2xl bg-(--m-sunken) px-4 py-3 text-[12.5px] text-(--m-muted)">
-        Cuentas de demostración conectadas con un Plaid simulado. Ningún banco real está conectado.
-      </p>
-    </Sheet>
-  );
-}
-
-function AccountRow({ account, currency }: { account: BankAccount; currency: ActiveCompany["currency"] }) {
-  return (
-    <li className="flex h-16 items-center gap-3">
-      <BankLogo institution={account.institution} size={34} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-medium">{account.name} ····{account.mask}</span>
-        <span className="text-[12.5px] text-(--m-muted)">Sincronizado hace {account.syncedMinutesAgo} min</span>
-      </span>
-      <span className={cn("num text-[15px] font-semibold", account.kind === "credit" && "text-(--m-error)")}>
-        {account.kind === "credit" ? `−${formatMoney(account.balanceCents, currency)}` : formatMoney(account.balanceCents, currency)}
-      </span>
-    </li>
+      </Link>
   );
 }

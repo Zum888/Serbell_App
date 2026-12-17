@@ -4,6 +4,7 @@ import { answer, topicIntro } from "@/lib/mobile/chat";
 import { addDays, daysBetween, relativeDue } from "@/lib/mobile/dates";
 import { buildDemo } from "@/lib/mobile/demo";
 import {
+  accountActivity,
   balanceHistory,
   bankSummary,
   invoiceStatus,
@@ -190,5 +191,20 @@ describe("onboarding and capture checks", () => {
     expect(checkUpload({ type: "image/jpeg", size: 50_000 }, { width: 320, height: 240 })).toMatchObject({ ok: false, reason: "ilegible" });
     expect(checkUpload({ type: "image/jpeg", size: 900_000 }, { width: 3024, height: 4032 })).toEqual({ ok: true, kind: "foto" });
     expect(checkUpload({ type: "application/pdf", size: 200_000 }, null)).toEqual({ ok: true, kind: "pdf" });
+  });
+});
+
+describe("account activity", () => {
+  const demo = buildDemo(TODAY);
+  it("adds what came in and went out of one account in the window", () => {
+    const chase = accountActivity(demo.transactions, "acct_chase", TODAY, 30);
+    const all = accountActivity(demo.transactions, null, TODAY, 30);
+    const boa = accountActivity(demo.transactions, "acct_boa", TODAY, 30);
+    const mercury = accountActivity(demo.transactions, "acct_mercury", TODAY, 30);
+    expect(chase.inCents).toBe(2_990_000);
+    expect(chase.outCents).toBe(962_000);
+    expect(chase.inCents + boa.inCents + mercury.inCents).toBe(all.inCents);
+    expect(chase.outCents + boa.outCents + mercury.outCents).toBe(all.outCents);
+    expect(accountActivity(demo.transactions, "acct_chase_ink", TODAY, 30).count).toBe(0);
   });
 });

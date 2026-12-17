@@ -3,11 +3,11 @@
 import { ArrowLeftRight, Copy, HandCoins, Landmark, PieChart, Plus, Receipt } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { BankLogo } from "@/components/mobile/bank-logo";
+import { BanksScreen, MovementsScreen } from "@/components/mobile/banks-screen";
 import { Card, FilterTabs, Pill, RowLink, ScreenTitle, SectionLabel } from "@/components/mobile/screen-bits";
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany, type ActiveCompany } from "@/components/mobile/use-company";
-import { formatShortDay, relativeDue } from "@/lib/mobile/dates";
+import { relativeDue } from "@/lib/mobile/dates";
 import type { Invoice } from "@/lib/mobile/demo";
 import {
   bankSummary,
@@ -34,12 +34,12 @@ const PERIODS = [
   { id: "ano", label: "Año", days: 365 },
 ] as const;
 
-export function FinanceScreen({ vista }: { vista: Vista | null }) {
+export function FinanceScreen({ vista, cuenta = null }: { vista: Vista | null; cuenta?: string | null }) {
   const company = useCompany();
   if (vista === "cobrar") return <Receivables company={company} />;
   if (vista === "pagar") return <Payables company={company} />;
-  if (vista === "bancos") return <Banks company={company} />;
-  if (vista === "movimientos") return <Movements company={company} />;
+  if (vista === "bancos") return <BanksScreen company={company} />;
+  if (vista === "movimientos") return <MovementsScreen company={company} accountId={cuenta} />;
   if (vista === "rentabilidad") return <Profitability company={company} />;
   return <Overview company={company} />;
 }
@@ -228,57 +228,6 @@ function Payables({ company }: { company: ActiveCompany }) {
         ))}
       </Card>
       <p className="mx-6 mt-4 text-[12.5px] text-(--m-muted)">Serbell no hace pagos. Registrar un pago y ligarlo al movimiento del banco llega en la fase 2.</p>
-    </div>
-  );
-}
-
-function Banks({ company }: { company: ActiveCompany }) {
-  const bank = bankSummary(company.accounts);
-  return (
-    <div data-testid="vista-bancos">
-      <ScreenTitle title="Bancos y tarjetas" back="/app/finanzas" />
-      <Totals items={[{ label: "Disponible", value: formatMoney(bank.cashCents, company.currency) }, { label: "Tarjetas por pagar", value: formatMoney(bank.creditOwedCents, company.currency), tone: bank.creditOwedCents ? "error" : undefined }]} />
-      <Card className="mt-4 divide-y divide-(--m-border) overflow-hidden">
-        {company.accounts.map((account) => (
-          <div key={account.id} className="flex items-center gap-3 px-4 py-3.5">
-            <BankLogo institution={account.institution} size={34} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px] font-medium">{account.name} ····{account.mask}</span>
-              <span className="text-[12.5px] text-(--m-muted)">{account.kind === "credit" ? "Tarjeta de crédito" : "Cheques"} · hace {account.syncedMinutesAgo} min</span>
-            </span>
-            <span className={cn("num text-[15px] font-semibold", account.kind === "credit" && "text-(--m-error)")}>
-              {account.kind === "credit" ? "−" : ""}{formatMoney(account.balanceCents, company.currency)}
-            </span>
-          </div>
-        ))}
-      </Card>
-    </div>
-  );
-}
-
-function Movements({ company }: { company: ActiveCompany }) {
-  const name = new Map(company.accounts.map((account) => [account.id, account.institution]));
-  const rows = company.transactions.filter((tx) => name.has(tx.accountId));
-  return (
-    <div data-testid="vista-movimientos">
-      <ScreenTitle title="Movimientos" back="/app/finanzas" />
-      <Card className="divide-y divide-(--m-border) overflow-hidden">
-        {rows.map((tx) => (
-          <div key={tx.id} className="flex items-center justify-between gap-3 px-4 py-3">
-            <span className="min-w-0">
-              <span className="block truncate text-[15px] font-medium">{tx.merchant}</span>
-              <span className="text-[12.5px] text-(--m-muted)">{formatShortDay(tx.day)} · {tx.category} · {name.get(tx.accountId)}</span>
-            </span>
-            <span className="text-right">
-              <span className={cn("num block text-[15px] font-semibold", tx.amountCents > 0 && "text-(--m-positive)")}>
-                {tx.amountCents > 0 ? "+" : "−"}{formatMoney(Math.abs(tx.amountCents), company.currency)}
-              </span>
-              {!tx.hasReceipt ? <span className="text-[12px] text-(--m-warning)">Sin comprobante</span> : null}
-            </span>
-          </div>
-        ))}
-        {rows.length === 0 ? <p className="px-4 py-6 text-center text-[14px] text-(--m-muted)">Conecta un banco para ver movimientos.</p> : null}
-      </Card>
     </div>
   );
 }
