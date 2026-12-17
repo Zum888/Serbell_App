@@ -226,7 +226,7 @@ export function BankLedger({
 
       <div data-testid="bank-totals" className="mt-4 grid gap-3 lg:grid-cols-3">
         <Metric
-          icon={<TrendingUp className="size-3.5" />}
+          icon={<TrendingUp className="size-3" />}
           iconClass="bg-emerald-50 text-emerald-600"
           label="Ingresos"
           value={formatUsd(counts.inflows)}
@@ -238,7 +238,7 @@ export function BankLedger({
           fromZero
         />
         <Metric
-          icon={<CreditCard className="size-3.5" />}
+          icon={<CreditCard className="size-3" />}
           iconClass="bg-rose-50 text-rose-600"
           label="Gastos"
           value={formatUsd(counts.outflows)}
@@ -250,7 +250,7 @@ export function BankLedger({
           fromZero
         />
         <Metric
-          icon={<Wallet className="size-3.5" />}
+          icon={<Wallet className="size-3" />}
           iconClass="bg-(--w-sunken) text-stone-700"
           label="Disponible"
           value={formatUsd(availableCents)}
@@ -419,13 +419,15 @@ function Metric({
   fromZero?: boolean;
 }) {
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5">
-      <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
-        <span className={`grid size-7 place-items-center rounded-lg ${iconClass}`}>{icon}</span>
-        {label}
+    <article className="@container flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+          <span className={`grid size-5 place-items-center rounded-md ${iconClass}`}>{icon}</span>
+          {label}
+        </p>
+        <p className={`mt-1 text-lg font-semibold tracking-tight whitespace-nowrap tabular-nums ${tone}`}>{value}</p>
+        {note ? <p className={`truncate text-[11px] font-medium ${noteClass}`}>{note}</p> : null}
       </div>
-      <p className={`mt-2 text-xl font-semibold tracking-tight tabular-nums ${tone}`}>{value}</p>
-      {note ? <p className={`mt-1 text-xs font-medium ${noteClass}`}>{note}</p> : <p className="mt-1 text-xs text-transparent">.</p>}
       <AreaChart series={series} color={color} fromZero={fromZero} />
     </article>
   );

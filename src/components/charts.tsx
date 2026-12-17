@@ -58,8 +58,8 @@ export function AreaChart({
   const area = `${line} L${width} ${height} L0 ${height} Z`;
   const last = coords[coords.length - 1] ?? { x: width, y: height / 2 };
   return (
-    <div className="mt-3">
-      <div className="relative h-10">
+    <div className="hidden w-24 shrink-0 @[15rem]:block" title={series.length ? `${points[0]?.label} – ${points.at(-1)?.label}` : undefined}>
+      <div className="relative h-9">
         <svg viewBox={`0 0 ${width} ${height}`} className="h-full w-full" preserveAspectRatio="none" aria-hidden>
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -74,10 +74,6 @@ export function AreaChart({
           className="absolute size-1.5 rounded-full"
           style={{ left: `${(last.x / width) * 100}%`, top: `${(last.y / height) * 100}%`, transform: "translate(-50%, -50%)", backgroundColor: color }}
         />
-      </div>
-      <div className="mt-1 flex justify-between text-[10px] text-(--w-faint)">
-        <span>{points[0]?.label}</span>
-        <span>{points.at(-1)?.label}</span>
       </div>
     </div>
   );

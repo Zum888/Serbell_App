@@ -1,7 +1,7 @@
 import { ChevronDown, FileWarning, Lock, Upload } from "lucide-react";
 import Link from "next/link";
 import { BankLedger } from "@/components/bank-ledger";
-import { CategoryColumns } from "@/components/category-columns";
+import { CategoryField } from "@/components/category-field";
 import { categoryPath } from "@/lib/category-path";
 import type { CategoryNode } from "@/lib/category-path";
 import { MovementMatch } from "@/components/movement-match";
@@ -241,6 +241,8 @@ function Drawer({
             category={path}
             checks={detail.document.notice ? [detail.document.notice] : []}
             linked
+            mask={detail.mask}
+            imageSrc={detail.document.mimeType.startsWith("image/") ? "/demo/comprobante.svg" : undefined}
           />
         ) : (
           <div className="rounded-2xl border border-dashed border-amber-300 bg-amber-50/60 px-4 py-4">
@@ -263,11 +265,11 @@ function Drawer({
       <section className="mt-5">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-semibold">Categoría</h3>
-          <p data-testid="drawer-classification" className="truncate text-xs text-slate-500">{label || "Sin categoría"}</p>
+          <p data-testid="drawer-classification" className="sr-only">{label || "Sin categoría"}</p>
         </div>
         <form action={`/api/transactions/${detail.id}/classification`} method="post" className="mt-2 space-y-2">
           <input type="hidden" name="next" value={here} />
-          <CategoryColumns tree={categories} value={detail.subcategoryId} name="subcategoryId" disabled={detail.sealed} testId="drawer-category" />
+          <CategoryField tree={categories} value={detail.subcategoryId} name="subcategoryId" disabled={detail.sealed} testId="drawer-category" />
           {detail.sealed ? (
             <p className="flex items-center gap-1.5 text-xs text-slate-500"><Lock className="size-3.5" /> Sellado. Para cambiarlo hay que reabrir el sello.</p>
           ) : null}
@@ -415,7 +417,7 @@ function JournalBlock({ detail, categories, filter, q, accountId }: { detail: De
       {detail.canReview && !detail.sealed ? (
         <form action={`/api/transactions/${detail.id}/asiento`} method="post" className="mt-3 space-y-2">
           <input type="hidden" name="next" value={stay(filter, q, accountId, `movimiento=${detail.id}`)} />
-          <CategoryColumns tree={categories} value={detail.subcategoryId} name="subcategoryId" testId="asiento-category" />
+          <CategoryField tree={categories} value={detail.subcategoryId} name="subcategoryId" testId="asiento-category" />
           <div className="grid grid-cols-[minmax(0,1fr)_88px_88px] gap-2 text-xs text-slate-500">
             <span>Cuenta del catálogo</span>
             <span>Débito, centavos</span>

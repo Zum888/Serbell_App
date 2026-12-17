@@ -34,14 +34,38 @@ export function CategoryTemplates({ companyId, tree }: { companyId: string; tree
 
   return (
     <>
-      <button
-        type="button"
-        data-testid="open-templates"
-        onClick={() => setOpen(true)}
-        className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-white px-3.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:text-slate-900"
-      >
-        <LayoutTemplate className="size-4 text-(--w-accent)" /> Plantillas por giro
-      </button>
+      <section data-testid="templates-strip" className="rounded-2xl border border-border bg-white px-5 py-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <LayoutTemplate className="size-4 text-(--w-accent)" /> Plantillas por giro
+          </h2>
+          <p className="text-xs text-slate-500">Elige tu tipo de empresa y agrega su catálogo. No borra tus categorías.</p>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
+          {CATEGORY_TEMPLATES.map((template) => {
+            const Icon = ICONS[template.id] ?? LayoutTemplate;
+            const missing = missingCount(tree, template.categories);
+            return (
+              <button
+                key={template.id}
+                type="button"
+                data-testid={`open-template-${template.id}`}
+                onClick={() => {
+                  setSelectedId(template.id);
+                  setOpen(true);
+                }}
+                className="group flex flex-col items-start gap-2 rounded-xl border border-border px-3 py-2.5 text-left transition hover:-translate-y-0.5 hover:border-(--w-brand)/40 hover:shadow-sm"
+              >
+                <span className="grid size-8 place-items-center rounded-lg bg-(--w-accent-tint) text-(--w-accent) transition group-hover:bg-(--w-brand) group-hover:text-(--w-on-brand)">
+                  <Icon className="size-4" />
+                </span>
+                <span className="text-xs leading-tight font-medium text-slate-800">{template.name}</span>
+                <span className="text-[11px] text-slate-400">{missing === 0 ? "Ya aplicada" : `${missing} categorías`}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
       {open && selected ? (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/30 p-4 backdrop-blur-[2px]" onMouseDown={() => setOpen(false)}>
           <div

@@ -57,18 +57,16 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
             {tree.length} categorías · {subtotal} subcategorías. Enter guarda el nombre. El + agrega una subcategoría. Arrastra una subcategoría a otra categoría para moverla.
           </p>
         </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <CategoryTemplates companyId={companyId} tree={tree} />
-          <form action="/api/categories" method="post" className="flex items-end gap-2">
-            <input type="hidden" name="companyId" value={companyId} />
-            <label className="text-xs text-slate-500">
-              Nueva categoría
-              <Input name="name" placeholder="Nombre" className="mt-1" />
-            </label>
-            <Button type="submit" className="gap-1"><Plus className="size-4" /> Agregar</Button>
-          </form>
-        </div>
+        <form action="/api/categories" method="post" className="flex items-end gap-2">
+          <input type="hidden" name="companyId" value={companyId} />
+          <label className="text-xs text-slate-500">
+            Nueva categoría
+            <Input name="name" placeholder="Nombre" className="mt-1" />
+          </label>
+          <Button type="submit" className="gap-1"><Plus className="size-4" /> Agregar</Button>
+        </form>
       </div>
+      <CategoryTemplates companyId={companyId} tree={tree} />
       {params.error ? <StateView variant="error" title={params.error} testId="server-error" /> : null}
       {applied ? (
         <StateView

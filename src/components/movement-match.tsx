@@ -3,7 +3,7 @@
 import { Building2, Calendar, Check, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { CategoryColumns } from "@/components/category-columns";
+import { CategoryField } from "@/components/category-field";
 import { categoryPath } from "@/lib/category-path";
 import type { CategoryNode } from "@/lib/category-path";
 import { TicketMatch } from "@/components/ticket-match";
@@ -74,6 +74,7 @@ export function MovementMatch({
           category={categoryPath(categories, subcategoryId)}
           checks={match.checks.map((check) => check.label)}
           linked={match.linked}
+          mask={detail.mask}
         />
       </div>
 
@@ -86,7 +87,7 @@ export function MovementMatch({
         ) : null}
       </div>
       <div className="mt-2">
-        <CategoryColumns tree={categories} value={detail.subcategoryId} onChange={setSubcategoryId} disabled={detail.sealed} testId="match-category" />
+        <CategoryField tree={categories} value={detail.subcategoryId} onChange={setSubcategoryId} disabled={detail.sealed} testId="match-category" />
       </div>
 
       {match.linked ? null : (
