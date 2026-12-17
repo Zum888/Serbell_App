@@ -47,8 +47,8 @@ test("Padrino vincula el ticket y Carlos lo sella", async ({ page }) => {
   await expect(page.getByTestId(`movement-row-${TX.fs20394}`).getByTestId("seal-lock")).toHaveAttribute("data-locked", "true");
 
   await page.getByTestId(`movement-row-${TX.fs20394}`).getByRole("link", { name: "FleetSmarts", exact: true }).click();
-  await page.getByTestId("save-classification").click();
-  await expect(page.getByTestId("server-error")).toContainText("rechazó la edición");
+  await expect(page.getByTestId("drawer-category-trigger")).toBeDisabled();
+  await expect(page.getByTestId("save-classification")).toHaveCount(0);
 
   const denied = await page.request.post(`/api/transactions/${TX.fs20394}/classification`, {
     form: { subcategoryId: CAT.qpl.peajes, justification: "no debe aplicar" },

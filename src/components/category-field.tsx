@@ -30,6 +30,7 @@ export function CategoryField({
   disabled = false,
   name,
   testId,
+  children,
 }: {
   tree: CategoryNode[];
   value: string;
@@ -37,6 +38,8 @@ export function CategoryField({
   disabled?: boolean;
   name?: string;
   testId?: string;
+  /** Shown only once the user changes the category, e.g. the save button. */
+  children?: React.ReactNode;
 }) {
   const [selected, setSelected] = useState(value);
   const [open, setOpen] = useState(false);
@@ -119,6 +122,8 @@ export function CategoryField({
         }`}
       >
         <Tag className="size-4 shrink-0 text-slate-400" />
+        <span className="shrink-0 text-xs font-medium text-slate-500">Categoría</span>
+        <span className="h-4 w-px shrink-0 bg-slate-200" />
         {path.length > 1 ? (
           <span className="flex min-w-0 flex-1 items-center gap-1 truncate">
             {path.map((node, index) => (
@@ -129,7 +134,7 @@ export function CategoryField({
             ))}
           </span>
         ) : (
-          <span className="flex-1 text-slate-400">Elegir categoría</span>
+          <span className="flex-1 truncate text-slate-400">Elegir</span>
         )}
         <ChevronDown className={`size-4 shrink-0 text-slate-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
@@ -214,6 +219,7 @@ export function CategoryField({
           </div>
         </div>
       </div>
+      {children && selected !== value ? <div className="w-fade-in mt-2 space-y-2">{children}</div> : null}
     </div>
   );
 }

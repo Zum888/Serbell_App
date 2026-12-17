@@ -78,16 +78,13 @@ export function MovementMatch({
         />
       </div>
 
-      <div className="mt-5 flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold">Categoría</h3>
-        {match.suggested ? (
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
-            <Sparkles className="size-3" /> Sugerida por Serbell
-          </span>
-        ) : null}
-      </div>
-      <div className="mt-2">
+      <div className="mt-5">
         <CategoryField tree={categories} value={detail.subcategoryId} onChange={setSubcategoryId} disabled={detail.sealed} testId="match-category" />
+        {match.suggested ? (
+          <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+            <Sparkles className="size-3" /> Sugerida por Serbell
+          </p>
+        ) : null}
       </div>
 
       {match.linked ? null : (

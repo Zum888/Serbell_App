@@ -245,28 +245,26 @@ function Drawer({
       </section>
 
       <section className="mt-5">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold">Categoría</h3>
-          <p data-testid="drawer-classification" className="sr-only">{label || "Sin categoría"}</p>
-        </div>
-        <form action={`/api/transactions/${detail.id}/classification`} method="post" className="mt-2 space-y-2">
+        <p data-testid="drawer-classification" className="sr-only">{label || "Sin categoría"}</p>
+        <form action={`/api/transactions/${detail.id}/classification`} method="post" className="space-y-2">
           <input type="hidden" name="next" value={here} />
-          <CategoryField tree={categories} value={detail.subcategoryId} name="subcategoryId" disabled={detail.sealed} testId="drawer-category" />
+          <CategoryField tree={categories} value={detail.subcategoryId} name="subcategoryId" disabled={detail.sealed} testId="drawer-category">
+            {detail.canReview ? (
+              <Input name="justification" required minLength={8} placeholder="Justificación del contador" aria-label="Justificación" />
+            ) : (
+              <p className="text-xs text-slate-500">Queda como propuesta para tu contador.</p>
+            )}
+            <button
+              type="submit"
+              data-testid="save-classification"
+              className="rounded-lg bg-(--w-brand) px-3 py-1.5 text-xs font-medium text-(--w-on-brand) transition hover:opacity-90"
+            >
+              Guardar categoría
+            </button>
+          </CategoryField>
           {detail.sealed ? (
             <p className="flex items-center gap-1.5 text-xs text-slate-500"><Lock className="size-3.5" /> Sellado. Para cambiarlo hay que reabrir el sello.</p>
           ) : null}
-          {detail.canReview ? (
-            <Input name="justification" required minLength={8} placeholder="Justificación del contador" aria-label="Justificación" />
-          ) : (
-            <p className="text-xs text-slate-500">Queda como propuesta para tu contador.</p>
-          )}
-          <button
-            type="submit"
-            data-testid="save-classification"
-            className="rounded-lg bg-(--w-brand) px-3 py-1.5 text-xs font-medium text-(--w-on-brand) transition hover:opacity-90"
-          >
-            Guardar categoría
-          </button>
         </form>
       </section>
       {error ? <div className="mt-3"><StateView variant="error" title={error} testId="server-error" /></div> : null}
