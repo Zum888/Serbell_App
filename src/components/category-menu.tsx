@@ -27,7 +27,6 @@ export function CategoryMenu({
   leaf,
   placeholder = "Elegir categoría",
   testId,
-  wide = false,
   onPick,
   onAdd,
 }: {
@@ -38,7 +37,6 @@ export function CategoryMenu({
   leaf?: boolean;
   placeholder?: string;
   testId?: string;
-  wide?: boolean;
   onPick: (id: string) => void;
   onAdd?: (parentId: string | null, name: string) => Promise<CategoryNode | null>;
 }) {
@@ -168,7 +166,7 @@ export function CategoryMenu({
           setTrail(selectedPath.slice(0, -1).map((node) => node.id));
           setOpen(true);
         }}
-        className={`${wide ? "flex h-10 w-full justify-between rounded-xl px-3 text-sm" : "inline-flex h-8 max-w-[260px] rounded-lg px-2.5 text-xs"} items-center gap-1.5 border transition disabled:opacity-50 ${
+        className={`inline-flex h-8 max-w-[260px] items-center gap-1.5 rounded-lg border px-2.5 text-xs transition disabled:opacity-50 ${
           label
             ? "border-border bg-white text-slate-700 hover:border-slate-300"
             : attention

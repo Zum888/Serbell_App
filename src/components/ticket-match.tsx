@@ -1,6 +1,7 @@
 import { Check, ChevronRight, FileText } from "lucide-react";
 import Link from "next/link";
-import { formatCentsPlain, formatUsd } from "@/lib/money";
+import { ReceiptPaper } from "@/components/receipt-paper";
+import { formatUsd } from "@/lib/money";
 
 const TICKET_TAX_RATE = 0.072;
 
@@ -20,7 +21,6 @@ export function TicketMatch({
   checks,
   linked,
   mask,
-  imageSrc,
 }: {
   merchant: string;
   day: string;
@@ -31,7 +31,6 @@ export function TicketMatch({
   checks: string[];
   linked: boolean;
   mask?: string;
-  imageSrc?: string;
 }) {
   const figures = totalCents === null ? null : ticketFigures(totalCents, fileName);
   return (
@@ -82,66 +81,16 @@ export function TicketMatch({
         href={`/comprobantes?recibo=${documentId}`}
         data-testid="ticket-preview"
         aria-label={`Abrir ${fileName}`}
-        className="group flex justify-center border-t border-border bg-(--w-sunken) px-4 py-4"
+        className="group flex justify-center border-t border-border bg-(--w-sunken) px-4 py-6"
       >
-        {imageSrc ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={imageSrc} alt="" className="max-h-56 rounded-lg border border-border shadow-sm transition group-hover:scale-[1.01]" />
-        ) : figures ? (
-          <ReceiptSketch merchant={merchant} day={day} figures={figures} mask={mask} />
+        {figures ? (
+          <span className="transition duration-300 group-hover:-translate-y-0.5">
+            <ReceiptPaper merchant={merchant} day={day} figures={figures} mask={mask} fileName={fileName} />
+          </span>
         ) : null}
       </Link>
     </section>
   );
-}
-
-function ReceiptSketch({
-  merchant,
-  day,
-  figures,
-  mask,
-}: {
-  merchant: string;
-  day: string;
-  figures: ReturnType<typeof ticketFigures>;
-  mask?: string;
-}) {
-  return (
-    <div className="w-44 rounded-xl border border-stone-200 bg-(--w-paper) p-3 text-[10px] leading-tight text-stone-800 shadow-sm transition group-hover:-translate-y-0.5 group-hover:shadow-md" aria-hidden="true">
-      <div className="mx-auto grid size-8 place-items-center rounded-md bg-orange-600 text-[9px] font-bold text-white">{initials(merchant)}</div>
-      <p className="mt-2 text-center font-medium">{merchant}</p>
-      <p className="text-center text-stone-500">{shortDay(day)}</p>
-      <p className="text-center">Receipt #{figures.folio}</p>
-      <div className="mt-2 space-y-1 border-t border-dashed border-stone-300 pt-2">
-        <ReceiptRow label="Subtotal" value={formatCentsPlain(figures.subtotal)} />
-        <ReceiptRow label="Tax" value={formatCentsPlain(figures.tax)} />
-        <div className="flex justify-between border-t border-stone-300 pt-1 font-semibold">
-          <span>TOTAL</span>
-          <span>${formatCentsPlain(figures.total)}</span>
-        </div>
-      </div>
-      {mask ? <p className="mt-2 text-center tracking-wide">VISA **** {mask}</p> : null}
-      <div className="mt-2 flex h-6 items-end justify-center gap-px">
-        {Array.from({ length: 28 }, (_, index) => (
-          <span key={index} className="bg-stone-800" style={{ width: index % 3 === 0 ? 2 : 1, height: 8 + (index % 5) * 3 }} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ReceiptRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-2">
-      <span>{label}</span>
-      <span>${value}</span>
-    </div>
-  );
-}
-
-function initials(merchant: string) {
-  const parts = merchant.split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "TK";
 }
 
 function Datum({ label, value, wide, strong }: { label: string; value: string; wide?: boolean; strong?: boolean }) {

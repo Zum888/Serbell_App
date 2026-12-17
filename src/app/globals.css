@@ -382,3 +382,8 @@ html[data-web-theme="dark"] body:not(:has(.serbell-app)) ::selection {
 .w-fade-in {
   animation: w-fade-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+
+.receipt-paper {
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 10px 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 10px 100%;
+}

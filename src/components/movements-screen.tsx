@@ -1,4 +1,4 @@
-import { ChevronDown, FileWarning, Lock, Upload } from "lucide-react";
+import { FileWarning, Lock, Upload } from "lucide-react";
 import Link from "next/link";
 import { BankLedger } from "@/components/bank-ledger";
 import { CategoryField } from "@/components/category-field";
@@ -76,8 +76,6 @@ type Detail = {
     checks: { id: string; label: string }[];
     suggested: boolean;
   } | null;
-  catalog: string[];
-  journal: { lines: { id: string; accountName: string; debitCents: number; creditCents: number }[] } | null;
   canReview: boolean;
   canReopen: boolean;
   document: {
@@ -90,8 +88,6 @@ type Detail = {
     notice: string | null;
     isDemonstration: boolean;
   } | null;
-  messages: { id: string; role: string; body: string; author: string; at: string }[];
-  history: { id: string; action: string; actor: string; at: string; justification: string | null; note: string | null }[];
 };
 
 export function MovementsScreen({
@@ -202,14 +198,8 @@ function Drawer({
   const path = categoryPath(categories, detail.subcategoryId);
   const label = path.length > 1 ? path.join(" › ") : detail.categoryLabel;
   const reconciled = detail.reconciliationState === "Reconciled";
-  const steps = [
-    { label: "Comprobante", done: Boolean(detail.document) },
-    { label: "Categoría", done: Boolean(detail.subcategoryId) },
-    { label: "Conciliado", done: reconciled },
-    { label: "Sellado", done: detail.sealed },
-  ];
   return (
-    <aside data-testid="drawer" className="w-fade-in rounded-2xl border border-border bg-white p-5 lg:sticky lg:top-4">
+    <aside data-testid="drawer" className="w-fade-in rounded-2xl border border-border bg-white p-5 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:overscroll-contain [scrollbar-width:thin]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-3xl font-semibold tracking-tight tabular-nums">{formatUsd(detail.amountCents)}</p>
@@ -220,15 +210,6 @@ function Drawer({
         </div>
         <Link href={stay(filter, q, accountId)} className="rounded-md px-1.5 py-1 text-sm text-slate-500 hover:bg-slate-100">Cerrar</Link>
       </div>
-
-      <ol data-testid="drawer-steps" className="mt-4 grid grid-cols-4 gap-1.5">
-        {steps.map((step) => (
-          <li key={step.label} className="min-w-0">
-            <span className={`block h-1 rounded-full ${step.done ? "bg-emerald-500" : "bg-slate-200"}`} />
-            <span className={`mt-1.5 block truncate text-[11px] ${step.done ? "text-slate-700" : "text-slate-400"}`}>{step.label}</span>
-          </li>
-        ))}
-      </ol>
 
       <section data-testid="drawer-document" className="mt-5">
         {detail.document ? (
@@ -242,7 +223,6 @@ function Drawer({
             checks={detail.document.notice ? [detail.document.notice] : []}
             linked
             mask={detail.mask}
-            imageSrc={detail.document.mimeType.startsWith("image/") ? "/demo/comprobante.svg" : undefined}
           />
         ) : (
           <div className="rounded-2xl border border-dashed border-amber-300 bg-amber-50/60 px-4 py-4">
@@ -301,39 +281,6 @@ function Drawer({
         </div>
       </dl>
 
-      <Fold title="Asiento contable" open={detail.canReview && !detail.sealed && !detail.journal}>
-        <JournalBlock detail={detail} categories={categories} filter={filter} q={q} accountId={accountId} />
-      </Fold>
-      <Fold title={`Conversación${detail.messages.length ? ` · ${detail.messages.length}` : ""}`}>
-        <section data-testid="drawer-conversation">
-          {detail.messages.length === 0 ? <p className="text-sm text-slate-500">Todavía no hay mensajes sobre este movimiento.</p> : (
-            <ul className="space-y-2">
-              {detail.messages.map((message) => (
-                <li key={message.id} className="rounded-lg bg-slate-50 px-2.5 py-2 text-sm">
-                  <span className="text-xs text-slate-500">{message.author} · {message.at}</span>
-                  <p>{message.body}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </Fold>
-      <Fold title="Historial">
-        <section data-testid="drawer-history">
-          {detail.history.length === 0 ? <p className="text-sm text-slate-500">Sin movimientos de auditoría todavía.</p> : (
-            <ul className="space-y-2.5">
-              {detail.history.map((event) => (
-                <li key={event.id} className="text-sm">
-                  <p className="font-medium">{event.action}</p>
-                  <p className="text-xs text-slate-500">{event.actor} · {event.at}</p>
-                  {event.note ? <p className="text-slate-600">{event.note}</p> : null}
-                  {event.justification ? <p className="text-slate-600">{event.justification}</p> : null}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </Fold>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {reconciled ? null : (
@@ -364,82 +311,3 @@ function Drawer({
     </aside>
   );
 }
-
-function Fold({ title, open = false, children }: { title: string; open?: boolean; children: React.ReactNode }) {
-  return (
-    <details open={open} className="group mt-3 border-t border-border pt-3">
-      <summary className="flex cursor-pointer items-center justify-between text-sm font-medium text-slate-700 hover:text-slate-900">
-        {title}
-        <ChevronDown className="size-4 text-slate-400 transition-transform group-open:rotate-180" />
-      </summary>
-      <div className="mt-3">{children}</div>
-    </details>
-  );
-}
-
-function JournalBlock({ detail, categories, filter, q, accountId }: { detail: Detail; categories: CategoryNode[]; filter: string; q: string; accountId?: string }) {
-  const debit = detail.journal?.lines.reduce((sum, line) => sum + line.debitCents, 0) ?? 0;
-  const credit = detail.journal?.lines.reduce((sum, line) => sum + line.creditCents, 0) ?? 0;
-  return (
-    <section data-testid="drawer-asiento">
-      {detail.journal ? (
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs text-slate-500">
-            <tr>
-              <th className="py-1 font-medium">Cuenta</th>
-              <th className="py-1 text-right font-medium">Débito</th>
-              <th className="py-1 text-right font-medium">Crédito</th>
-            </tr>
-          </thead>
-          <tbody>
-            {detail.journal.lines.map((line) => (
-              <tr key={line.id} data-testid="journal-line">
-                <td className="py-1">{line.accountName}</td>
-                <td className="py-1 text-right">{line.debitCents ? formatUsd(line.debitCents) : ""}</td>
-                <td className="py-1 text-right">{line.creditCents ? formatUsd(line.creditCents) : ""}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="border-t border-border text-xs text-slate-500">
-              <td className="py-1">Cuadra</td>
-              <td className="py-1 text-right">{formatUsd(debit)}</td>
-              <td className="py-1 text-right">{formatUsd(credit)}</td>
-            </tr>
-          </tfoot>
-        </table>
-      ) : (
-        <p className="text-sm text-slate-500">Este movimiento todavía no tiene asiento.</p>
-      )}
-      {detail.sealed ? (
-        <p className="mt-2 text-xs text-slate-500">Está sellado. Ana tiene que reabrirlo con una justificación antes de editarlo.</p>
-      ) : null}
-      {detail.canReview && !detail.sealed ? (
-        <form action={`/api/transactions/${detail.id}/asiento`} method="post" className="mt-3 space-y-2">
-          <input type="hidden" name="next" value={stay(filter, q, accountId, `movimiento=${detail.id}`)} />
-          <CategoryField tree={categories} value={detail.subcategoryId} name="subcategoryId" testId="asiento-category" />
-          <div className="grid grid-cols-[minmax(0,1fr)_88px_88px] gap-2 text-xs text-slate-500">
-            <span>Cuenta del catálogo</span>
-            <span>Débito, centavos</span>
-            <span>Crédito, centavos</span>
-          </div>
-          {[0, 1, 2, 3].map((index) => (
-            <div key={index} className="grid grid-cols-[minmax(0,1fr)_88px_88px] gap-2">
-              <select name="accountName" defaultValue={index === 0 ? "Combustible" : index === 1 ? "Servicios" : ""} className="h-10 rounded-xl border border-border bg-white px-2 text-sm">
-                <option value="">—</option>
-                {detail.catalog.map((name) => (
-                  <option key={name} value={name}>{name}</option>
-                ))}
-              </select>
-              <Input name="debitCents" inputMode="numeric" placeholder="0" defaultValue={index === 0 ? String(Math.abs(detail.amountCents)) : ""} aria-label={`Débito ${index + 1}`} />
-              <Input name="creditCents" inputMode="numeric" placeholder="0" defaultValue={index === 1 ? String(Math.abs(detail.amountCents)) : ""} aria-label={`Crédito ${index + 1}`} />
-            </div>
-          ))}
-          <Input name="justification" placeholder="Justificación del asiento" required />
-          <Button type="submit" data-testid="save-asiento">Guardar asiento</Button>
-        </form>
-      ) : null}
-    </section>
-  );
-}
-
