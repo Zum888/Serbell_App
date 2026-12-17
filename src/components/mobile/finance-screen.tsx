@@ -216,8 +216,8 @@ function CashFlow({ buckets, revenueCents, spentCents, currency }: { buckets: Re
       <div className="mt-4 flex items-end justify-between gap-3">
         <div className="flex gap-5">
           <span>
-            <span className="flex items-center gap-1.5 text-[12px] text-(--m-muted)"><span className="size-2 rounded-full bg-(--m-positive)" />Ingresos</span>
-            <span className="num text-[15px] font-semibold text-(--m-positive)" data-testid="fin-total-in">+{money(focus ? focus.inCents : revenueCents)}</span>
+            <span className="flex items-center gap-1.5 text-[12px] text-(--m-muted)"><span className="size-2 rounded-full bg-(--m-primary)" />Ingresos</span>
+            <span className="num text-[15px] font-semibold" data-testid="fin-total-in">+{money(focus ? focus.inCents : revenueCents)}</span>
           </span>
           <span>
             <span className="flex items-center gap-1.5 text-[12px] text-(--m-muted)"><span className="size-2 rounded-full bg-(--m-chart-out)" />Gastos</span>
@@ -230,7 +230,7 @@ function CashFlow({ buckets, revenueCents, spentCents, currency }: { buckets: Re
       </div>
       <div className="mt-3 grid grid-cols-5 gap-2" role="group" aria-label="Ingresos y gastos por periodo">
         {buckets.map((row, index) => {
-          const dim = picked !== null && picked !== index;
+          const lit = picked === null ? index === buckets.length - 1 : picked === index;
           return (
             <button
               key={row.from}
@@ -238,17 +238,17 @@ function CashFlow({ buckets, revenueCents, spentCents, currency }: { buckets: Re
               aria-pressed={picked === index}
               aria-label={`${formatShortDay(row.from)} a ${formatShortDay(row.to)}: ingresos ${money(row.inCents)}, gastos ${money(row.outCents)}`}
               onClick={() => setPicked(picked === index ? null : index)}
-              className={cn("flex flex-col items-center transition-opacity", dim && "opacity-35")}
+              className="flex flex-col items-center"
               data-testid="fin-flow-bar"
             >
               <span className="flex w-full items-end justify-center" style={{ height: Math.max(8, Math.round(maxIn * perCent)) }}>
-                <span className="w-full max-w-[34px] rounded-t-[6px] bg-(--m-positive)" style={{ height: height(row.inCents) }} />
+                <span className={cn("w-full max-w-[34px] rounded-t-[6px] bg-(--m-primary) transition-opacity", !lit && "opacity-25")} style={{ height: height(row.inCents) }} />
               </span>
               <span className="h-px w-full bg-(--m-border)" />
               <span className="flex w-full items-start justify-center" style={{ height: Math.max(8, Math.round(maxOut * perCent)) }}>
-                <span className="w-full max-w-[34px] rounded-b-[6px] bg-(--m-chart-out)" style={{ height: height(row.outCents) }} />
+                <span className={cn("w-full max-w-[34px] rounded-b-[6px] bg-(--m-chart-out) transition-opacity", !lit && "opacity-35")} style={{ height: height(row.outCents) }} />
               </span>
-              <span className={cn("num mt-1 text-[11px]", picked === index ? "font-semibold text-(--m-text)" : "text-(--m-muted)")}>{formatShortDay(row.from)}</span>
+              <span className={cn("num mt-1 text-[11px]", lit ? "font-semibold text-(--m-text)" : "text-(--m-faint)")}>{formatShortDay(row.from)}</span>
             </button>
           );
         })}
