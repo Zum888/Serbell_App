@@ -1,4 +1,4 @@
-import { ArrowRight, Building2, Check, Clock, FileText, Landmark, Sparkles, Wallet } from "lucide-react";
+import { ArrowRight, Check, Clock, FileText, Landmark, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import type { Pulse, PulseFlow } from "@/lib/pulse";
 import { formatUsd } from "@/lib/money";
@@ -41,21 +41,21 @@ export function ProactiveHome({
       </div>
 
       <div className="mt-6 grid gap-3 md:grid-cols-3">
-        <Summary href="/movimientos" tone="emerald" icon={<Landmark className="size-4" />} title="Disponible en bancos" value={formatUsd(pulse.balanceCents)} note={pulse.balanceNote ?? "En las cuentas conectadas"} testId="bank-balance" />
-        <Summary href="/por-cobrar" tone="violet" icon={<Wallet className="size-4" />} title="Por cobrar" value={formatUsd(pulse.receivableCents)} note={pulse.receivableNote} />
-        <Summary href="/por-pagar" tone="rose" icon={<Building2 className="size-4" />} title="Por pagar" value={formatUsd(pulse.payableCents)} note={pulse.payableNote} />
+        <Summary href="/movimientos" tone="emerald" icon={<TrendingUp className="size-4" />} title="Ingresos del mes" value={formatUsd(pulse.inflowsCents)} note={pulse.inflowsNote} testId="home-inflows" />
+        <Summary href="/movimientos" tone="rose" icon={<TrendingDown className="size-4" />} title="Gastos del mes" value={formatUsd(pulse.outflowsCents)} note={pulse.outflowsNote} testId="home-outflows" />
+        <Summary href="/movimientos" tone="violet" icon={<Landmark className="size-4" />} title="Disponible en bancos" value={formatUsd(pulse.balanceCents)} note={pulse.balanceNote ?? "En las cuentas conectadas"} testId="bank-balance" />
       </div>
 
       {pulse.attention.length > 0 ? (
         <section className="mt-8">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-slate-900">Necesito tu atención</h2>
-            <span className="rounded-full bg-[#efede8] px-2.5 py-1 text-xs font-medium text-stone-700">{issues === 1 ? "1 asunto" : `${issues} asuntos`}</span>
+            <span className="rounded-full bg-(--w-sunken) px-2.5 py-1 text-xs font-medium text-stone-700">{issues === 1 ? "1 asunto" : `${issues} asuntos`}</span>
           </div>
           <ul className="mt-3 space-y-3">
             {pulse.attention.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#e6e1d8] bg-white px-4 py-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#efede8] text-stone-800">
+              <li key={item.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--w-line) bg-white px-4 py-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-(--w-sunken) text-stone-800">
                   {item.flow === "cobro" ? <Clock className="size-4" /> : <FileText className="size-4" />}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -66,7 +66,7 @@ export function ProactiveHome({
                   type="button"
                   data-testid={FLOW_TEST[item.flow]}
                   onClick={() => onFlow(item.flow)}
-                  className="inline-flex items-center gap-1 rounded-full border border-stone-900 px-3 py-1.5 text-sm font-medium text-stone-900 hover:bg-[#efede8]"
+                  className="inline-flex items-center gap-1 rounded-full border border-stone-900 px-3 py-1.5 text-sm font-medium text-stone-900 hover:bg-(--w-sunken)"
                 >
                   {item.action} <ArrowRight className="size-3.5" />
                 </button>
@@ -87,7 +87,7 @@ export function ProactiveHome({
                 onClick={() => onFlow(item.flow)}
                 className="flex w-full items-start gap-2 rounded-xl px-2 py-1.5 text-left text-sm text-slate-700 hover:bg-white"
               >
-                <Check className="mt-0.5 size-4 shrink-0 text-[#3f6b4e]" />
+                <Check className="mt-0.5 size-4 shrink-0 text-(--w-positive)" />
                 <span>{item.text}</span>
               </button>
             </li>
@@ -116,17 +116,17 @@ function Summary({
   testId?: string;
 }) {
   const titleTone = {
-    emerald: "text-[#3f6b4e]",
+    emerald: "text-(--w-positive)",
     violet: "text-stone-700",
-    rose: "text-[#8c3a32]",
+    rose: "text-(--w-negative)",
   }[tone];
   const chip = {
-    emerald: "text-[#3f6b4e]",
+    emerald: "text-(--w-positive)",
     violet: "text-stone-500",
-    rose: "text-[#8c3a32]",
+    rose: "text-(--w-negative)",
   }[tone];
   return (
-    <Link href={href} className="rounded-2xl border border-[#e6e1d8] bg-white p-4">
+    <Link href={href} className="rounded-2xl border border-(--w-line) bg-white p-4">
       <span className={`flex items-center gap-2 text-sm font-medium ${titleTone}`}>
         {icon} {title}
       </span>

@@ -41,7 +41,7 @@ export function SideRail({ firm, homeHref }: { firm: boolean; homeHref: string }
           aria-label={collapsed ? "Abrir el menú" : "Retraer el menú"}
           title={collapsed ? "Abrir el menú" : "Retraer el menú"}
           onClick={toggle}
-          className="grid size-8 shrink-0 place-items-center rounded-lg text-stone-500 hover:bg-[#efede8] hover:text-stone-900"
+          className="grid size-8 shrink-0 place-items-center rounded-lg text-stone-500 hover:bg-(--w-sunken) hover:text-stone-900"
         >
           {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
         </button>

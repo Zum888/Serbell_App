@@ -56,6 +56,8 @@ export async function ChatFrame({ actor, companyId, children }: { actor: Actor; 
     balanceCents: report.storedBalanceCents,
     monthLabel: monthWord(report.lastDay),
     priorBalanceCents: prior?.closingBalanceCents ?? null,
+    priorInflows: prior?.inflows ?? null,
+    priorOutflows: prior?.outflows ?? null,
     receivableCents: receivable.summary.openCents,
     receivableCount: openReceivable.length,
     payableCents: payable.summary.openCents,

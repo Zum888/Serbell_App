@@ -406,6 +406,8 @@ model Invoice {
   approval        String        @default("por_autorizar")
   isDemonstration Boolean       @default(true)
   followUpAt      DateTime?
+  /// Lines, tax rate, terms and notes of an invoice written in Serbell (JSON). Null for imported ones.
+  detailsJson     String?
   company         Company       @relation(fields: [companyId], references: [id])
   party           Party         @relation(fields: [partyId], references: [id])
   links           InvoiceLink[]

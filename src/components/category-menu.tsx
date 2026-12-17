@@ -3,8 +3,9 @@
 import { Check, ChevronDown, ChevronRight, Plus, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { pathOf, type CategoryNode } from "@/lib/category-path";
 
-export type CategoryNode = { id: string; name: string; children?: CategoryNode[] };
+export { pathOf, type CategoryNode };
 
 type Flat = { id: string; path: string[]; ids: string[] };
 
@@ -16,15 +17,6 @@ function flatten(nodes: CategoryNode[], trail: CategoryNode[] = []): Flat[] {
     const self = trail.length > 0 ? [{ id: node.id, path: chain.map((item) => item.name), ids: chain.map((item) => item.id) }] : [];
     return [...self, ...flatten(node.children ?? [], chain)];
   });
-}
-
-export function pathOf(nodes: CategoryNode[], id: string): CategoryNode[] {
-  for (const node of nodes) {
-    if (node.id === id) return [node];
-    const inner = pathOf(node.children ?? [], id);
-    if (inner.length) return [node, ...inner];
-  }
-  return [];
 }
 
 export function CategoryMenu({
@@ -46,7 +38,7 @@ export function CategoryMenu({
   placeholder?: string;
   testId?: string;
   onPick: (id: string) => void;
-  onAdd: (parentId: string | null, name: string) => Promise<CategoryNode | null>;
+  onAdd?: (parentId: string | null, name: string) => Promise<CategoryNode | null>;
 }) {
   const [open, setOpen] = useState(false);
   const [trail, setTrail] = useState<string[]>([]);
@@ -142,7 +134,7 @@ export function CategoryMenu({
   }
 
   async function create() {
-    if (!adding) return;
+    if (!adding || !onAdd) return;
     const name = newName.trim();
     if (name.length < 2) {
       setError("El nombre es demasiado corto.");
@@ -180,7 +172,7 @@ export function CategoryMenu({
             : attention
               ? "border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-300"
               : "border-border bg-white text-slate-500 hover:border-slate-300"
-        } ${open ? "ring-2 ring-primary/30" : ""}`}
+        } ${open ? "ring-2 ring-(--w-brand)/30" : ""}`}
       >
         <span className="truncate">{label ?? placeholder}</span>
         <ChevronDown className="size-3.5 shrink-0 opacity-60" />
@@ -207,7 +199,7 @@ export function CategoryMenu({
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="Buscar categoría…"
                     aria-label="Buscar categoría"
-                    className="h-8 w-full rounded-lg bg-slate-100 pl-7 pr-2 text-xs outline-none focus:bg-white focus:ring-1 focus:ring-primary/40"
+                    className="h-8 w-full rounded-lg bg-slate-100 pl-7 pr-2 text-xs outline-none focus:bg-white focus:ring-1 focus:ring-(--w-brand)/40"
                   />
                 </div>
               ) : (
@@ -223,7 +215,7 @@ export function CategoryMenu({
                       type="button"
                       role="menuitem"
                       onClick={() => pick(item.id)}
-                      className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-primary hover:text-white"
+                      className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-(--w-brand) hover:text-(--w-on-brand)"
                     >
                       <span className="truncate">{item.path.join(" › ")}</span>
                       {item.id === value ? <Check className="size-3.5 shrink-0" /> : null}
@@ -250,18 +242,18 @@ export function CategoryMenu({
                           pick(node.id);
                         }}
                         className={`group flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs ${
-                          active ? "bg-primary text-white" : "hover:bg-slate-100"
+                          active ? "bg-(--w-brand) text-(--w-on-brand)" : "hover:bg-slate-100"
                         }`}
                       >
                         <span className="flex min-w-0 items-center gap-1.5">
                           <span className="w-3.5 shrink-0">{selectedIds.has(node.id) ? <Check className="size-3.5" /> : null}</span>
                           <span className="truncate">{node.name}</span>
                         </span>
-                        {canDescend ? <ChevronRight className={`size-3.5 shrink-0 ${active ? "" : "text-slate-400"}`} /> : null}
+                        {level === 0 || (canDescend && (node.children?.length ?? 0) > 0) ? <ChevronRight className={`size-3.5 shrink-0 ${active ? "" : "text-slate-400"}`} /> : null}
                       </button>
                     );
                   })}
-                  <div className="mt-1 border-t border-slate-100 pt-1">
+                  {onAdd ? <div className="mt-1 border-t border-slate-100 pt-1">
                     {adding?.level === level ? (
                       <div className="space-y-1 p-1">
                         <input
@@ -294,13 +286,13 @@ export function CategoryMenu({
                           setNewName("");
                           setError(null);
                         }}
-                        className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs text-primary hover:bg-blue-50"
+                        className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs text-(--w-accent) hover:bg-(--w-accent-tint)"
                       >
                         <Plus className="size-3.5" />
                         {level === 0 ? "Nueva categoría" : `Nueva en ${column.parentName}`}
                       </button>
                     )}
-                  </div>
+                  </div> : null}
                 </>
               )}
             </div>

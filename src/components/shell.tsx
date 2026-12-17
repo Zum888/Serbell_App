@@ -4,6 +4,7 @@ import type { Actor } from "@/lib/permissions";
 import { SideRail } from "@/components/side-rail";
 import { PostLink } from "@/components/post-link";
 import { Simulator } from "@/components/simulator";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export function Shell({
   actor,
@@ -56,6 +57,7 @@ export function Shell({
           </div>
           <div className="flex items-center gap-3">
             <Simulator />
+            <ThemeToggle />
             <details className="relative">
               <summary className="flex size-9 cursor-pointer items-center justify-center rounded-full text-slate-500" aria-label="Notificaciones">
                 <Bell className="size-4" />

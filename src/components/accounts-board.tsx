@@ -21,7 +21,7 @@ type Card = {
   delta: number | null;
 };
 
-const COLORS = ["#7ea3c4", "#8eafc8", "#a9c4da", "#c5d7e6"];
+const COLORS = ["var(--w-slice-1)", "var(--w-slice-2)", "var(--w-slice-3)", "var(--w-slice-4)"];
 
 function running(series: number[]) {
   let sum = 0;

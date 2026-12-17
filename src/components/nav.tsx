@@ -8,6 +8,7 @@ import {
   Plus,
   Receipt,
   Settings,
+  Smartphone,
   Tags,
   Wallet,
 } from "lucide-react";
@@ -50,7 +51,7 @@ export function SideNav({ firm, collapsed = false }: { firm: boolean; collapsed?
               "flex w-full items-center rounded-xl py-2 text-sm",
               collapsed ? "justify-center px-2" : "gap-3 px-3",
               "text-slate-600",
-              active && "bg-[#efede8] font-medium text-stone-900",
+              active && "bg-(--w-sunken) font-medium text-stone-900",
             )}
           >
             {create ? (
@@ -67,7 +68,11 @@ export function SideNav({ firm, collapsed = false }: { firm: boolean; collapsed?
           </Link>
         );
       })}
-      <Link href="/ayuda" title={collapsed ? "Ayuda" : undefined} className={cn("mt-auto flex items-center rounded-xl py-2 text-sm text-slate-500", collapsed ? "justify-center px-2" : "gap-3 px-3")}>
+      <Link href="/app" title={collapsed ? "App móvil" : undefined} data-testid="nav-app-movil" className={cn("mt-auto flex items-center rounded-xl py-2 text-sm text-slate-500", collapsed ? "justify-center px-2" : "gap-3 px-3")}>
+        <Smartphone className="size-4 shrink-0" />
+        {collapsed ? <span className="sr-only">App móvil</span> : "App móvil"}
+      </Link>
+      <Link href="/ayuda" title={collapsed ? "Ayuda" : undefined} className={cn("flex items-center rounded-xl py-2 text-sm text-slate-500", collapsed ? "justify-center px-2" : "gap-3 px-3")}>
         <CircleHelp className="size-4 shrink-0" />
         {collapsed ? <span className="sr-only">Ayuda</span> : "Ayuda"}
       </Link>

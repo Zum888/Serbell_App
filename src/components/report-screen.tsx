@@ -1,19 +1,20 @@
 "use client";
 
-import { BarChart3, Calendar, Sparkles } from "lucide-react";
+import { BarChart3, Calendar, Check, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { formatDay } from "@/lib/dates";
 import { monthName, shortMonth } from "@/lib/fixed";
 import { cashDays, change, headline, percentLabel, subline, waterfall, weekly, type MonthTotals } from "@/lib/insights";
 import { formatUsd } from "@/lib/money";
+import { LedgerPanel } from "@/components/report-ledger";
+import { balanceSheet, ledgerInvoices, type BalanceGroup } from "@/lib/report-ledger";
 import type { companyReport } from "@/server/queries";
 import type { monthHistory } from "@/server/planning";
 
 type Report = Awaited<ReturnType<typeof companyReport>>;
 type History = Awaited<ReturnType<typeof monthHistory>>;
-type Desk = { totalCents: number; openCents: number; matchedCents: number; invoiceCount: number };
-type Tab = "pyg" | "balance" | "flujo" | "cobrar" | "pagar" | "impuestos";
+type Tab = "pyg" | "balance" | "flujo" | "cobrar" | "pagar";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "pyg", label: "Pérdidas y Ganancias" },
@@ -21,10 +22,9 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "flujo", label: "Flujo de Efectivo" },
   { id: "cobrar", label: "Cuentas por Cobrar" },
   { id: "pagar", label: "Cuentas por Pagar" },
-  { id: "impuestos", label: "Impuestos" },
 ];
 
-const SLICE_COLORS = ["#8eafc8", "#a9c4da", "#c5d7e6", "#d7e5f0", "#e8f1f6"];
+const SLICE_COLORS = ["var(--w-slice-1)", "var(--w-slice-2)", "var(--w-slice-3)", "var(--w-slice-4)", "var(--w-slice-5)"];
 
 function compact(cents: number): string {
   const value = Math.abs(cents) / 100;
@@ -51,20 +51,19 @@ export function ReportScreen({
   report,
   history,
   fixed,
-  receivable,
-  payable,
 }: {
   companyName: string;
   report: Report;
   history: History;
   fixed: { pendingCents: number; overdueCents: number; overdueCount: number };
-  receivable: Desk;
-  payable: Desk;
 }) {
   const [tab, setTab] = useState<Tab>("pyg");
   const [detail, setDetail] = useState(false);
   const monthKey = (report.lastDay ?? new Date().toISOString().slice(0, 10)).slice(0, 7);
   const current: MonthTotals = { month: monthKey, inflows: report.inflows, outflows: report.outflows, net: report.net };
+  const today = report.lastDay ?? new Date().toISOString().slice(0, 10);
+  const receivables = useMemo(() => ledgerInvoices("receivable", today), [today]);
+  const payables = useMemo(() => ledgerInvoices("payable", today), [today]);
   const previous = history.filter((row) => row.month < monthKey).at(-1) ?? null;
   const margin = report.inflows > 0 ? report.net / report.inflows : null;
   const previousMargin = previous && previous.inflows > 0 ? previous.net / previous.inflows : null;
@@ -93,7 +92,7 @@ export function ReportScreen({
       <header className="flex flex-wrap items-end justify-between gap-3" data-testid="report-hero">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-slate-900">
-            <BarChart3 className="size-5 text-[#6f93b3]" /> Reportes
+            <BarChart3 className="size-5 text-(--w-accent-light)" /> Reportes
           </h1>
           <p className="mt-1 text-sm text-slate-500">Analiza el desempeño de {companyName} con los movimientos guardados.</p>
         </div>
@@ -108,7 +107,7 @@ export function ReportScreen({
             key={item.id}
             type="button"
             onClick={() => setTab(item.id)}
-            className={item.id === tab ? "rounded-full bg-[#c5d7e6] px-3 py-1.5 text-xs font-medium whitespace-nowrap text-stone-900" : "rounded-full px-3 py-1.5 text-xs whitespace-nowrap text-slate-500 hover:bg-white"}
+            className={item.id === tab ? "rounded-full bg-(--w-accent-mid) px-3 py-1.5 text-xs font-medium whitespace-nowrap text-stone-900" : "rounded-full px-3 py-1.5 text-xs whitespace-nowrap text-slate-500 hover:bg-white"}
           >
             {item.label}
           </button>
@@ -136,8 +135,8 @@ export function ReportScreen({
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold">Pérdidas y Ganancias</h2>
                 <p className="flex items-center gap-3 text-[11px] text-slate-500">
-                  <span className="flex items-center gap-1"><span className="size-2 rounded-sm bg-[#8eafc8]" /> Ingresos</span>
-                  <span className="flex items-center gap-1"><span className="size-2 rounded-sm bg-[#d7e5f0]" /> Gastos</span>
+                  <span className="flex items-center gap-1"><span className="size-2 rounded-sm bg-(--w-accent-strong)" /> Ingresos</span>
+                  <span className="flex items-center gap-1"><span className="size-2 rounded-sm bg-(--w-accent-soft)" /> Gastos</span>
                 </p>
               </div>
               <MonthBars months={months} />
@@ -200,13 +199,13 @@ export function ReportScreen({
                 </p>
               ) : null}
             </article>
-            <article className="rounded-2xl border border-[#d7e5f0] bg-[#eef4f8] p-5">
+            <article className="rounded-2xl border border-(--w-accent-soft) bg-(--w-accent-tint) p-5">
               <h2 className="flex items-center gap-2 text-sm font-semibold text-stone-900">
-                <Sparkles className="size-4 text-[#6f93b3]" /> Conclusión del mes
+                <Sparkles className="size-4 text-(--w-accent-light)" /> Conclusión del mes
               </h2>
               <p className="mt-3 text-sm leading-6 text-slate-700">{headline(current, previous)} {subline(current, previous)}</p>
               <div className="mt-4 flex flex-wrap gap-3 text-xs font-medium">
-                <button type="button" onClick={() => setDetail((open) => !open)} className="text-[#4f7596]">
+                <button type="button" onClick={() => setDetail((open) => !open)} className="text-(--w-accent)">
                   {detail ? "Ocultar análisis" : "Ver análisis completo →"}
                 </button>
                 {uncategorized ? <Link href="/movimientos?filtro=sin-categoria" className="text-slate-600">Clasificar</Link> : null}
@@ -217,27 +216,21 @@ export function ReportScreen({
         </>
       ) : null}
 
-      {tab === "balance" ? <Balance report={report} /> : null}
+      {tab === "balance" ? <Balance report={report} receivables={receivables} payables={payables} today={today} /> : null}
       {tab === "flujo" ? <CashFlow report={report} runway={cashDays(report.storedBalanceCents, report.outflows, Math.max(report.daily.length, 1))} /> : null}
-      {tab === "cobrar" ? <DeskPanel title="Cuentas por cobrar" desk={receivable} href="/por-cobrar" empty="No hay facturas por cobrar." noun="por cobrar" /> : null}
+      {tab === "cobrar" ? <LedgerPanel key="cobrar" side="receivable" invoices={receivables} /> : null}
       {tab === "pagar" ? (
         <div className="space-y-3">
-          <DeskPanel title="Cuentas por pagar" desk={payable} href="/por-pagar" empty="No hay facturas por pagar." noun="por pagar" />
+          <LedgerPanel key="pagar" side="payable" invoices={payables} />
           <article className="rounded-2xl border border-border bg-white p-5">
             <h2 className="text-sm font-semibold">Gastos fijos del mes</h2>
             <p className="mt-2 text-sm text-slate-600">
               {fixed.pendingCents > 0 ? `Faltan ${formatUsd(fixed.pendingCents)}.` : "No hay gastos fijos pendientes."}
               {fixed.overdueCount > 0 ? ` ${fixed.overdueCount} vencidos por ${formatUsd(fixed.overdueCents)}.` : ""}
             </p>
-            <Link href="/por-pagar" className="mt-3 inline-flex text-xs font-medium text-[#4f7596]">Abrir por pagar</Link>
+            <Link href="/por-pagar" className="mt-3 inline-flex text-xs font-medium text-(--w-accent)">Abrir por pagar</Link>
           </article>
         </div>
-      ) : null}
-      {tab === "impuestos" ? (
-        <article className="rounded-2xl border border-border bg-white p-5">
-          <h2 className="text-sm font-semibold">Impuestos</h2>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">Este laboratorio no calcula impuestos. Los movimientos y las facturas son de demostración y no generan una declaración.</p>
-        </article>
       ) : null}
     </div>
   );
@@ -282,8 +275,8 @@ function MonthBars({ months }: { months: { label: string; inflows: number; outfl
       {months.map((month) => (
         <div key={month.label} className="flex flex-1 flex-col items-center gap-2">
           <div className="flex h-44 w-full items-end justify-center gap-1">
-            <div className="w-5 rounded-t-md bg-[#8eafc8]" style={{ height: `${Math.max(4, (month.inflows / max) * 168)}px` }} title={`Ingresos ${formatUsd(month.inflows)}`} />
-            <div className="w-5 rounded-t-md bg-[#d7e5f0]" style={{ height: `${Math.max(4, (month.outflows / max) * 168)}px` }} title={`Gastos ${formatUsd(month.outflows)}`} />
+            <div className="w-5 rounded-t-md bg-(--w-accent-strong)" style={{ height: `${Math.max(4, (month.inflows / max) * 168)}px` }} title={`Ingresos ${formatUsd(month.inflows)}`} />
+            <div className="w-5 rounded-t-md bg-(--w-accent-soft)" style={{ height: `${Math.max(4, (month.outflows / max) * 168)}px` }} title={`Gastos ${formatUsd(month.outflows)}`} />
           </div>
           <p className="text-[11px] text-slate-500">{month.label}</p>
         </div>
@@ -302,7 +295,7 @@ function categorySlices(categories: { category: string; totalCents: number }[]) 
     label: row.category,
     cents: row.totalCents,
     share: total > 0 ? (row.totalCents / total) * 100 : 0,
-    color: row.category === "Sin categoría" ? "#cbd5e1" : SLICE_COLORS[index % SLICE_COLORS.length],
+    color: row.category === "Sin categoría" ? "var(--w-slice-none)" : SLICE_COLORS[index % SLICE_COLORS.length],
   }));
   return { total, slices };
 }
@@ -357,7 +350,7 @@ function StatementRow({
 }) {
   const delta = change(current, previous);
   return (
-    <tr className={emphasis ? "bg-[#eef4f8] font-semibold" : "border-b border-border last:border-0"}>
+    <tr className={emphasis ? "bg-(--w-accent-tint) font-semibold" : "border-b border-border last:border-0"}>
       <td className={`px-5 py-2.5 ${muted ? "text-slate-500" : ""}`}>{label}</td>
       <td className="px-3 py-2.5 text-right tabular-nums">{formatUsd(current)}</td>
       <td className="px-3 py-2.5 text-right tabular-nums text-slate-500">{previous === null ? "—" : formatUsd(previous)}</td>
@@ -394,24 +387,122 @@ function Detail({ groups }: { groups: Report["groups"] }) {
   );
 }
 
-function Balance({ report }: { report: Report }) {
+function Balance({
+  report,
+  receivables,
+  payables,
+  today,
+}: {
+  report: Report;
+  receivables: ReturnType<typeof ledgerInvoices>;
+  payables: ReturnType<typeof ledgerInvoices>;
+  today: string;
+}) {
+  const sheet = balanceSheet({
+    accounts: report.accounts,
+    receivables,
+    payables,
+    monthlyInflowsCents: report.inflows,
+    periodNetCents: report.net,
+  });
   return (
-    <section className="space-y-3">
-      <article className="rounded-2xl border border-border bg-white p-5">
-        <p className="text-xs text-slate-500">Saldo disponible en bancos</p>
-        <p className="mt-2 text-2xl font-semibold tabular-nums">{formatUsd(report.storedBalanceCents)}</p>
-        <p className="mt-1 text-xs text-slate-500">Es el saldo guardado en cada cuenta. No es un balance con activos, pasivos y capital.</p>
-      </article>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {report.accounts.map((account) => (
-          <article key={account.id} className="rounded-2xl border border-border bg-white p-4">
-            <p className="text-sm font-medium">{account.institution} ····{account.mask}</p>
-            <p className="mt-2 text-xl font-semibold tabular-nums">{formatUsd(account.availableBalanceCents)}</p>
-            <p className="text-xs text-slate-500">Neto de sus movimientos {formatUsd(account.net)}.</p>
+    <section className="space-y-3" data-testid="balance-sheet">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {sheet.ratios.map((item) => (
+          <article key={item.label} className="rounded-2xl border border-border bg-white p-4">
+            <p className="text-xs text-slate-500">{item.label}</p>
+            <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">{item.value}</p>
+            <p className="mt-1 text-xs text-slate-400">{item.hint}</p>
           </article>
         ))}
+        <article className="rounded-2xl border border-border bg-white p-4">
+          <p className="text-xs text-slate-500">Capital de trabajo</p>
+          <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">{formatUsd(sheet.workingCapitalCents)}</p>
+          <p className="mt-1 text-xs text-slate-400">Activo circulante − pasivo a corto plazo</p>
+        </article>
       </div>
+
+      <article className="overflow-hidden rounded-2xl border border-border bg-white">
+        <header className="flex flex-wrap items-end justify-between gap-2 border-b border-border px-5 py-4">
+          <div>
+            <h2 className="text-sm font-semibold">Balance general</h2>
+            <p className="mt-0.5 text-xs text-slate-500">Al {formatDay(today)} · cifras en dólares</p>
+          </div>
+          <p
+            data-testid="balance-check"
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${sheet.balanced ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}
+          >
+            <Check className="size-3.5" />
+            {sheet.balanced ? "Activo = Pasivo + Capital" : "El balance no cuadra"}
+          </p>
+        </header>
+        <div className="grid lg:grid-cols-2 lg:divide-x lg:divide-(--w-line)">
+          <div className="flex flex-col">
+            <SheetHeading>Activo</SheetHeading>
+            {sheet.assets.map((item) => <SheetGroup key={item.label} group={item} />)}
+            <SheetTotal label="Total activo" cents={sheet.totalAssetsCents} className="mt-auto" />
+          </div>
+          <div className="flex flex-col border-t border-border lg:border-t-0">
+            <SheetHeading>Pasivo</SheetHeading>
+            {sheet.liabilities.map((item) => <SheetGroup key={item.label} group={item} />)}
+            <SheetSubtotal label="Total pasivo" cents={sheet.totalLiabilitiesCents} />
+            <SheetHeading>Capital</SheetHeading>
+            <SheetGroup group={sheet.equity} />
+            <SheetTotal label="Total pasivo + capital" cents={sheet.totalLiabilitiesCents + sheet.totalEquityCents} className="mt-auto" />
+          </div>
+        </div>
+      </article>
+      <p className="px-1 text-xs leading-5 text-slate-400">
+        Efectivo, tarjetas, cuentas por cobrar y por pagar, y la utilidad del periodo salen de tus movimientos. Inventario, activo fijo y préstamos son cifras de demostración.
+      </p>
     </section>
+  );
+}
+
+function SheetHeading({ children }: { children: React.ReactNode }) {
+  return <h3 className="px-5 pt-5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">{children}</h3>;
+}
+
+function SheetGroup({ group }: { group: BalanceGroup }) {
+  return (
+    <div className="px-5 pt-3">
+      <p className="text-sm font-medium text-slate-900">{group.label}</p>
+      <ul className="mt-1">
+        {group.lines.map((line) => (
+          <li key={line.label} className="flex items-baseline justify-between gap-4 py-1.5 pl-3 text-sm">
+            <span className="min-w-0">
+              <span className="text-slate-600">{line.label}</span>
+              {line.note ? <span className="block text-[11px] text-slate-400">{line.note}</span> : null}
+            </span>
+            <span className={`shrink-0 tabular-nums ${line.cents < 0 ? "text-slate-500" : "text-slate-700"}`}>
+              {line.cents < 0 ? `(${formatUsd(-line.cents)})` : formatUsd(line.cents)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="flex justify-between border-t border-border py-2 pl-3 text-sm font-medium">
+        <span>Total {group.label.toLowerCase()}</span>
+        <span className="tabular-nums">{formatUsd(group.totalCents)}</span>
+      </p>
+    </div>
+  );
+}
+
+function SheetSubtotal({ label, cents }: { label: string; cents: number }) {
+  return (
+    <p className="mx-5 mt-1 flex justify-between border-t border-slate-300 py-2.5 text-sm font-semibold">
+      <span>{label}</span>
+      <span className="tabular-nums">{formatUsd(cents)}</span>
+    </p>
+  );
+}
+
+function SheetTotal({ label, cents, className = "" }: { label: string; cents: number; className?: string }) {
+  return (
+    <p className={`mt-4 flex justify-between bg-(--w-accent-tint) px-5 py-3.5 text-sm font-semibold ${className}`}>
+      <span>{label}</span>
+      <span className="tabular-nums">{formatUsd(cents)}</span>
+    </p>
   );
 }
 
@@ -455,22 +546,5 @@ function WeekBars({ weeks }: { weeks: { label: string; inflows: number; outflows
         </div>
       ))}
     </div>
-  );
-}
-
-function DeskPanel({ title, desk, href, empty, noun }: { title: string; desk: Desk; href: string; empty: string; noun: string }) {
-  return (
-    <article className="rounded-2xl border border-border bg-white p-5">
-      <h2 className="text-sm font-semibold">{title}</h2>
-      {desk.invoiceCount === 0 ? <p className="mt-2 text-sm text-slate-500">{empty}</p> : (
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <figure><figcaption className="text-xs text-slate-500">Facturado</figcaption><p className="mt-1 text-xl font-semibold tabular-nums">{formatUsd(desk.totalCents)}</p></figure>
-          <figure><figcaption className="text-xs text-slate-500">Abierto</figcaption><p className="mt-1 text-xl font-semibold tabular-nums">{formatUsd(desk.openCents)}</p></figure>
-          <figure><figcaption className="text-xs text-slate-500">Conciliado</figcaption><p className="mt-1 text-xl font-semibold tabular-nums">{formatUsd(desk.matchedCents)}</p></figure>
-        </div>
-      )}
-      <p className="mt-3 text-xs text-slate-500">{desk.invoiceCount} facturas {noun}.</p>
-      <Link href={href} className="mt-3 inline-flex text-xs font-medium text-[#4f7596]">Abrir la carpeta</Link>
-    </article>
   );
 }
