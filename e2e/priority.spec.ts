@@ -52,6 +52,7 @@ test("Padrino vincula el ticket y Carlos lo sella", async ({ page }) => {
 
   const denied = await page.request.post(`/api/transactions/${TX.fs20394}/classification`, {
     form: { subcategoryId: CAT.qpl.peajes, justification: "no debe aplicar" },
+    headers: { origin: new URL(page.url()).origin },
     maxRedirects: 0,
   });
   expect(denied.status()).toBe(303);
