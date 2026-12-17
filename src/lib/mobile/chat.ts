@@ -75,7 +75,7 @@ function merchantKey(merchant: string): string {
 export function classify(question: string, company: Pick<DemoCompany, "transactions">): Intent {
   const q = normalize(question);
   if (isInvoiceRequest(question)) return { kind: "invoice" };
-  const merchant = company.transactions.find((tx) => tx.amountCents < 0 && merchantKey(tx.merchant).length > 3 && q.includes(merchantKey(tx.merchant)));
+  const merchant = company.transactions.find((tx) => (tx.kind === "cost" || tx.kind === "opex") && merchantKey(tx.merchant).length > 3 && q.includes(merchantKey(tx.merchant)));
   if (merchant && /gast|compr|pag/.test(q)) return { kind: "merchant", merchant };
   if (/ayuda|como funciona|que puedes|que haces/.test(q)) return { kind: "topic", topic: "ayuda" };
   if (/flujo|liquidez|alcanza/.test(q)) return { kind: "topic", topic: "liquidez" };
@@ -111,7 +111,7 @@ export function answer(question: string, company: DemoCompany, today: Day, conte
 
   if (intent.kind === "merchant") {
     const key = merchantKey(intent.merchant.merchant);
-    const rows = company.transactions.filter((tx) => tx.amountCents < 0 && normalize(tx.merchant).startsWith(key));
+    const rows = company.transactions.filter((tx) => (tx.kind === "cost" || tx.kind === "opex") && normalize(tx.merchant).startsWith(key));
     const total = rows.reduce((sum, tx) => sum - tx.amountCents, 0);
     return {
       text: `En los últimos 90 días gastaste ${money(total)} en ${intent.merchant.merchant}, en ${rows.length === 1 ? "1 compra" : `${rows.length} compras`}.`,

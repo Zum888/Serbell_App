@@ -1,7 +1,7 @@
 import type { Day } from "@/lib/mobile/dates";
 import type { Invoice, Transaction, TxKind } from "@/lib/mobile/demo";
 
-export type CategoryGroup = "ingresos" | "costos" | "gastos";
+export type CategoryGroup = "ingresos" | "costos" | "gastos" | "activos" | "pasivos" | "capital";
 
 export type Category = { id: string; name: string; group: CategoryGroup };
 
@@ -14,10 +14,15 @@ export const CATEGORY_GROUPS: { id: CategoryGroup; label: string; hint: string }
   { id: "ingresos", label: "Ingresos", hint: "Lo que te pagan" },
   { id: "costos", label: "Costos de obra", hint: "Lo que gastas para hacer cada trabajo" },
   { id: "gastos", label: "Gastos del negocio", hint: "Lo que cuesta tener el negocio abierto" },
+  { id: "activos", label: "Activos", hint: "Compras que se quedan en el negocio: equipo, vehículos" },
+  { id: "pasivos", label: "Pasivos", hint: "Préstamos que recibes y los pagos que les haces" },
+  { id: "capital", label: "Capital", hint: "Dinero que el dueño mete o saca del negocio" },
 ];
 
-const KIND_OF: Record<CategoryGroup, TxKind> = { ingresos: "income", costos: "cost", gastos: "opex" };
-const GROUP_OF: Record<TxKind, CategoryGroup> = { income: "ingresos", cost: "costos", opex: "gastos" };
+/** Groups that go to the balance sheet instead of the income statement. */
+export const BALANCE_GROUPS: CategoryGroup[] = ["activos", "pasivos", "capital"];
+
+const KIND_OF: Record<CategoryGroup, TxKind> = { ingresos: "income", costos: "cost", gastos: "opex", activos: "balance", pasivos: "balance", capital: "balance" };
 
 function seed(group: CategoryGroup, names: string[]): Category[] {
   return names.map((name) => ({ id: `cat_${slug(name)}`, name, group }));
@@ -27,7 +32,23 @@ export const DEFAULT_CATEGORIES: Category[] = [
   ...seed("ingresos", ["Cobro de cliente", "Otros ingresos"]),
   ...seed("costos", ["Materiales", "Mano de obra", "Subcontratistas", "Renta de equipo", "Herramientas"]),
   ...seed("gastos", ["Renta", "Seguros", "Combustible", "Teléfono e internet", "Software", "Comidas", "Publicidad", "Otro"]),
+  ...seed("activos", ["Equipo y maquinaria", "Vehículos"]),
+  ...seed("pasivos", ["Préstamos"]),
+  ...seed("capital", ["Aportación del dueño", "Retiro del dueño"]),
 ];
+
+/** Saved category lists from before the balance groups existed get their default balance categories. */
+export function withBalanceGroups(categories: Category[]): Category[] {
+  const missing = DEFAULT_CATEGORIES.filter((item) => BALANCE_GROUPS.includes(item.group) && !categories.some((own) => own.group === item.group) && !categories.some((own) => own.id === item.id));
+  return missing.length ? [...categories, ...missing] : categories;
+}
+
+const FAMILY: Record<CategoryGroup, string> = { ingresos: "in", costos: "out", gastos: "out", activos: "balance", pasivos: "balance", capital: "balance" };
+
+/** Whether movements of one category can move to the other without changing their meaning. */
+export function sameFamily(a: Category, b: Category) {
+  return FAMILY[a.group] === FAMILY[b.group];
+}
 
 function slug(value: string) {
   return value
@@ -40,25 +61,22 @@ function slug(value: string) {
 
 const same = (a: string, b: string) => slug(a) === slug(b);
 
-export function groupOfTransaction(tx: Pick<Transaction, "kind">): CategoryGroup {
-  return GROUP_OF[tx.kind];
-}
-
-/** Bank movements as the owner classified them. Picking a category from another group also moves it, e.g. from a project cost to an overhead expense. */
+/** Bank movements as the owner classified them. Picking a category from another group also moves it, e.g. from a project cost to an overhead expense, or out of the income statement into the balance sheet. */
 export function applyTxEdits(transactions: Transaction[], edits: TxEdits, categories: Category[]): Transaction[] {
   return transactions.map((tx) => {
     const edit = edits[tx.id];
     if (!edit) return tx;
     const category = edit.category ?? tx.category;
     const known = categories.find((item) => item.name === category);
-    const kind = known && tx.amountCents < 0 && known.group !== "ingresos" ? KIND_OF[known.group] : tx.kind;
+    const fits = known && (BALANCE_GROUPS.includes(known.group) || (known.group === "ingresos") === tx.amountCents > 0);
+    const kind = fits ? KIND_OF[known.group] : tx.kind;
     return { ...tx, category, kind, projectId: edit.projectId === undefined ? tx.projectId : edit.projectId };
   });
 }
 
-/** Categories a movement can take: income stays income, and any expense can be a project cost or an overhead expense. */
+/** Categories a movement can take: a deposit is income, a loan or an owner contribution; a charge is a cost, an expense, an asset bought, a loan payment or an owner draw. */
 export function choicesFor(tx: Pick<Transaction, "amountCents">, categories: Category[]) {
-  const groups: CategoryGroup[] = tx.amountCents > 0 ? ["ingresos"] : ["costos", "gastos"];
+  const groups: CategoryGroup[] = tx.amountCents > 0 ? ["ingresos", "pasivos", "capital"] : ["costos", "gastos", "activos", "pasivos", "capital"];
   return CATEGORY_GROUPS.filter((group) => groups.includes(group.id)).map((group) => ({ ...group, items: categories.filter((item) => item.group === group.id) }));
 }
 

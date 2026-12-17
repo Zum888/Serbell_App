@@ -16,7 +16,8 @@ export type BankAccount = {
   syncedMinutesAgo: number;
 };
 
-export type TxKind = "income" | "cost" | "opex";
+/** `balance` movements (equipment bought, loans, owner contributions and draws) stay out of the income statement. */
+export type TxKind = "income" | "cost" | "opex" | "balance";
 
 export type Transaction = {
   id: string;
@@ -126,6 +127,10 @@ const TX: TxSeed[] = [
   [70, "Brooklyn Family Trust", 15_200, "income", "Cobro de cliente", "acct_chase", true, "prj_casa_y"],
   [72, "Renta de oficina", -2_800, "opex", "Renta", "acct_chase", true, null],
   [75, "Atlantic Concrete", -9_600, "cost", "Subcontratistas", "acct_boa", true, "prj_casa_y"],
+  [60, "SBA Loan · Chase", 40_000, "balance", "Préstamos", "acct_chase", true, null],
+  [58, "Bobcat of New York", -28_500, "balance", "Equipo y maquinaria", "acct_chase", true, null],
+  [31, "SBA Loan · Pago", -850, "balance", "Préstamos", "acct_chase", true, null],
+  [33, "Retiro · Padrino", -3_000, "balance", "Retiro del dueño", "acct_chase", true, null],
 ];
 
 export function buildDemo(today: Day): DemoCompany {
@@ -193,7 +198,7 @@ export function buildDemo(today: Day): DemoCompany {
   }));
 
   const ticketDocs: VaultDocument[] = transactions
-    .filter((tx) => tx.hasReceipt && tx.kind !== "income")
+    .filter((tx) => tx.hasReceipt && (tx.kind === "cost" || tx.kind === "opex"))
     .map((tx) => ({
       id: `doc_${tx.id}`,
       type: "ticket",

@@ -49,7 +49,7 @@ export function changeBps(current: number, previous: number): number | null {
 
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
-/** Money in and out per calendar month, from the first month with bank data up to this month, at most the last `limit` months. */
+/** Income and spending (costs plus business expenses) per calendar month, from the first month with bank data up to this month, at most the last `limit` months. */
 export function monthlyFlows(transactions: Transaction[], today: Day, limit = 6) {
   const upto = transactions.filter((tx) => tx.day <= today);
   if (!upto.length) return [];
@@ -66,8 +66,8 @@ export function monthlyFlows(transactions: Transaction[], today: Day, limit = 6)
   }
   return months.map((key) => {
     const rows = upto.filter((tx) => tx.day.startsWith(key));
-    const inCents = rows.filter((tx) => tx.amountCents > 0).reduce((total, tx) => total + tx.amountCents, 0);
-    const outCents = rows.filter((tx) => tx.amountCents < 0).reduce((total, tx) => total - tx.amountCents, 0);
+    const inCents = rows.filter((tx) => tx.kind === "income").reduce((total, tx) => total + Math.abs(tx.amountCents), 0);
+    const outCents = rows.filter((tx) => tx.kind === "cost" || tx.kind === "opex").reduce((total, tx) => total + Math.abs(tx.amountCents), 0);
     return { month: key, label: MONTHS[Number(key.slice(5, 7)) - 1], inCents, outCents };
   });
 }
@@ -85,7 +85,7 @@ function ranking(rows: Transaction[], limit: number) {
 }
 
 export function topCustomers(transactions: Transaction[], from: Day, to: Day, limit = 5) {
-  return ranking(inRange(transactions, from, to).filter((tx) => tx.amountCents > 0), limit);
+  return ranking(inRange(transactions, from, to).filter((tx) => tx.kind === "income"), limit);
 }
 
 export const MONTH_NAMES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -115,9 +115,9 @@ export function monthWindows(month: string, today: Day) {
 
 /** Spending (costs and business expenses together) by category, the largest first, folding the tail into "Otros". */
 export function spendingByCategory(transactions: Transaction[], from: Day, to: Day, keep = 5): PnlLine[] {
-  const rows = inRange(transactions, from, to).filter((tx) => tx.amountCents < 0);
+  const rows = inRange(transactions, from, to).filter((tx) => tx.kind === "cost" || tx.kind === "opex");
   const totals = new Map<string, number>();
-  for (const tx of rows) totals.set(tx.category, (totals.get(tx.category) ?? 0) - tx.amountCents);
+  for (const tx of rows) totals.set(tx.category, (totals.get(tx.category) ?? 0) + Math.abs(tx.amountCents));
   const all = [...totals].map(([name, cents]) => ({ name, cents })).sort((a, b) => b.cents - a.cents);
   if (all.length <= keep + 1) return all;
   return [...all.slice(0, keep), { name: "Otros", cents: sum(all.slice(keep)) }];

@@ -5,11 +5,10 @@ import { useState } from "react";
 import { TopBar } from "@/components/mobile/screen-bits";
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany } from "@/components/mobile/use-company";
-import { addCategory, CATEGORY_GROUPS, categoryUsage, removeCategory, renameCategory, type Category, type CategoryGroup, type CategoryResult } from "@/lib/mobile/categories";
+import { addCategory, CATEGORY_GROUPS, categoryUsage, removeCategory, renameCategory, sameFamily, type Category, type CategoryGroup, type CategoryResult } from "@/lib/mobile/categories";
 import { formatMoney } from "@/lib/mobile/money";
 import { updateApp } from "@/lib/mobile/store";
 
-const isIncome = (category: Category) => category.group === "ingresos";
 
 export function CategoriesScreen() {
   const company = useCompany();
@@ -95,7 +94,7 @@ export function CategoriesScreen() {
             key={editing.id}
             category={editing}
             count={usage.get(editing.id)?.count ?? 0}
-            others={company.categories.filter((item) => item.id !== editing.id && isIncome(item) === isIncome(editing))}
+            others={company.categories.filter((item) => item.id !== editing.id && sameFamily(item, editing))}
             onRename={(next) => apply(renameCategory(company.categories, company.app.txEdits, company.transactions, editing.id, next))}
             onRemove={(moveTo) => apply(removeCategory(company.categories, company.app.txEdits, company.transactions, editing.id, moveTo))}
             onDone={() => setEditingId(null)}

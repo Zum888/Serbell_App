@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { applyTxEdits, DEFAULT_CATEGORIES, type Category } from "@/lib/mobile/categories";
+import { applyTxEdits, DEFAULT_CATEGORIES, withBalanceGroups, type Category } from "@/lib/mobile/categories";
 import { localToday } from "@/lib/mobile/dates";
 import { buildDemo, DEMO_COMPANY_NAME, DEMO_OWNER, type DemoCompany } from "@/lib/mobile/demo";
 import { toReceivable } from "@/lib/mobile/invoicing";
@@ -17,7 +17,7 @@ export function useCompany(): ActiveCompany {
   return useMemo(() => {
     const connected = new Set(state.connectedAccounts);
     const linked = new Set(state.captures.map((capture) => capture.transactionId).filter(Boolean));
-    const categories = state.categories ?? DEFAULT_CATEGORIES;
+    const categories = state.categories ? withBalanceGroups(state.categories) : DEFAULT_CATEGORIES;
     const withReceipts = demo.transactions.map((tx) => (linked.has(tx.id) ? { ...tx, hasReceipt: true } : tx));
     return {
       ...demo,

@@ -8,6 +8,7 @@ import {
   invoiceForDeposit,
   removeCategory,
   renameCategory,
+  withBalanceGroups,
 } from "@/lib/mobile/categories";
 import { buildDemo } from "@/lib/mobile/demo";
 
@@ -21,9 +22,23 @@ describe("movement categories", () => {
     for (const row of demo.transactions) expect(names.has(row.category)).toBe(true);
   });
 
-  it("offers income categories for deposits and both expense groups for charges", () => {
-    expect(choicesFor(tx("Park Slope Residence"), DEFAULT_CATEGORIES).map((group) => group.id)).toEqual(["ingresos"]);
-    expect(choicesFor(tx("Shell"), DEFAULT_CATEGORIES).map((group) => group.id)).toEqual(["costos", "gastos"]);
+  it("offers income, loans and owner money for deposits, and every spending or balance group for charges", () => {
+    expect(choicesFor(tx("Park Slope Residence"), DEFAULT_CATEGORIES).map((group) => group.id)).toEqual(["ingresos", "pasivos", "capital"]);
+    expect(choicesFor(tx("Shell"), DEFAULT_CATEGORIES).map((group) => group.id)).toEqual(["costos", "gastos", "activos", "pasivos", "capital"]);
+  });
+
+  it("moves a movement out of the income statement when it is classified as equipment, a loan or owner money", () => {
+    const shell = tx("Shell");
+    const [asset] = applyTxEdits([shell], { [shell.id]: { category: "Equipo y maquinaria" } }, DEFAULT_CATEGORIES);
+    expect(asset.kind).toBe("balance");
+    const [back] = applyTxEdits([asset], { [shell.id]: { category: "Combustible" } }, DEFAULT_CATEGORIES);
+    expect(back.kind).toBe("opex");
+  });
+
+  it("adds the balance groups to category lists saved before they existed", () => {
+    const old = DEFAULT_CATEGORIES.filter((item) => ["ingresos", "costos", "gastos"].includes(item.group));
+    expect(withBalanceGroups(old).filter((item) => item.group === "pasivos").map((item) => item.name)).toEqual(["Préstamos"]);
+    expect(withBalanceGroups(DEFAULT_CATEGORIES)).toBe(DEFAULT_CATEGORIES);
   });
 
   it("moves a charge to overhead when the owner picks an overhead category", () => {
@@ -68,7 +83,7 @@ describe("movement categories", () => {
 
 describe("deposit invoices", () => {
   it("finds the invoice each customer deposit paid", () => {
-    const deposits = demo.transactions.filter((row) => row.amountCents > 0);
+    const deposits = demo.transactions.filter((row) => row.kind === "income");
     const numbers = deposits.map((row) => invoiceForDeposit(row, demo.invoices)?.number);
     expect(numbers).toEqual(["INV-1054", "INV-1042", "INV-1039", "INV-1030", "INV-1021", "INV-1012"]);
   });

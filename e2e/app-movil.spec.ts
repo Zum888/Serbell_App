@@ -62,8 +62,8 @@ test("the web opens the mobile app, onboarding leads to a home that matches the 
   await page.getByTestId("bank-strip").click();
   await expect(page).toHaveURL(/\/app\/bancos$/);
   await expect(page.getByTestId("tab-bancos")).toHaveAttribute("aria-current", "page");
-  await expect(page.getByTestId("total-in")).toHaveText("+$76,100");
-  await expect(page.getByTestId("total-out")).toHaveText("−$45,165");
+  await expect(page.getByTestId("total-in")).toHaveText("+$116,100");
+  await expect(page.getByTestId("total-out")).toHaveText("−$77,515");
   await expect(page.getByTestId("ledger-available")).toHaveText("$84,250");
   await expect(page.getByTestId("span-30")).toHaveCount(0);
   await expect(page.getByTestId("move-row").filter({ hasText: "Lowe's" })).toBeVisible();
@@ -102,7 +102,10 @@ test("the web opens the mobile app, onboarding leads to a home that matches the 
   await expect(page.getByTestId("fin-top-customer").first()).toBeVisible();
   await page.getByTestId("fin-section-balance").click();
   await expect(page).toHaveURL(/seccion=balance/);
-  await expect(page.getByTestId("bal-assets")).toHaveText("$116,650");
+  await expect(page.getByTestId("bal-assets")).toHaveText("$145,150");
+  await expect(page.getByTestId("bal-debts")).toHaveText("$62,030");
+  await expect(page.getByTestId("bal-equity")).toHaveText("$83,120");
+  await expect(page.getByTestId("bal-check")).toBeVisible();
   await page.getByTestId("fin-section-flujo").click();
   await expect(page.getByTestId("fin-cobrar")).toContainText("$32,400");
   await page.getByTestId("fin-rentabilidad").click();

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, Copy, PieChart, Plus } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Check, ChevronRight, Copy, PieChart, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -10,6 +10,7 @@ import { banksHref } from "@/components/mobile/banks-screen";
 import { Card, Pill, RowLink, ScreenTitle, SectionLabel, TopBar } from "@/components/mobile/screen-bits";
 import { Sheet } from "@/components/mobile/sheet";
 import { useCompany, type ActiveCompany } from "@/components/mobile/use-company";
+import { balanceSheet, type BalanceLine } from "@/lib/mobile/balance";
 import { relativeDue } from "@/lib/mobile/dates";
 import type { Invoice } from "@/lib/mobile/demo";
 import {
@@ -217,88 +218,110 @@ function Donut({ lines, total, currency }: { lines: PnlLine[]; total: number; cu
 
 function Balance({ company }: { company: ActiveCompany }) {
   const money = (cents: number) => formatMoney(cents, company.currency);
-  const outlook = moneyOutlook(company, company.today);
-  const checking = company.accounts.filter((account) => account.kind === "checking");
-  const credit = company.accounts.filter((account) => account.kind === "credit");
-  const assetsCents = outlook.cashCents + outlook.inCents;
-  const debtsCents = outlook.billsCents + outlook.creditCents;
-  const equityCents = assetsCents - debtsCents;
-  const top = Math.max(assetsCents, debtsCents, 1);
+  const sheet = balanceSheet({ ...company, taxOwedCents: salesTaxSummary(company.app).chargedCents }, company.today);
+  const accounts = new Map(company.accounts.map((account) => [account.id, account]));
+  const top = Math.max(sheet.assets.totalCents, sheet.liabilities.totalCents + Math.max(0, sheet.equity.totalCents), 1);
+  const balanced = sheet.assets.totalCents === sheet.liabilities.totalCents + sheet.equity.totalCents;
+  const hrefOf = (line: BalanceLine) =>
+    accounts.has(line.id) ? banksHref(line.id) : line.id === "receivables" ? "/app/finanzas?vista=cobrar" : line.id === "payables" ? "/app/finanzas?vista=pagar" : line.id.startsWith("cat:") ? "/app/bancos" : null;
+  const row = (line: BalanceLine, testId: string) => <BalanceRow key={line.id} line={line} href={hrefOf(line)} account={accounts.get(line.id)} money={money} testId={testId} />;
   return (
     <div data-testid="fin-balance">
       <Card className="mt-4 px-5 pb-5 pt-4 shadow-(--m-shadow)">
-        <span className="text-[13px] text-(--m-muted)">Lo que tienes menos lo que debes</span>
-        <p className={cn("num display mt-1 text-[36px] font-semibold leading-tight tracking-tight", equityCents < 0 && "text-(--m-error)")} data-testid="bal-equity">{money(equityCents)}</p>
-        <p className="text-[13px] text-(--m-muted)">Capital estimado · hoy</p>
-        <div className="mt-4 space-y-2.5">
-          {[
-            { label: "Tienes", cents: assetsCents, className: "bg-(--m-primary)" },
-            { label: "Debes", cents: debtsCents, className: "bg-(--m-chart-out)" },
-          ].map((row) => (
-            <div key={row.label} className="flex items-center gap-3">
-              <span className="w-12 shrink-0 text-[12.5px] text-(--m-muted)">{row.label}</span>
-              <span className="h-3 flex-1 overflow-hidden rounded-full bg-(--m-sunken)">
-                <span className={cn("block h-full rounded-full", row.className)} style={{ width: `${Math.round((row.cents / top) * 100)}%` }} />
-              </span>
-              <span className="num w-[84px] shrink-0 text-right text-[13.5px] font-medium">{money(row.cents)}</span>
-            </div>
-          ))}
+        <p className="text-[13px] text-(--m-muted)">Capital contable · hoy</p>
+        <p className={cn("num display mt-0.5 text-[38px] font-semibold leading-tight tracking-tight", sheet.equity.totalCents < 0 && "text-(--m-error)")} data-testid="bal-equity">{money(sheet.equity.totalCents)}</p>
+        <p className="text-[12.5px] text-(--m-muted)">Lo que vale tu empresa: lo que tiene menos lo que debe</p>
+        <div className="mt-4 space-y-2">
+          <div className="flex h-7 overflow-hidden rounded-lg">
+            <span className="flex items-center bg-(--m-primary) px-2 text-[11.5px] font-medium text-(--m-on-primary)" style={{ width: `${(sheet.assets.totalCents / top) * 100}%` }}>Activos</span>
+          </div>
+          <div className="flex h-7 gap-0.5 overflow-hidden rounded-lg">
+            <span className="flex min-w-0 items-center truncate bg-(--m-chart-out) px-2 text-[11.5px] font-medium text-white" style={{ width: `${(sheet.liabilities.totalCents / top) * 100}%` }}>Pasivos</span>
+            {sheet.equity.totalCents > 0 ? <span className="flex min-w-0 items-center truncate bg-(--m-positive) px-2 text-[11.5px] font-medium text-white" style={{ width: `${(sheet.equity.totalCents / top) * 100}%` }}>Capital</span> : null}
+          </div>
+        </div>
+        <div className="num mt-3 grid grid-cols-3 gap-2 text-[12px]">
+          <span><span className="block text-(--m-muted)">Activos</span><span className="text-[14px] font-semibold">{money(sheet.assets.totalCents)}</span></span>
+          <span><span className="block text-(--m-muted)">Pasivos</span><span className="text-[14px] font-semibold">{money(sheet.liabilities.totalCents)}</span></span>
+          <span><span className="block text-(--m-muted)">Capital</span><span className="text-[14px] font-semibold">{money(sheet.equity.totalCents)}</span></span>
+        </div>
+        {balanced ? (
+          <p className="mt-3 flex items-center gap-1.5 text-[12px] text-(--m-positive)" data-testid="bal-check"><Check className="size-3.5" strokeWidth={2.4} /> Cuadra: activos = pasivos + capital</p>
+        ) : null}
+      </Card>
+
+      <SectionHead title="Activos" detail="Lo que tiene la empresa" />
+      <Card className="overflow-hidden">
+        <BalanceGroup label="Circulante" cents={sheet.assets.currentCents} money={money} />
+        {sheet.assets.current.map((line) => row(line, "bal-asset"))}
+        <BalanceGroup label="Fijo" cents={sheet.assets.fixedCents} money={money} />
+        {sheet.assets.fixed.length ? sheet.assets.fixed.map((line) => row(line, "bal-asset")) : <BalanceEmpty text="Clasifica una compra como Equipo o Vehículos y aparece aquí." />}
+        <BalanceTotal label="Total activos" value={money(sheet.assets.totalCents)} testId="bal-assets" />
+      </Card>
+
+      <SectionHead title="Pasivos" detail="Lo que debe la empresa" />
+      <Card className="overflow-hidden">
+        <BalanceGroup label="Corto plazo" cents={sheet.liabilities.shortTermCents} money={money} />
+        {sheet.liabilities.shortTerm.map((line) => row(line, "bal-debt"))}
+        <BalanceGroup label="Largo plazo" cents={sheet.liabilities.longTermCents} money={money} />
+        {sheet.liabilities.longTerm.length ? sheet.liabilities.longTerm.map((line) => row(line, "bal-debt")) : <BalanceEmpty text="Clasifica un depósito como Préstamo y aparece aquí." />}
+        <BalanceTotal label="Total pasivos" value={money(sheet.liabilities.totalCents)} testId="bal-debts" />
+      </Card>
+
+      <SectionHead title="Capital" detail="Lo que es del dueño" />
+      <Card className="overflow-hidden">
+        {sheet.equity.lines.map((line) => row(line, "bal-equity-line"))}
+        <BalanceTotal label="Total capital" value={money(sheet.equity.totalCents)} testId="bal-equity-total" />
+        <div className="flex h-[50px] items-center justify-between border-t border-(--m-border) px-4">
+          <span className="text-[14px] text-(--m-muted)">Pasivos + capital</span>
+          <span className="num text-[15px] font-semibold">{money(sheet.liabilities.totalCents + sheet.equity.totalCents)}</span>
         </div>
       </Card>
-
-      <SectionHead title="Lo que tienes" detail="Activos" />
-      <Card className="divide-y divide-(--m-border) overflow-hidden">
-        {checking.map((account) => (
-          <Link key={account.id} href={banksHref(account.id)} className="flex items-center gap-3 px-4 py-3 active:bg-(--m-sunken)" data-testid="bal-asset">
-            <BankLogo institution={account.institution} size={30} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px]">{account.name}</span>
-              <span className="num text-[12.5px] text-(--m-muted)">Banco · ···{account.mask}</span>
-            </span>
-            <span className="num text-[15px]">{money(account.balanceCents)}</span>
-          </Link>
-        ))}
-        <BalanceLink href="/app/finanzas?vista=cobrar" icon={<ArrowDownLeft className="size-4" strokeWidth={1.8} />} title="Por cobrar" detail={`${receivables(company.invoices, company.today).open.length} facturas abiertas`} value={money(outlook.inCents)} />
-        <BalanceTotal label="Total activos" value={money(assetsCents)} testId="bal-assets" />
-      </Card>
-
-      <SectionHead title="Lo que debes" detail="Pasivos" />
-      <Card className="divide-y divide-(--m-border) overflow-hidden">
-        <BalanceLink href="/app/finanzas?vista=pagar" icon={<ArrowUpRight className="size-4" strokeWidth={1.8} />} title="Por pagar" detail={`${payables(company.bills, company.today).open.length} bills abiertos`} value={money(outlook.billsCents)} />
-        {credit.map((account) => (
-          <Link key={account.id} href={banksHref(account.id)} className="flex items-center gap-3 px-4 py-3 active:bg-(--m-sunken)" data-testid="bal-debt">
-            <BankLogo institution={account.institution} size={30} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px]">{account.name}</span>
-              <span className="num text-[12.5px] text-(--m-muted)">Tarjeta · ···{account.mask}</span>
-            </span>
-            <span className="num text-[15px]">{money(account.balanceCents)}</span>
-          </Link>
-        ))}
-        <BalanceTotal label="Total pasivos" value={money(debtsCents)} testId="bal-debts" />
-      </Card>
-      <p className="mx-6 mt-3 text-[12px] text-(--m-muted)">Balance simplificado con tus bancos y facturas. Equipo, inventario y préstamos se agregan en la fase 2.</p>
+      <p className="mx-6 mt-3 text-[12px] leading-relaxed text-(--m-muted)">
+        Se arma con tus bancos, tus facturas y las categorías de tus movimientos. El equipo se muestra a costo, sin depreciación.{" "}
+        <Link href="/app/categorias" className="font-medium text-(--m-primary)" data-testid="bal-categories">Ver categorías</Link>
+      </p>
     </div>
   );
 }
 
-function BalanceLink({ href, icon, title, detail, value }: { href: string; icon: React.ReactNode; title: string; detail: string; value: string }) {
+function BalanceGroup({ label, cents, money }: { label: string; cents: number; money: (cents: number) => string }) {
   return (
-    <Link href={href} className="flex items-center gap-3 px-4 py-3 active:bg-(--m-sunken)">
-      <span className="grid size-[30px] shrink-0 place-items-center rounded-full bg-(--m-sunken) text-(--m-muted)">{icon}</span>
+    <div className="flex items-center justify-between bg-(--m-sunken)/50 px-4 py-1.5 text-[12px] font-medium uppercase tracking-wide text-(--m-muted)">
+      <span>{label}</span>
+      <span className="num normal-case">{money(cents)}</span>
+    </div>
+  );
+}
+
+function BalanceEmpty({ text }: { text: string }) {
+  return <p className="px-4 py-3 text-[13px] text-(--m-muted)">{text}</p>;
+}
+
+function BalanceRow({ line, href, account, money, testId }: { line: BalanceLine; href: string | null; account?: ActiveCompany["accounts"][number]; money: (cents: number) => string; testId: string }) {
+  const body = (
+    <>
+      {account ? <BankLogo institution={account.institution} size={28} /> : null}
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px]">{title}</span>
-        <span className="num text-[12.5px] text-(--m-muted)">{detail}</span>
+        <span className="block truncate text-[15px]">{line.name}</span>
+        {line.detail ? <span className="num block truncate text-[12px] text-(--m-muted)">{line.detail}</span> : null}
       </span>
-      <span className="num text-[15px]">{value}</span>
-    </Link>
+      <span className={cn("num shrink-0 text-[15px]", line.cents < 0 && "text-(--m-error)")}>{money(line.cents)}</span>
+      {href ? <ChevronRight className="size-4 shrink-0 text-(--m-faint)" /> : <span className="w-4 shrink-0" />}
+    </>
+  );
+  const className = "flex items-center gap-3 border-b border-(--m-border) px-4 py-2.5";
+  return href ? (
+    <Link href={href} className={cn(className, "active:bg-(--m-sunken)")} data-testid={testId}>{body}</Link>
+  ) : (
+    <div className={className} data-testid={testId}>{body}</div>
   );
 }
 
 function BalanceTotal({ label, value, testId }: { label: string; value: string; testId: string }) {
   return (
-    <div className="flex h-[50px] items-center justify-between bg-(--m-sunken)/40 px-4">
-      <span className="text-[15px] font-medium">{label}</span>
+    <div className="flex h-[50px] items-center justify-between bg-(--m-select)/50 px-4">
+      <span className="text-[15px] font-semibold">{label}</span>
       <span className="num text-[16px] font-semibold" data-testid={testId}>{value}</span>
     </div>
   );

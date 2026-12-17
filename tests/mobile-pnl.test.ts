@@ -42,7 +42,7 @@ describe("rankings and monthly flows", () => {
     const months = monthlyFlows(transactions, TODAY);
     expect(months.map((row) => row.label)).toEqual(["oct", "nov", "dic"]);
     const total = months.reduce((acc, row) => acc + row.inCents, 0);
-    expect(total).toBe(transactions.filter((tx) => tx.amountCents > 0).reduce((acc, tx) => acc + tx.amountCents, 0));
+    expect(total).toBe(transactions.filter((tx) => tx.kind === "income").reduce((acc, tx) => acc + tx.amountCents, 0));
     expect(monthlyFlows(transactions, TODAY, 2).map((row) => row.label)).toEqual(["nov", "dic"]);
   });
 });
