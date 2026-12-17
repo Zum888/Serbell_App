@@ -63,7 +63,8 @@ test("the web opens the mobile app, onboarding leads to a home that matches the 
   await expect(page).toHaveURL(/\/app\/bancos$/);
   await expect(page.getByTestId("tab-bancos")).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("ledger-available")).toHaveText("$84,250");
-  await expect(page.getByTestId("ledger-in")).toHaveText("$35,900");
+  await expect(page.getByTestId("ledger-in")).toHaveText("+$35,900");
+  await expect(page.getByTestId("span-30")).toHaveCount(0);
   await expect(page.getByTestId("move-row").filter({ hasText: "Lowe's" })).toBeVisible();
   await page.getByTestId("move-account-acct_chase").click();
   await expect(page).toHaveURL(/\/app\/bancos\?cuenta=acct_chase$/);
@@ -78,8 +79,6 @@ test("the web opens the mobile app, onboarding leads to a home that matches the 
   await page.getByTestId("move-account-all").click();
   await page.getByTestId("move-search").fill("Home Depot");
   await expect(page.getByTestId("move-row").first()).toContainText("Home Depot");
-  await page.getByTestId("span-7").click();
-  await expect(page.getByTestId("ledger-available")).toHaveText("$84,250");
   await page.getByTestId("tab-inicio").click();
   await expect(page.getByTestId("home-greeting")).toBeVisible();
 

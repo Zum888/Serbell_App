@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowDownLeft, ArrowUpRight, CreditCard, LayoutGrid, Plus, Search, TrendingUp, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, LayoutGrid, Plus, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { noteReplace } from "@/components/mobile/back";
 import { BankLogo } from "@/components/mobile/bank-logo";
 import { openCapture } from "@/components/mobile/capture-events";
@@ -12,7 +12,7 @@ import { Sheet } from "@/components/mobile/sheet";
 import { useCompany, type ActiveCompany } from "@/components/mobile/use-company";
 import { addDays, formatShortDay, type Day } from "@/lib/mobile/dates";
 import type { BankAccount, Transaction } from "@/lib/mobile/demo";
-import { bankSummary, LEDGER_SPANS, ledgerRange, ledgerSeries, type LedgerSpan } from "@/lib/mobile/finance";
+import { accountActivity, bankSummary } from "@/lib/mobile/finance";
 import { formatMoney } from "@/lib/mobile/money";
 import { updateApp } from "@/lib/mobile/store";
 import { cn } from "@/lib/utils";
@@ -43,58 +43,9 @@ function dayLabel(day: Day, today: Day) {
   return formatShortDay(day);
 }
 
-function AreaChart({ points, color, fromZero = false }: { points: number[]; color: string; fromZero?: boolean }) {
-  const id = useId();
-  if (points.length < 2) return <div className="mt-3 h-14" />;
-  const w = 240;
-  const h = 56;
-  const min = fromZero ? 0 : Math.min(...points);
-  const max = Math.max(...points, min + 1);
-  const coords = points.map((value, index) => [(index / (points.length - 1)) * w, h - 3 - ((value - min) / (max - min)) * (h - 8)] as const);
-  const line = coords.map(([x, y], index) => `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="mt-3 h-14 w-full" aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.22" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={`${line}L${w} ${h}L0 ${h}Z`} fill={`url(#${id})`} />
-      <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
-
-function Metric({ icon, iconClass, label, value, note, noteClass, points, color, fromZero, testId }: {
-  icon: React.ReactNode;
-  iconClass: string;
-  label: string;
-  value: string;
-  note: string;
-  noteClass?: string;
-  points: number[];
-  color: string;
-  fromZero?: boolean;
-  testId: string;
-}) {
-  return (
-    <article className="w-[74%] shrink-0 snap-start rounded-[22px] bg-(--m-surface) px-4 pb-3 pt-4 shadow-(--m-shadow)">
-      <p className="flex items-center gap-2 text-[14px] font-medium text-(--m-muted)">
-        <span className={cn("grid size-7 place-items-center rounded-lg", iconClass)}>{icon}</span>
-        {label}
-      </p>
-      <p className="num display mt-2.5 text-[26px] font-semibold leading-none" data-testid={testId}>{value}</p>
-      <p className={cn("mt-1.5 text-[12.5px] font-medium", noteClass ?? "text-(--m-muted)")}>{note}</p>
-      <AreaChart points={points} color={color} fromZero={fromZero} />
-    </article>
-  );
-}
-
 export function BanksScreen({ accountId }: { accountId: string | null }) {
   const company = useCompany();
   const router = useRouter();
-  const [span, setSpan] = useState<LedgerSpan>("30");
   const [filter, setFilter] = useState<FilterId>("todos");
   const [query, setQuery] = useState("");
   const [connect, setConnect] = useState(false);
@@ -104,12 +55,10 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
   const selected = accounts.find((account) => account.id === accountId) ?? null;
   const byId = new Map(accounts.map((account) => [account.id, account]));
   const bank = bankSummary(accounts);
-  const { start, end } = ledgerRange(company.today, span);
-  const ofAccount = company.transactions.filter((tx) => byId.has(tx.accountId) && (!selected || tx.accountId === selected.id));
-  const inPeriod = ofAccount.filter((tx) => tx.day >= start && tx.day <= end);
-  const cashTx = selected ? ofAccount : ofAccount.filter((tx) => byId.get(tx.accountId)?.kind === "checking");
+  const inPeriod = company.transactions.filter((tx) => byId.has(tx.accountId) && tx.day <= company.today && (!selected || tx.accountId === selected.id));
+  const cashTx = selected ? inPeriod : inPeriod.filter((tx) => byId.get(tx.accountId)?.kind === "checking");
   const available = selected ? selected.balanceCents : bank.cashCents;
-  const series = ledgerSeries(cashTx, start, end, available);
+  const month = accountActivity(cashTx, null, company.today, 30);
   const counts: Record<FilterId, number> = {
     todos: inPeriod.length,
     ingresos: inPeriod.filter((tx) => passes(tx, "ingresos")).length,
@@ -127,7 +76,6 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
     if (last?.day === tx.day) last.items.push(tx);
     else groups.push({ day: tx.day, items: [tx] });
   }
-  const spanLabel = LEDGER_SPANS.find((item) => item.id === span)?.label ?? "";
 
   function pick(id: string | null) {
     noteReplace();
@@ -141,62 +89,17 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
           <Plus className="size-4" strokeWidth={2} /> Cuenta
         </button>
       </ScreenTitle>
-      <p className="-mt-3 truncate px-6 text-[14px] text-(--m-muted)" data-testid="banks-scope">
-        {selected ? `${selected.name} ···${selected.mask}` : company.legalName} · {formatShortDay(start)} – {formatShortDay(end)}
-      </p>
-
-      <div role="tablist" aria-label="Periodo" className="mx-5 mt-4 flex rounded-full bg-(--m-sunken) p-1">
-        {LEDGER_SPANS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={item.id === span}
-            onClick={() => setSpan(item.id)}
-            className={cn("h-8 flex-1 rounded-full text-[13px]", item.id === span ? "bg-(--m-surface) font-medium shadow-(--m-shadow)" : "text-(--m-muted)")}
-            data-testid={`span-${item.id}`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="scroll-area mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 [scroll-padding-inline:20px]" data-testid="bank-totals">
-        <Metric
-          icon={<TrendingUp className="size-3.5" />}
-          iconClass="bg-(--m-positive-soft) text-(--m-positive)"
-          label="Ingresos"
-          value={money(series.inflows.at(-1) ?? 0)}
-          note={spanLabel}
-          noteClass="text-(--m-positive)"
-          points={series.inflows}
-          color="var(--m-positive)"
-          fromZero
-          testId="ledger-in"
-        />
-        <Metric
-          icon={<CreditCard className="size-3.5" />}
-          iconClass="bg-(--m-error-soft) text-(--m-error)"
-          label="Gastos"
-          value={money(series.outflows.at(-1) ?? 0)}
-          note={spanLabel}
-          noteClass="text-(--m-error)"
-          points={series.outflows}
-          color="var(--m-error)"
-          fromZero
-          testId="ledger-out"
-        />
-        <Metric
-          icon={<Wallet className="size-3.5" />}
-          iconClass="bg-(--m-sunken) text-(--m-text)"
-          label={selected?.kind === "credit" ? "Por pagar" : "Disponible"}
-          value={money(available)}
-          note={selected ? "Esta cuenta" : `Suma de ${bank.cashCount} cuentas · sin tarjetas`}
-          points={series.balances}
-          color="var(--m-primary)"
-          testId="ledger-available"
-        />
-      </div>
+      <Card className="flex items-center gap-4 px-4 py-3.5">
+        <span className="min-w-0 flex-1" data-testid="bank-totals">
+          <span className="block text-[12.5px] text-(--m-muted)">{selected?.kind === "credit" ? "Por pagar" : selected ? "Disponible" : `Disponible · ${bank.cashCount} cuentas`}</span>
+          <span className="num display block text-[24px] font-semibold leading-tight" data-testid="ledger-available">{money(available)}</span>
+        </span>
+        <span className="text-right text-[13px] leading-snug">
+          <span className="num block font-medium text-(--m-positive)" data-testid="ledger-in">+{money(month.inCents)}</span>
+          <span className="num block font-medium" data-testid="ledger-out">−{money(month.outCents)}</span>
+          <span className="block text-[11.5px] text-(--m-muted)">últimos 30 días</span>
+        </span>
+      </Card>
 
       <nav aria-label="Cambiar de cuenta" className="scroll-area mt-3 flex gap-2 overflow-x-auto px-5 py-1" data-testid="account-switcher">
         <AccountTab active={!selected} title="Todas" detail={money(bank.cashCents)} onSelect={() => pick(null)} testId="move-account-all">
@@ -250,7 +153,7 @@ export function BanksScreen({ accountId }: { accountId: string | null }) {
       ))}
       {rows.length === 0 ? (
         <p className="mx-6 mt-8 text-center text-[14.5px] text-(--m-muted)" data-testid="move-empty">
-          {accounts.length === 0 ? "Conecta un banco para ver tus movimientos." : "No hay movimientos con este filtro en este periodo."}
+          {accounts.length === 0 ? "Conecta un banco para ver tus movimientos." : "No hay movimientos con este filtro."}
         </p>
       ) : null}
       <p className="mx-6 mt-5 text-[12px] text-(--m-muted)">Cuentas de demostración con un Plaid simulado. Ningún banco real está conectado.</p>
