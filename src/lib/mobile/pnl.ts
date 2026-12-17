@@ -84,6 +84,10 @@ function ranking(rows: Transaction[], limit: number) {
   return all.slice(0, limit).map((row) => ({ ...row, shareBps: total ? Math.round((row.cents * 10_000) / total) : 0 }));
 }
 
+export function topExpenses(transactions: Transaction[], from: Day, to: Day, limit = 5) {
+  return ranking(inRange(transactions, from, to).filter((tx) => tx.kind === "cost" || tx.kind === "opex"), limit);
+}
+
 export function topCustomers(transactions: Transaction[], from: Day, to: Day, limit = 5) {
   return ranking(inRange(transactions, from, to).filter((tx) => tx.kind === "income"), limit);
 }
@@ -111,14 +115,4 @@ export function monthWindows(month: string, today: Day) {
     name: MONTH_NAMES[index - 1],
     previousName: MONTH_NAMES[prevIndex - 1],
   };
-}
-
-/** Spending (costs and business expenses together) by category, the largest first, folding the tail into "Otros". */
-export function spendingByCategory(transactions: Transaction[], from: Day, to: Day, keep = 5): PnlLine[] {
-  const rows = inRange(transactions, from, to).filter((tx) => tx.kind === "cost" || tx.kind === "opex");
-  const totals = new Map<string, number>();
-  for (const tx of rows) totals.set(tx.category, (totals.get(tx.category) ?? 0) + Math.abs(tx.amountCents));
-  const all = [...totals].map(([name, cents]) => ({ name, cents })).sort((a, b) => b.cents - a.cents);
-  if (all.length <= keep + 1) return all;
-  return [...all.slice(0, keep), { name: "Otros", cents: sum(all.slice(keep)) }];
 }

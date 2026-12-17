@@ -6,12 +6,12 @@ export function asVista(value: string | string[] | undefined): Vista | null {
 }
 
 export const SECCIONES = [
+  { id: "resumen", label: "Resumen" },
   { id: "pnl", label: "P&L" },
   { id: "balance", label: "Balance" },
-  { id: "flujo", label: "Por venir" },
 ] as const;
 export type Seccion = (typeof SECCIONES)[number]["id"];
 
 export function asSeccion(value: string | string[] | undefined): Seccion {
-  return SECCIONES.find((item) => item.id === value)?.id ?? "pnl";
+  return SECCIONES.find((item) => item.id === value)?.id ?? "resumen";
 }

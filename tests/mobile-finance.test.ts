@@ -3,8 +3,8 @@ import { checkUpload } from "@/lib/mobile/capture";
 import { answer, topicIntro } from "@/lib/mobile/chat";
 import { addDays, daysBetween, relativeDue } from "@/lib/mobile/dates";
 import { buildDemo } from "@/lib/mobile/demo";
+import { categoryGrowth, findLeaks } from "@/lib/mobile/leaks";
 import {
-  moneyOutlook,
   balanceHistory,
   bankSummary,
   invoiceStatus,
@@ -194,11 +194,22 @@ describe("onboarding and capture checks", () => {
   });
 });
 
-describe("money outlook", () => {
-  it("ends with cash plus receivables minus bills and card balances", () => {
-    const outlook = moneyOutlook(buildDemo(TODAY), TODAY);
-    expect(outlook).toMatchObject({ cashCents: 8_425_000, inCents: 3_240_000, overdueInCents: 1_240_000, billsCents: 1_860_000, creditCents: 428_000 });
-    expect(outlook.projectedCents).toBe(8_425_000 + 3_240_000 - 1_860_000 - 428_000);
+
+describe("leaks", () => {
+  const demo = buildDemo(TODAY);
+  const leaks = findLeaks(demo, TODAY);
+
+  it("finds the money at stake and puts the biggest leak first", () => {
+    expect(leaks.map((leak) => leak.id)).toEqual(["overdue", "budget", "receipts", "card"]);
+    expect(leaks[0]).toMatchObject({ title: "$12,400 de cobros vencidos", impactCents: 1_240_000 });
+    expect(leaks.find((leak) => leak.id === "receipts")).toMatchObject({ title: "4 compras sin comprobante", impactCents: 44_940 });
+    expect(leaks.find((leak) => leak.id === "card")?.impactCents).toBe(8_560);
+  });
+
+  it("flags a spending category that jumped against the 30 days before", () => {
+    const extra = [...demo.transactions, { ...demo.transactions[0], id: "tx_x", day: TODAY, amountCents: -200_000, kind: "opex" as const, category: "Seguros", merchant: "Hudson Insurance" }];
+    expect(categoryGrowth(extra, TODAY)).toBeNull();
+    const before = [...extra, { ...extra.at(-1)!, id: "tx_y", day: "2026-11-01", amountCents: -50_000 }];
+    expect(categoryGrowth(before, TODAY)).toMatchObject({ category: "Seguros", previousCents: 50_000 });
   });
 });
-

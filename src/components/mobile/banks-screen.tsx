@@ -44,10 +44,10 @@ function dayLabel(day: Day, today: Day) {
   return formatShortDay(day);
 }
 
-export function BanksScreen({ accountId }: { accountId: string | null }) {
+export function BanksScreen({ accountId, initialFilter = null }: { accountId: string | null; initialFilter?: string | null }) {
   const company = useCompany();
   const router = useRouter();
-  const [filter, setFilter] = useState<FilterId>("todos");
+  const [filter, setFilter] = useState<FilterId>(FILTERS.find((item) => item.id === initialFilter)?.id ?? "todos");
   const [query, setQuery] = useState("");
   const [connect, setConnect] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);

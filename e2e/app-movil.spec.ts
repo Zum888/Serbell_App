@@ -90,24 +90,31 @@ test("the web opens the mobile app, onboarding leads to a home that matches the 
   await page.keyboard.press("Escape");
 
   await page.getByTestId("tab-finanzas").click();
-  await expect(page.getByTestId("fin-chart")).toBeVisible();
+  await expect(page.getByTestId("fin-cobrar")).toContainText("$32,400");
+  await expect(page.getByTestId("fin-pagar")).toContainText("$18,600");
+  await expect(page.getByTestId("fin-total-in")).toHaveText("+$35,900");
+  await expect(page.getByTestId("fin-total-net")).toHaveText("$18,335");
+  await expect(page.getByTestId("fin-top-customer").first()).toContainText("Hudson Yards Homes");
+  await page.getByTestId("fin-rank-gastos").click();
+  await expect(page.getByTestId("fin-top-expense").first()).toBeVisible();
+  await expect(page.getByTestId("fin-leak-overdue")).toContainText("$12,400");
+  await expect(page.getByTestId("fin-leak-receipts")).toContainText("4 compras sin comprobante");
+
+  await page.getByTestId("fin-section-pnl").click();
+  await expect(page).toHaveURL(/seccion=pnl/);
   const months = page.locator('[data-testid^="fin-month-"]');
   await expect(months.last()).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByTestId("pnl-net-value")).toHaveText((await page.getByTestId("fin-net-top").textContent())!);
-  const thisMonth = await page.getByTestId("fin-net-top").textContent();
+  const thisMonth = await page.getByTestId("pnl-net-value").textContent();
   await months.nth((await months.count()) - 2).click();
-  await expect(page.getByTestId("fin-net-top")).not.toHaveText(thisMonth!);
-  await expect(page.getByTestId("pnl-net-value")).toHaveText((await page.getByTestId("fin-net-top").textContent())!);
-  await expect(page.getByTestId("fin-spending")).toBeVisible();
-  await expect(page.getByTestId("fin-top-customer").first()).toBeVisible();
+  await expect(page.getByTestId("pnl-net-value")).not.toHaveText(thisMonth!);
+  await expect(page.getByTestId("pnl-revenue-value")).not.toHaveText("$0");
   await page.getByTestId("fin-section-balance").click();
   await expect(page).toHaveURL(/seccion=balance/);
   await expect(page.getByTestId("bal-assets")).toHaveText("$145,150");
   await expect(page.getByTestId("bal-debts")).toHaveText("$62,030");
   await expect(page.getByTestId("bal-equity")).toHaveText("$83,120");
   await expect(page.getByTestId("bal-check")).toBeVisible();
-  await page.getByTestId("fin-section-flujo").click();
-  await expect(page.getByTestId("fin-cobrar")).toContainText("$32,400");
+  await page.getByTestId("fin-section-resumen").click();
   await page.getByTestId("fin-rentabilidad").click();
   await expect(page.getByTestId("profit-prj_casa_y")).toHaveText("$12,500");
   await expect(page.getByTestId("profit-prj_casa_x")).toHaveText("$6,200");
@@ -211,7 +218,6 @@ test("a sample US receipt from the gallery is read and linked to its bank purcha
   await expect(page.getByTestId("document-detail")).toContainText("$63.58");
 
   await page.getByTestId("tab-finanzas").click();
-  await page.getByTestId("fin-section-flujo").click();
   await expect(page.getByTestId("tax-paid")).toHaveText("$63.58");
 });
 
@@ -276,7 +282,6 @@ test("every screen has a way back, and back returns to where the owner came from
   await page.getByTestId("onboarding-enter").click();
 
   await page.getByTestId("tab-finanzas").click();
-  await page.getByTestId("fin-section-flujo").click();
   await page.getByTestId("fin-cobrar").click();
   await expect(page.getByTestId("vista-cobrar")).toBeVisible();
   await page.getByTestId("screen-back").click();

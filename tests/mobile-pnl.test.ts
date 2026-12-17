@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildDemo } from "@/lib/mobile/demo";
-import { changeBps, monthlyFlows, monthWindows, profitAndLoss, spendingByCategory, topCustomers } from "@/lib/mobile/pnl";
+import { changeBps, monthlyFlows, monthWindows, profitAndLoss, topCustomers, topExpenses } from "@/lib/mobile/pnl";
 
 const TODAY = "2026-12-16";
 const { transactions } = buildDemo(TODAY);
@@ -38,6 +38,12 @@ describe("rankings and monthly flows", () => {
     ]);
   });
 
+  it("ranks the biggest expenses by vendor, leaving loans and equipment out", () => {
+    const top = topExpenses(transactions, "2026-10-01", TODAY);
+    expect(top.map((row) => row.name)).not.toContain("Bobcat of New York");
+    expect(top[0]).toMatchObject({ name: "Atlantic Concrete", cents: 2_200_000 });
+  });
+
   it("starts the monthly chart at the first month with bank data", () => {
     const months = monthlyFlows(transactions, TODAY);
     expect(months.map((row) => row.label)).toEqual(["oct", "nov", "dic"]);
@@ -55,14 +61,5 @@ describe("monthWindows", () => {
   it("uses whole months once they are over, and clamps to shorter months", () => {
     expect(monthWindows("2026-03", "2026-12-17")).toMatchObject({ to: "2026-03-31", previousTo: "2026-02-28", partial: false });
     expect(monthWindows("2026-01", "2026-12-17")).toMatchObject({ previousFrom: "2025-12-01", previousName: "diciembre" });
-  });
-});
-
-describe("spendingByCategory", () => {
-  it("folds the smaller categories into Otros", () => {
-    const tx = ["A", "B", "C", "D", "E", "F", "G"].map((category, index) => ({ id: category, day: "2026-12-02", amountCents: -(index + 1) * 100, category, merchant: category, kind: "opex", accountId: "a", hasReceipt: true }));
-    const lines = spendingByCategory(tx as never, "2026-12-01", "2026-12-31", 5);
-    expect(lines.map((line) => line.name)).toEqual(["G", "F", "E", "D", "C", "Otros"]);
-    expect(lines.at(-1)!.cents).toBe(300);
   });
 });
