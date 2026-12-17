@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, Check, ChevronsUpDown, CircleHelp, Globe2, Moon, RotateCcw, Search, SquarePen, Tags, X } from "lucide-react";
+import { Building2, Check, ChevronsUpDown, CircleHelp, Globe2, Moon, Plus, RotateCcw, Search, SquarePen, Tags, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -81,6 +81,7 @@ function Sidebar({ open, onOpen, onClose, activeChatId }: { open: boolean; onOpe
   const { app, today } = company;
   const [query, setQuery] = useState("");
   const [account, setAccount] = useState(false);
+  const [switcher, setSwitcher] = useState(false);
   const theme = useThemePref();
   const panel = useRef<HTMLDivElement>(null);
 
@@ -94,12 +95,12 @@ function Sidebar({ open, onOpen, onClose, activeChatId }: { open: boolean; onOpe
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !account) onClose();
+      if (event.key === "Escape" && !account && !switcher) onClose();
     };
     window.addEventListener("keydown", onKey);
     panel.current?.focus();
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose, account]);
+  }, [open, onClose, account, switcher]);
 
   const groups = useMemo(() => groupConversations(app.chats, today), [app.chats, today]);
   const results = useMemo(() => searchAll(query, company, app.chats, today), [query, company, app.chats, today]);
@@ -127,6 +128,17 @@ function Sidebar({ open, onOpen, onClose, activeChatId }: { open: boolean; onOpe
       >
         <div className="flex h-14 shrink-0 items-center pl-5 pr-2">
           <Link href="/app" onClick={close} aria-label="Serbell, ir a Inicio"><Wordmark /></Link>
+        </div>
+
+        <div className="shrink-0 px-3 pb-3">
+          <button type="button" onClick={() => setSwitcher(true)} className="press flex w-full items-center gap-3 rounded-2xl bg-(--m-surface) px-3 py-2.5 text-left shadow-(--m-shadow)" data-testid="company-switcher">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-(--m-select) text-[13px] font-semibold text-(--m-primary)">{initials(company.legalName)}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-medium">{company.legalName}</span>
+              <span className="block truncate text-[12px] text-(--m-muted)">{company.industry} · {company.currency}</span>
+            </span>
+            <ChevronsUpDown className="size-4 shrink-0 text-(--m-muted)" />
+          </button>
         </div>
 
         <div className="shrink-0 px-3 pb-2">
@@ -214,12 +226,37 @@ function Sidebar({ open, onOpen, onClose, activeChatId }: { open: boolean; onOpe
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[15px] font-medium">{company.ownerName}</span>
-              <span className="block truncate text-[12.5px] text-(--m-muted)">{company.legalName}</span>
+              <span className="block truncate text-[12.5px] text-(--m-muted)">Dueño · Configuración</span>
             </span>
             <ChevronsUpDown className="size-4 shrink-0 text-(--m-muted)" />
           </button>
         </div>
       </div>
+
+      <Sheet open={switcher} onClose={() => setSwitcher(false)} title="Tus empresas" testId="company-sheet">
+        <ul className="divide-y divide-(--m-border) pb-2">
+          <li className="flex h-16 items-center gap-3">
+            <span className="grid size-10 place-items-center rounded-xl bg-(--m-select) text-[14px] font-semibold text-(--m-primary)">{initials(company.legalName)}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[16px] font-medium">{company.legalName}</span>
+              <span className="text-[13px] text-(--m-muted)">{company.industry} · {company.currency} · Dueño</span>
+            </span>
+            <Check className="size-5 text-(--m-primary)" />
+          </li>
+          <li className="flex min-h-16 items-center gap-3 py-2.5 text-(--m-muted)">
+            <span className="grid size-10 place-items-center"><Globe2 className="size-5" strokeWidth={1.7} /></span>
+            <span className="flex-1">
+              <span className="block text-[16px]">Vista global</span>
+              <span className="text-[13px]">Se activa cuando tengas dos o más empresas</span>
+            </span>
+          </li>
+          <li className="flex min-h-16 items-center gap-3 py-2.5 text-(--m-muted)">
+            <span className="grid size-10 place-items-center"><Plus className="size-5" strokeWidth={1.7} /></span>
+            <span className="flex-1 text-[16px]">Agregar otra empresa</span>
+            <span className="text-[13px] text-(--m-faint)">Fase 2</span>
+          </li>
+        </ul>
+      </Sheet>
 
       <Sheet open={account} onClose={() => setAccount(false)} title="Configuración" testId="account-sheet">
         <ul className="divide-y divide-(--m-border) pb-2">

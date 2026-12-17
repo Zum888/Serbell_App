@@ -440,3 +440,23 @@ test("a bank movement opens with its invoice or ticket, and its category can be 
   await page.getByTestId("screen-back").click();
   await expect(page.getByTestId("move-row").filter({ hasText: "Lowe's" })).toContainText("Materiales");
 });
+
+test("the company switcher lives in the left sidebar and priorities lead the home", async ({ page }) => {
+  await page.goto("/app/bienvenida");
+  await page.getByTestId("welcome-signin").click();
+  await page.getByTestId("cognito-submit").click();
+  await page.getByTestId("onboarding-enter").click();
+
+  await expect(page.getByTestId("company-switcher")).toHaveCount(0);
+  const priorities = await page.getByTestId("priorities").boundingBox();
+  const bank = await page.getByTestId("bank-strip").boundingBox();
+  expect(priorities!.y).toBeLessThan(bank!.y);
+  await expect(page.getByTestId("priority-receivables")).toContainText("Cobrar");
+
+  await page.getByTestId("sidebar-open").click();
+  await page.getByTestId("company-switcher").click();
+  await expect(page.getByTestId("company-sheet")).toContainText("Constructora New York");
+  await expect(page.getByTestId("company-sheet")).toContainText("Fase 2");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("sidebar")).toBeVisible();
+});
