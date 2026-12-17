@@ -208,12 +208,12 @@ function CashFlow({ buckets, revenueCents, spentCents, currency }: { buckets: Re
   const money = (cents: number) => formatMoney(cents, currency);
   const maxIn = Math.max(0, ...buckets.map((row) => row.inCents));
   const maxOut = Math.max(0, ...buckets.map((row) => row.outCents));
-  const perCent = 112 / Math.max(1, maxIn + maxOut);
+  const perCent = 84 / Math.max(1, maxIn + maxOut);
   const focus = picked === null ? null : buckets[picked];
   const height = (cents: number) => (cents ? Math.max(3, Math.round(cents * perCent)) : 0);
   return (
-    <div className="px-4 pb-4">
-      <div className="mt-4 flex items-end justify-between gap-3">
+    <div className="px-4 pb-3">
+      <div className="mt-2 flex items-end justify-between gap-3">
         <div className="flex gap-5">
           <span>
             <span className="flex items-center gap-1.5 text-[12px] text-(--m-muted)"><span className="size-2 rounded-full bg-(--m-primary)" />Ingresos</span>
@@ -228,7 +228,7 @@ function CashFlow({ buckets, revenueCents, spentCents, currency }: { buckets: Re
           {focus ? `${formatShortDay(focus.from)} – ${formatShortDay(focus.to)}` : "Toca una barra"}
         </span>
       </div>
-      <div className="mt-3 grid grid-cols-5 gap-2" role="group" aria-label="Ingresos y gastos por periodo">
+      <div className="mt-2 grid grid-cols-5 gap-2" role="group" aria-label="Ingresos y gastos por periodo">
         {buckets.map((row, index) => {
           const lit = picked === null ? index === buckets.length - 1 : picked === index;
           return (
