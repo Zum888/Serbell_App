@@ -43,7 +43,7 @@ export function MovementMatch({
   const amount = `${detail.amountCents < 0 ? "-" : ""}$${formatCentsPlain(detail.amountCents)}`;
 
   return (
-    <aside data-testid="movement-match" className="w-fade-in rounded-2xl border border-border bg-white p-5 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:overscroll-contain [scrollbar-width:thin]">
+    <aside data-testid="movement-match" className="w-fade-in relative rounded-2xl border border-border bg-white p-5 lg:h-full lg:overflow-y-auto lg:overscroll-contain [scrollbar-width:thin]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-3xl font-semibold tracking-tight tabular-nums">{amount}</p>

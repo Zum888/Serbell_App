@@ -137,27 +137,29 @@ export function MovementsScreen({
   const pending = detail?.match && !detail.match.linked ? detail.match : null;
   const wide = Boolean(pending);
   return (
-    <div className={!side ? "" : wide ? "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_480px]" : "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]"}>
-      <BankLedger
-        companyName={companyName}
-        companyId={companyId}
-        accounts={accounts}
-        accountId={accountId}
-        rows={rows}
-        categories={categories}
-        canReview={canReview}
-        filter={filter}
-        q={q}
-        found={found}
-        notice={notice}
-        duplicate={duplicate}
-        decision={decision}
-        missing={missing}
-        error={error && !detail && !receipt ? error : undefined}
-        withChat={withChat}
-        flujo={flujo}
-        priorMonth={accountId ? null : priorMonth}
-      />
+    <div className={!side ? "" : `grid items-start gap-4 lg:h-[calc(100dvh-6rem)] lg:grid-rows-[minmax(0,1fr)] lg:items-stretch ${wide ? "lg:grid-cols-[minmax(0,1fr)_480px]" : "lg:grid-cols-[minmax(0,1fr)_400px]"}`}>
+      <div data-testid="ledger-pane" className={side ? "relative min-w-0 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:pr-1 [scrollbar-width:thin]" : "min-w-0"}>
+        <BankLedger
+          companyName={companyName}
+          companyId={companyId}
+          accounts={accounts}
+          accountId={accountId}
+          rows={rows}
+          categories={categories}
+          canReview={canReview}
+          filter={filter}
+          q={q}
+          found={found}
+          notice={notice}
+          duplicate={duplicate}
+          decision={decision}
+          missing={missing}
+          error={error && !detail && !receipt ? error : undefined}
+          withChat={withChat}
+          flujo={flujo}
+          priorMonth={accountId ? null : priorMonth}
+        />
+      </div>
       {receipt ? <ReceiptPanel receipt={receipt} filter={filter} q={q} error={error} /> : detail && pending ? (
         <MovementMatch
           detail={{ ...detail, match: pending }}
@@ -199,7 +201,7 @@ function Drawer({
   const label = path.length > 1 ? path.join(" › ") : detail.categoryLabel;
   const reconciled = detail.reconciliationState === "Reconciled";
   return (
-    <aside data-testid="drawer" className="w-fade-in rounded-2xl border border-border bg-white p-5 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:overscroll-contain [scrollbar-width:thin]">
+    <aside data-testid="drawer" className="w-fade-in relative rounded-2xl border border-border bg-white p-5 lg:h-full lg:overflow-y-auto lg:overscroll-contain [scrollbar-width:thin]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-3xl font-semibold tracking-tight tabular-nums">{formatUsd(detail.amountCents)}</p>
