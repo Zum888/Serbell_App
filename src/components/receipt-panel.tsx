@@ -31,7 +31,7 @@ export function ReceiptPanel({
     recibo: receipt.document?.id ?? "",
   };
   return (
-    <aside data-testid="receipt-panel" className="relative rounded-2xl border border-border bg-white p-4 lg:h-full lg:overflow-y-auto lg:overscroll-contain [scrollbar-width:thin]">
+    <aside data-testid="receipt-panel" className="relative rounded-2xl border border-border bg-white p-4 md:h-full md:overflow-y-auto md:overscroll-contain [scrollbar-width:thin]">
       <p className="text-xs text-slate-500">Comprobante</p>
       <h2 className="text-lg font-semibold">{receipt.merchant}</h2>
       <p className="text-sm text-slate-600">{receipt.document?.fileName ?? "Sin comprobante"}</p>

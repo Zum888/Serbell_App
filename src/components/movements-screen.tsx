@@ -140,8 +140,8 @@ export function MovementsScreen({
   const pending = detail?.match && !detail.match.linked ? detail.match : null;
   const wide = Boolean(pending);
   return (
-    <div className={!side ? "" : `split-panes grid items-start gap-4 lg:grid-rows-[minmax(0,1fr)] lg:items-stretch ${wide ? "lg:grid-cols-[minmax(0,1fr)_480px]" : "lg:grid-cols-[minmax(0,1fr)_400px]"}`}>
-      <div data-testid="ledger-pane" className={side ? "relative min-w-0 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:pr-1 [scrollbar-width:thin]" : "min-w-0"}>
+    <div className={!side ? "" : `split-panes grid items-start gap-4 md:grid-rows-[minmax(0,1fr)] md:items-stretch ${wide ? "md:grid-cols-[minmax(0,1fr)_minmax(320px,40%)] xl:grid-cols-[minmax(0,1fr)_480px]" : "md:grid-cols-[minmax(0,1fr)_minmax(300px,38%)] xl:grid-cols-[minmax(0,1fr)_400px]"}`}>
+      <div data-testid="ledger-pane" className={side ? "relative min-w-0 md:h-full md:overflow-y-auto md:overscroll-contain md:pr-1 [scrollbar-width:thin]" : "min-w-0"}>
         <BankLedger
           companyName={companyName}
           companyId={companyId}
@@ -266,7 +266,7 @@ function Drawer({
   const label = path.length > 1 ? path.join(" › ") : detail.categoryLabel;
   const reconciled = detail.reconciliationState === "Reconciled";
   return (
-    <aside data-testid="drawer" className="w-fade-in relative rounded-2xl border border-border bg-white p-5 lg:h-full lg:overflow-y-auto lg:overscroll-contain [scrollbar-width:thin]">
+    <aside data-testid="drawer" className="w-fade-in relative rounded-2xl border border-border bg-white p-5 md:h-full md:overflow-y-auto md:overscroll-contain [scrollbar-width:thin]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-3xl font-semibold tracking-tight tabular-nums">{formatUsd(detail.amountCents)}</p>

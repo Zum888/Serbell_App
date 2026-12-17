@@ -385,7 +385,7 @@ html[data-web-theme="dark"] body:not(:has(.serbell-app)) ::selection {
 
 /* Bancos with a movement open: list and side panel each scroll on their own.
    The vh line is the fallback for browsers without dynamic viewport units. */
-@media (width >= 64rem) {
+@media (width >= 48rem) {
   .split-panes {
     height: calc(100vh - 6rem);
     height: calc(100dvh - 6rem);
