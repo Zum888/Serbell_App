@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { buildDemo } from "@/lib/mobile/demo";
-import { changeBps, monthlyFlows, pnlWindows, profitAndLoss, topCustomers, topExpenses } from "@/lib/mobile/pnl";
+import { changeBps, monthlyFlows, monthWindows, profitAndLoss, spendingByCategory, topCustomers } from "@/lib/mobile/pnl";
 
 const TODAY = "2026-12-16";
 const { transactions } = buildDemo(TODAY);
 
 describe("income statement", () => {
-  const { from, to, previousFrom, previousTo } = pnlWindows(TODAY, 30);
+  const [from, to, previousFrom, previousTo] = ["2026-11-17", TODAY, "2026-10-18", "2026-11-16"];
 
   it("goes from sales to net profit through project costs and overhead", () => {
     const pnl = profitAndLoss(transactions, from, to);
@@ -20,7 +20,6 @@ describe("income statement", () => {
   });
 
   it("compares with the window right before", () => {
-    expect({ previousFrom, previousTo }).toEqual({ previousFrom: "2026-10-18", previousTo: "2026-11-16" });
     const before = profitAndLoss(transactions, previousFrom, previousTo);
     expect(before.revenueCents).toBe(2_500_000);
     expect(changeBps(3_590_000, before.revenueCents)).toBe(4_360);
@@ -29,7 +28,7 @@ describe("income statement", () => {
 });
 
 describe("rankings and monthly flows", () => {
-  const { from, to } = pnlWindows(TODAY, 30);
+  const [from, to] = ["2026-11-17", TODAY];
 
   it("ranks customers by what they paid", () => {
     expect(topCustomers(transactions, from, to).map((row) => [row.name, row.cents])).toEqual([
@@ -39,17 +38,31 @@ describe("rankings and monthly flows", () => {
     ]);
   });
 
-  it("ranks the biggest expenses by vendor", () => {
-    const top = topExpenses(transactions, from, to);
-    expect(top.map((row) => row.name)).toEqual(["Gusto · Nómina", "Brooklyn Lumber Co.", "Renta de oficina", "Ferguson Plumbing Supply", "NY Equipment Rental"]);
-    expect(top[0]).toMatchObject({ cents: 448_000, category: "Mano de obra" });
-  });
-
   it("starts the monthly chart at the first month with bank data", () => {
     const months = monthlyFlows(transactions, TODAY);
     expect(months.map((row) => row.label)).toEqual(["oct", "nov", "dic"]);
     const total = months.reduce((acc, row) => acc + row.inCents, 0);
     expect(total).toBe(transactions.filter((tx) => tx.amountCents > 0).reduce((acc, tx) => acc + tx.amountCents, 0));
     expect(monthlyFlows(transactions, TODAY, 2).map((row) => row.label)).toEqual(["nov", "dic"]);
+  });
+});
+
+describe("monthWindows", () => {
+  it("compares a month in progress with the same days of the month before", () => {
+    expect(monthWindows("2026-12", "2026-12-17")).toMatchObject({ from: "2026-12-01", to: "2026-12-17", previousFrom: "2026-11-01", previousTo: "2026-11-17", partial: true, name: "diciembre" });
+  });
+
+  it("uses whole months once they are over, and clamps to shorter months", () => {
+    expect(monthWindows("2026-03", "2026-12-17")).toMatchObject({ to: "2026-03-31", previousTo: "2026-02-28", partial: false });
+    expect(monthWindows("2026-01", "2026-12-17")).toMatchObject({ previousFrom: "2025-12-01", previousName: "diciembre" });
+  });
+});
+
+describe("spendingByCategory", () => {
+  it("folds the smaller categories into Otros", () => {
+    const tx = ["A", "B", "C", "D", "E", "F", "G"].map((category, index) => ({ id: category, day: "2026-12-02", amountCents: -(index + 1) * 100, category, merchant: category, kind: "opex", accountId: "a", hasReceipt: true }));
+    const lines = spendingByCategory(tx as never, "2026-12-01", "2026-12-31", 5);
+    expect(lines.map((line) => line.name)).toEqual(["G", "F", "E", "D", "C", "Otros"]);
+    expect(lines.at(-1)!.cents).toBe(300);
   });
 });

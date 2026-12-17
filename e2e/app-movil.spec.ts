@@ -90,11 +90,16 @@ test("the web opens the mobile app, onboarding leads to a home that matches the 
   await page.keyboard.press("Escape");
 
   await page.getByTestId("tab-finanzas").click();
-  await expect(page.getByTestId("pnl-revenue-value")).toHaveText("$35,900");
-  await expect(page.getByTestId("pnl-net-value")).toHaveText("$18,335");
-  await expect(page.getByTestId("fin-top-customer").first()).toContainText("Hudson Yards Homes");
   await expect(page.getByTestId("fin-chart")).toBeVisible();
-  await expect(page.getByTestId("fin-net-top")).toHaveText("$18,335");
+  const months = page.locator('[data-testid^="fin-month-"]');
+  await expect(months.last()).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("pnl-net-value")).toHaveText((await page.getByTestId("fin-net-top").textContent())!);
+  const thisMonth = await page.getByTestId("fin-net-top").textContent();
+  await months.nth((await months.count()) - 2).click();
+  await expect(page.getByTestId("fin-net-top")).not.toHaveText(thisMonth!);
+  await expect(page.getByTestId("pnl-net-value")).toHaveText((await page.getByTestId("fin-net-top").textContent())!);
+  await expect(page.getByTestId("fin-spending")).toBeVisible();
+  await expect(page.getByTestId("fin-top-customer").first()).toBeVisible();
   await page.getByTestId("fin-section-balance").click();
   await expect(page).toHaveURL(/seccion=balance/);
   await expect(page.getByTestId("bal-assets")).toHaveText("$116,650");

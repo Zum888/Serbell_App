@@ -1,14 +1,6 @@
-import { addDays, type Day } from "@/lib/mobile/dates";
+import type { Day } from "@/lib/mobile/dates";
 import type { Transaction, TxKind } from "@/lib/mobile/demo";
 import { marginBps } from "@/lib/mobile/money";
-
-export const PNL_PERIODS = [
-  { id: "30", label: "30 días", days: 30 },
-  { id: "90", label: "90 días", days: 90 },
-  { id: "365", label: "12 meses", days: 365 },
-] as const;
-
-export type PnlPeriod = (typeof PNL_PERIODS)[number]["id"];
 
 export type PnlLine = { name: string; cents: number };
 
@@ -48,12 +40,6 @@ export function profitAndLoss(transactions: Transaction[], from: Day, to: Day) {
 }
 
 export type ProfitAndLoss = ReturnType<typeof profitAndLoss>;
-
-/** This window and the same-length window right before it. */
-export function pnlWindows(today: Day, days: number) {
-  const from = addDays(today, -(days - 1));
-  return { from, to: today, previousFrom: addDays(from, -days), previousTo: addDays(from, -1) };
-}
 
 /** Percent change in basis points, or null when there is nothing to compare with. */
 export function changeBps(current: number, previous: number): number | null {
@@ -102,6 +88,37 @@ export function topCustomers(transactions: Transaction[], from: Day, to: Day, li
   return ranking(inRange(transactions, from, to).filter((tx) => tx.amountCents > 0), limit);
 }
 
-export function topExpenses(transactions: Transaction[], from: Day, to: Day, limit = 5) {
-  return ranking(inRange(transactions, from, to).filter((tx) => tx.amountCents < 0), limit);
+export const MONTH_NAMES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+/** A calendar month up to today, and the same days of the month before so a month in progress compares fairly. */
+export function monthWindows(month: string, today: Day) {
+  const [year, index] = month.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year, index, 0)).getUTCDate();
+  const partial = today.startsWith(month);
+  const days = partial ? Number(today.slice(8, 10)) : lastDay;
+  const prevYear = index === 1 ? year - 1 : year;
+  const prevIndex = index === 1 ? 12 : index - 1;
+  const prevKey = `${prevYear}-${String(prevIndex).padStart(2, "0")}`;
+  const prevLast = new Date(Date.UTC(prevYear, prevIndex, 0)).getUTCDate();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    from: `${month}-01` as Day,
+    to: `${month}-${pad(days)}` as Day,
+    previousFrom: `${prevKey}-01` as Day,
+    previousTo: `${prevKey}-${pad(Math.min(days, prevLast))}` as Day,
+    partial,
+    days,
+    name: MONTH_NAMES[index - 1],
+    previousName: MONTH_NAMES[prevIndex - 1],
+  };
+}
+
+/** Spending (costs and business expenses together) by category, the largest first, folding the tail into "Otros". */
+export function spendingByCategory(transactions: Transaction[], from: Day, to: Day, keep = 5): PnlLine[] {
+  const rows = inRange(transactions, from, to).filter((tx) => tx.amountCents < 0);
+  const totals = new Map<string, number>();
+  for (const tx of rows) totals.set(tx.category, (totals.get(tx.category) ?? 0) - tx.amountCents);
+  const all = [...totals].map(([name, cents]) => ({ name, cents })).sort((a, b) => b.cents - a.cents);
+  if (all.length <= keep + 1) return all;
+  return [...all.slice(0, keep), { name: "Otros", cents: sum(all.slice(keep)) }];
 }

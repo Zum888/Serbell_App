@@ -45,9 +45,8 @@ export function HomeScreen() {
   const greeting = `${greetingFor(new Date().getHours())}, ${company.ownerName}.`;
   return (
     <div>
-      <AppHeader />
-      <section className="rise px-6 pb-7 pt-3">
-        <h1 className="display mb-5 text-[24px] font-semibold leading-tight" data-testid="home-greeting">{greeting}</h1>
+      <AppHeader title={<h1 className="display ml-3 truncate text-[21px] font-semibold" data-testid="home-greeting">{greeting}</h1>} />
+      <section className="rise px-6 pb-7 pt-5">
         <BankStrip company={company} />
       </section>
       <section className="rise px-5 pb-4 [animation-delay:60ms]" aria-labelledby="prioridades">

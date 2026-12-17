@@ -22,7 +22,7 @@ import {
   receivables,
 } from "@/lib/mobile/finance";
 import { reminderMessage } from "@/lib/mobile/chat-actions";
-import { changeBps, monthlyFlows, PNL_PERIODS, pnlWindows, profitAndLoss, topCustomers, topExpenses, type PnlLine, type PnlPeriod } from "@/lib/mobile/pnl";
+import { changeBps, monthlyFlows, monthWindows, profitAndLoss, spendingByCategory, topCustomers, type PnlLine } from "@/lib/mobile/pnl";
 import { formatBps, formatMoney, formatSignedMoney } from "@/lib/mobile/money";
 import { SECCIONES, type Seccion, type Vista } from "@/lib/mobile/routes";
 import { salesTaxSummary } from "@/lib/mobile/tax";
@@ -68,98 +68,150 @@ function Overview({ company, seccion }: { company: ActiveCompany; seccion: Secci
   );
 }
 
+const SPEND_COLORS = ["#3d6a99", "#6f9fd0", "#c4923f", "#8b7fc6", "#4f9e96", "#a3adb8"];
+
 function ProfitAndLoss({ company }: { company: ActiveCompany }) {
-  const [periodId, setPeriodId] = useState<PnlPeriod>("30");
-  const [rank, setRank] = useState<"clientes" | "gastos">("clientes");
-  const period = PNL_PERIODS.find((item) => item.id === periodId) ?? PNL_PERIODS[0];
-  const money = (cents: number) => formatMoney(cents, company.currency);
-  const { from, to, previousFrom, previousTo } = pnlWindows(company.today, period.days);
-  const pnl = profitAndLoss(company.transactions, from, to);
-  const before = profitAndLoss(company.transactions, previousFrom, previousTo);
   const months = monthlyFlows(company.transactions, company.today);
-  const customers = topCustomers(company.transactions, from, to);
-  const expenses = topExpenses(company.transactions, from, to);
-  const share = (cents: number) => (pnl.revenueCents ? Math.max(0, (cents / pnl.revenueCents) * 100) : 0);
-  const parts = [
-    { label: "Costos", cents: pnl.costCents, className: "bg-(--m-chart-out)" },
-    { label: "Gastos", cents: pnl.opexCents, className: "bg-(--m-faint)/60" },
-    { label: "Utilidad", cents: Math.max(0, pnl.netCents), className: "bg-(--m-positive)" },
-  ];
+  const [picked, setPicked] = useState<string | null>(null);
+  const month = picked ?? months.at(-1)?.month ?? company.today.slice(0, 7);
+  const money = (cents: number) => formatMoney(cents, company.currency);
+  const win = monthWindows(month, company.today);
+  const pnl = profitAndLoss(company.transactions, win.from, win.to);
+  const before = profitAndLoss(company.transactions, win.previousFrom, win.previousTo);
+  const spending = spendingByCategory(company.transactions, win.from, win.to);
+  const payers = topCustomers(company.transactions, win.from, win.to, 50);
+  const customers = payers.slice(0, 4);
+  const spentCents = pnl.costCents + pnl.opexCents;
+  const firstDay = company.transactions.reduce((min, tx) => (tx.day < min ? tx.day : min), company.today);
+  const comparable = win.previousFrom >= firstDay;
+  const net = comparable ? changeBps(pnl.netCents, before.netCents) : null;
   return (
     <div data-testid="fin-pnl">
-      <Card className="mt-4 px-5 pb-5 pt-4 shadow-(--m-shadow)">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[13px] text-(--m-muted)">Utilidad neta</span>
-          <div className="flex gap-0.5 rounded-full bg-(--m-sunken) p-0.5" role="tablist" aria-label="Periodo">
-            {PNL_PERIODS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={item.id === periodId}
-                onClick={() => setPeriodId(item.id)}
-                className={cn("h-7 rounded-full px-2.5 text-[12px]", item.id === periodId ? "bg-(--m-surface) font-semibold shadow-(--m-shadow)" : "text-(--m-muted)")}
-                data-testid={`fin-period-${item.id}`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="mt-1 flex items-center gap-2.5">
-          <span className={cn("num display text-[36px] font-semibold leading-tight tracking-tight", pnl.netCents < 0 && "text-(--m-error)")} data-testid="fin-net-top">{money(pnl.netCents)}</span>
-          <Change bps={changeBps(pnl.netCents, before.netCents)} />
-        </div>
-        <p className="num text-[13px] text-(--m-muted)">
-          {pnl.netMarginBps !== null ? `Margen ${formatBps(pnl.netMarginBps)} · ` : ""}de {money(pnl.revenueCents)} en ventas
+      <Card className="mt-4 overflow-hidden px-5 pb-4 pt-4 shadow-(--m-shadow)">
+        <p className="text-[13px] text-(--m-muted)">
+          Utilidad de <span className="font-medium text-(--m-text)">{win.name}</span>{win.partial ? ` · al día ${win.days}` : ""}
         </p>
-        <div className="mt-4 flex h-3 gap-0.5 overflow-hidden rounded-full bg-(--m-sunken)" aria-hidden>
-          {parts.map((part) => (part.cents ? <span key={part.label} className={cn("h-full first:rounded-l-full last:rounded-r-full", part.className)} style={{ width: `${share(part.cents)}%` }} /> : null))}
+        <div className="mt-0.5 flex items-center gap-2.5">
+          <span className={cn("num display text-[38px] font-semibold leading-tight tracking-tight", pnl.netCents < 0 && "text-(--m-error)")} data-testid="fin-net-top">{money(pnl.netCents)}</span>
+          <Change bps={net} />
         </div>
-        <div className="mt-2.5 grid grid-cols-3 gap-2">
-          {parts.map((part) => (
-            <span key={part.label}>
-              <span className="flex items-center gap-1.5 text-[11.5px] text-(--m-muted)"><span className={cn("size-2 rounded-full", part.className)} />{part.label}</span>
-              <span className="num block text-[13.5px] font-medium">{money(part.cents)}</span>
-            </span>
-          ))}
-        </div>
+        <p className="num text-[12.5px] text-(--m-muted)">{net !== null ? `vs. ${win.previousName}${win.partial ? " a la misma fecha" : ""}` : `Sin un ${win.previousName} completo para comparar`}</p>
+        <MonthBars months={months} selected={month} onSelect={setPicked} currency={company.currency} />
       </Card>
 
-      <SectionHead title="Estado de resultados" detail={`${period.label} · según tus bancos`} />
+      <div className="mx-5 mt-3 grid grid-cols-2 gap-3" data-testid="fin-summary">
+        <Stat label="Ingresos" value={`+${money(pnl.revenueCents)}`} tone="positive" detail={payers.length ? (payers.length === 1 ? "De 1 cliente" : `De ${payers.length} clientes`) : "Sin cobros"} testId="fin-income" />
+        <Stat label="Gastos" value={`−${money(spentCents)}`} detail="Obra y negocio" testId="fin-spent" />
+        <Stat label="Margen bruto" value={pnl.grossMarginBps !== null ? formatBps(pnl.grossMarginBps) : "—"} detail="Tras costos de obra" />
+        <Stat label="Margen neto" value={pnl.netMarginBps !== null ? formatBps(pnl.netMarginBps) : "—"} detail="Lo que te queda" />
+      </div>
+
+      <SectionHead title="¿En qué se fue el dinero?" detail={win.name} />
+      <Card className="px-5 py-4">
+        {spending.length ? (
+          <div className="flex items-center gap-5" data-testid="fin-spending">
+            <Donut lines={spending} total={spentCents} currency={company.currency} />
+            <ul className="min-w-0 flex-1 space-y-2">
+              {spending.map((line, index) => (
+                <li key={line.name} className="flex items-center gap-2 text-[13px]">
+                  <span className="size-2.5 shrink-0 rounded-full" style={{ background: SPEND_COLORS[index % SPEND_COLORS.length] }} />
+                  <span className="min-w-0 flex-1 truncate">{line.name}</span>
+                  <span className="num shrink-0 text-(--m-muted)">{spentCents ? Math.round((line.cents * 100) / spentCents) : 0}%</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="py-4 text-center text-[13.5px] text-(--m-muted)">No hubo gastos este mes.</p>
+        )}
+      </Card>
+
+      <SectionHead title="¿De dónde vino?" detail="Clientes que te pagaron" />
+      <Ranking rows={customers} tone="in" currency={company.currency} empty="Nadie te pagó este mes." detail={(row) => `${formatBps(row.shareBps)} de tus ventas`} testId="fin-top-customer" />
+
+      <SectionHead title="Estado de resultados" detail={`P&L de ${win.name}`} />
       <Card className="divide-y divide-(--m-border) overflow-hidden">
-        <PnlRow label="Ventas" cents={pnl.revenueCents} lines={pnl.revenue} change={changeBps(pnl.revenueCents, before.revenueCents)} currency={company.currency} testId="pnl-revenue" />
+        <PnlRow label="Ventas" cents={pnl.revenueCents} lines={pnl.revenue} currency={company.currency} testId="pnl-revenue" />
         <PnlRow label="Costos de obra" sign="−" cents={pnl.costCents} lines={pnl.cost} currency={company.currency} testId="pnl-cost" />
         <PnlTotal label="Utilidad bruta" cents={pnl.grossCents} marginBps={pnl.grossMarginBps} currency={company.currency} testId="pnl-gross" />
         <PnlRow label="Gastos del negocio" sign="−" cents={pnl.opexCents} lines={pnl.opex} currency={company.currency} testId="pnl-opex" />
-        <PnlTotal label="Utilidad neta" cents={pnl.netCents} marginBps={pnl.netMarginBps} change={changeBps(pnl.netCents, before.netCents)} currency={company.currency} strong testId="pnl-net" />
+        <PnlTotal label="Utilidad neta" cents={pnl.netCents} marginBps={pnl.netMarginBps} currency={company.currency} strong testId="pnl-net" />
       </Card>
-
-      <SectionHead title="Mes a mes" detail="Ingresos y gastos en tus bancos" />
-      <Card className="px-4 pb-3 pt-3">
-        <div className="flex justify-end gap-3 text-[11.5px] text-(--m-muted)">
-          <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-(--m-positive)" /> Ingresos</span>
-          <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-(--m-chart-out)" /> Gastos</span>
-        </div>
-        <FlowsChart months={months} currency={company.currency} />
-      </Card>
-
-      <div className="flex items-baseline justify-between gap-3 px-6 pb-2 pt-6">
-        <div className="flex gap-4" role="tablist" aria-label="Ranking">
-          {([["clientes", "Top clientes"], ["gastos", "Gastos más altos"]] as const).map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={rank === id} onClick={() => setRank(id)} className={cn("text-[16px]", rank === id ? "font-semibold" : "text-(--m-muted)")} data-testid={`fin-rank-${id}`}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <span className="shrink-0 text-[12px] text-(--m-muted)">{period.label}</span>
-      </div>
-      {rank === "clientes" ? (
-        <Ranking rows={customers} tone="in" currency={company.currency} empty="Nadie te pagó en este periodo." detail={(row) => `${formatBps(row.shareBps)} de tus ventas`} testId="fin-top-customer" />
-      ) : (
-        <Ranking rows={expenses} tone="out" currency={company.currency} empty="No hubo gastos en este periodo." detail={(row) => row.category} testId="fin-top-expense" />
-      )}
+      <p className="mx-6 mt-2 text-[12px] text-(--m-muted)">Calculado con los movimientos de tus bancos y sus categorías.</p>
     </div>
+  );
+}
+
+function MonthBars({ months, selected, onSelect, currency }: { months: ReturnType<typeof monthlyFlows>; selected: string; onSelect: (month: string) => void; currency: ActiveCompany["currency"] }) {
+  if (!months.length) return <p className="py-10 text-center text-[13px] text-(--m-muted)">Conecta un banco para ver tus meses.</p>;
+  const max = Math.max(...months.flatMap((row) => [row.inCents, row.outCents]), 1);
+  return (
+    <div className="mt-4" data-testid="fin-chart">
+      <div className="flex h-[150px] items-end gap-2 border-b border-(--m-border)" role="tablist" aria-label="Mes">
+        {months.map((row) => {
+          const active = row.month === selected;
+          return (
+            <button
+              key={row.month}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              aria-label={`${row.label}: entró ${formatMoney(row.inCents, currency)}, salió ${formatMoney(row.outCents, currency)}`}
+              onClick={() => onSelect(row.month)}
+              className={cn("relative flex h-full flex-1 items-end justify-center gap-1 rounded-t-xl pt-2 transition-opacity", active ? "bg-(--m-sunken)/60" : "opacity-45")}
+              data-testid={`fin-month-${row.month}`}
+            >
+              <span className="block w-[34%] max-w-[22px] rounded-t-[6px] bg-(--m-positive)" style={{ height: `${row.inCents ? Math.max(3, (row.inCents / max) * 100) : 0}%` }} />
+              <span className="block w-[34%] max-w-[22px] rounded-t-[6px] bg-(--m-chart-out)" style={{ height: `${row.outCents ? Math.max(3, (row.outCents / max) * 100) : 0}%` }} />
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-1.5 flex gap-2">
+        {months.map((row) => (
+          <span key={row.month} className={cn("flex-1 text-center text-[12px]", row.month === selected ? "font-semibold" : "text-(--m-muted)")}>{row.label}</span>
+        ))}
+      </div>
+      <div className="mt-3 flex items-center justify-center gap-4 text-[11.5px] text-(--m-muted)">
+        <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-(--m-positive)" /> Entró</span>
+        <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-(--m-chart-out)" /> Salió</span>
+        <span>Toca un mes</span>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value, detail, tone, testId }: { label: string; value: string; detail: string; tone?: "positive"; testId?: string }) {
+  return (
+    <div className="rounded-[20px] bg-(--m-surface) px-4 py-3">
+      <p className="text-[12.5px] text-(--m-muted)">{label}</p>
+      <p className={cn("num mt-0.5 text-[20px] font-semibold leading-tight", tone === "positive" && "text-(--m-positive)")} data-testid={testId}>{value}</p>
+      <p className="num mt-0.5 truncate text-[11.5px] text-(--m-muted)">{detail}</p>
+    </div>
+  );
+}
+
+function Donut({ lines, total, currency }: { lines: PnlLine[]; total: number; currency: ActiveCompany["currency"] }) {
+  const r = 40;
+  const length = 2 * Math.PI * r;
+  const gap = lines.length > 1 ? 3 : 0;
+  const parts = lines.map((line) => (total ? (line.cents / total) * length : 0));
+  const starts = parts.map((_, index) => parts.slice(0, index).reduce((acc, part) => acc + part, 0));
+  return (
+    <span className="relative grid size-[124px] shrink-0 place-items-center">
+      <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle cx="50" cy="50" r={r} fill="none" stroke="var(--m-sunken)" strokeWidth="13" />
+        {lines.map((line, index) => {
+          const dash = Math.max(0, parts[index] - gap);
+          return <circle key={line.name} cx="50" cy="50" r={r} fill="none" stroke={SPEND_COLORS[index % SPEND_COLORS.length]} strokeWidth="13" strokeDasharray={`${dash} ${length - dash}`} strokeDashoffset={-starts[index]} />;
+        })}
+      </svg>
+      <span className="relative text-center leading-tight">
+        <span className="block text-[11px] text-(--m-muted)">Gastos</span>
+        <span className="num block text-[15px] font-semibold">{compactMoney(total)}</span>
+      </span>
+      <span className="sr-only">{formatMoney(total, currency)} en gastos</span>
+    </span>
   );
 }
 
@@ -310,42 +362,6 @@ function compactMoney(cents: number) {
   const dollars = cents / 100;
   if (dollars >= 1000) return `$${(dollars / 1000).toFixed(dollars >= 10_000 ? 0 : 1)}k`;
   return `$${Math.round(dollars)}`;
-}
-
-function FlowsChart({ months, currency }: { months: ReturnType<typeof monthlyFlows>; currency: ActiveCompany["currency"] }) {
-  if (!months.length) return <p className="py-8 text-center text-[13px] text-(--m-muted)">Conecta un banco para ver tus meses.</p>;
-  const max = Math.max(...months.flatMap((row) => [row.inCents, row.outCents]), 1);
-  const last = months.at(-1)!;
-  return (
-    <div data-testid="fin-chart">
-      <div className="mt-4 flex h-[112px] items-end justify-around gap-2 border-b border-(--m-border)">
-        {months.map((row) => (
-          <div key={row.month} className="flex h-full flex-1 items-end justify-center gap-1" title={`${row.label}: entró ${formatMoney(row.inCents, currency)}, salió ${formatMoney(row.outCents, currency)}`}>
-            <Column cents={row.inCents} max={max} className="bg-(--m-positive)" />
-            <Column cents={row.outCents} max={max} className="bg-(--m-chart-out)" />
-          </div>
-        ))}
-      </div>
-      <div className="mt-1.5 flex justify-around gap-2">
-        {months.map((row) => (
-          <span key={row.month} className={cn("flex-1 text-center text-[11.5px]", row === last ? "font-medium" : "text-(--m-muted)")}>{row.label}</span>
-        ))}
-      </div>
-      <p className="num mt-2 text-[12.5px] text-(--m-muted)">
-        Este mes: <span className="font-medium text-(--m-positive)">+{formatMoney(last.inCents, currency)}</span> · <span className="font-medium text-(--m-text)">−{formatMoney(last.outCents, currency)}</span>
-      </p>
-    </div>
-  );
-}
-
-function Column({ cents, max, className }: { cents: number; max: number; className: string }) {
-  const height = cents ? Math.max(4, Math.round((cents / max) * 100)) : 0;
-  return (
-    <span className="flex h-full w-[18px] flex-col items-center justify-end">
-      {cents ? <span className="num mb-0.5 text-[9.5px] leading-none text-(--m-muted)">{compactMoney(cents)}</span> : null}
-      <span className={cn("block w-full rounded-t-[5px]", className)} style={{ height: `${height}%` }} />
-    </span>
-  );
 }
 
 function Change({ bps }: { bps: number | null }) {

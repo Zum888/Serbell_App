@@ -7,13 +7,13 @@ import { Isotipo } from "@/components/mobile/brand";
 import { Sheet } from "@/components/mobile/sheet";
 import { MenuButton } from "@/components/mobile/sidebar";
 
-export function AppHeader() {
+export function AppHeader({ title }: { title?: React.ReactNode }) {
   const [alerts, setAlerts] = useState(false);
   return (
     <header className="flex h-14 items-center justify-between gap-2 px-4 pt-1">
-      <div className="flex shrink-0 items-center">
+      <div className="flex min-w-0 items-center">
         <MenuButton />
-        <Isotipo className="ml-3 h-[17px] w-auto" title="Serbell" />
+        {title ?? <Isotipo className="ml-3 h-[17px] w-auto" title="Serbell" />}
       </div>
         <button type="button" onClick={() => setAlerts(true)} aria-label="Avisos" className="glass press relative grid size-11 shrink-0 place-items-center rounded-full">
           <Bell className="size-[21px]" strokeWidth={1.7} />
