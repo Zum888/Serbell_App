@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import { CategoryTemplates } from "@/components/category-templates";
 import { CategoryTree } from "@/components/category-tree";
+import { isIncomeCategory } from "@/lib/category-kind";
 import { StateView } from "@/components/state-view";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,10 +11,6 @@ import { templateById } from "@/lib/category-templates";
 import { listCategoryTree } from "@/server/queries";
 
 type Node = { id: string; name: string; children: Node[] };
-
-function isIncome(name: string) {
-  return /ingreso/i.test(name);
-}
 
 export default async function CategoriesPage({ searchParams }: { searchParams: Promise<{ error?: string; plantilla?: string; agregadas?: string }> }) {
   const session = await pageContext();
@@ -43,7 +40,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
     amounts[node.id] = income ? (bucket?.income ?? 0) : (bucket?.expense ?? 0);
     node.children.forEach((child) => fill(child, income));
   };
-  for (const parent of tree) fill(parent, isIncome(parent.name));
+  for (const parent of tree) fill(parent, isIncomeCategory(parent.name));
   const subtotal = tree.reduce((sum, parent) => sum + parent.children.length, 0);
   const applied = params.plantilla ? templateById(params.plantilla) : null;
   const added = Number(params.agregadas ?? 0);
@@ -54,7 +51,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Categorías</h1>
           <p className="mt-1 text-sm text-slate-500">
-            {tree.length} categorías · {subtotal} subcategorías. Enter guarda el nombre. El + agrega una subcategoría. Arrastra una subcategoría a otra categoría para moverla.
+            {tree.length} categorías · {subtotal} subcategorías. Toca una categoría para ver sus subcategorías. Enter guarda el nombre y el + agrega una.
           </p>
         </div>
         <form action="/api/categories" method="post" className="flex items-end gap-2">
