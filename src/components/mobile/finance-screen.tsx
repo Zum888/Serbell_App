@@ -23,7 +23,7 @@ import {
 } from "@/lib/mobile/finance";
 import { reminderMessage } from "@/lib/mobile/chat-actions";
 import { findLeaks, type Leak } from "@/lib/mobile/leaks";
-import { changeBps, monthlyFlows, monthWindows, profitAndLoss, topCustomers, topExpenses } from "@/lib/mobile/pnl";
+import { changeBps, flowBuckets, monthlyFlows, monthWindows, profitAndLoss, topCustomers, topExpenses } from "@/lib/mobile/pnl";
 import { formatBps, formatMoney } from "@/lib/mobile/money";
 import { SECCIONES, type Seccion, type Vista } from "@/lib/mobile/routes";
 import { salesTaxSummary } from "@/lib/mobile/tax";
@@ -81,7 +81,6 @@ function Summary({ company }: { company: ActiveCompany }) {
   const firstDay = company.transactions.reduce((min, tx) => (tx.day < min ? tx.day : min), company.today);
   const change = previousFrom >= firstDay ? changeBps(pnl.netCents, before.netCents) : null;
   const spentCents = pnl.costCents + pnl.opexCents;
-  const scale = Math.max(pnl.revenueCents, spentCents, 1);
   const rows = (rank === "ingresos" ? topCustomers : topExpenses)(company.transactions, from, company.today).slice(0, 3);
   const leaks = findLeaks(company, company.today);
   const activeProjects = company.projects.filter((project) => project.status === "active").length;
@@ -96,10 +95,7 @@ function Summary({ company }: { company: ActiveCompany }) {
             </span>
           ) : null}
         </div>
-        <div className="mt-4 space-y-3 px-4 pb-4">
-          <FlowBar label="Ingresos" value={`+${money(pnl.revenueCents)}`} width={pnl.revenueCents / scale} tone="in" testId="fin-total-in" />
-          <FlowBar label="Gastos" value={`−${money(spentCents)}`} width={spentCents / scale} tone="out" testId="fin-total-out" />
-        </div>
+        <CashFlow buckets={flowBuckets(company.transactions, company.today)} revenueCents={pnl.revenueCents} spentCents={spentCents} currency={company.currency} />
       </Panel>
 
       <Panel title="Facturas abiertas" testId="fin-open">
@@ -207,15 +203,55 @@ function Panel({ title, detail, href, link, icon, action, testId, children }: { 
   );
 }
 
-function FlowBar({ label, value, width, tone, testId }: { label: string; value: string; width: number; tone: "in" | "out"; testId: string }) {
+function CashFlow({ buckets, revenueCents, spentCents, currency }: { buckets: ReturnType<typeof flowBuckets>; revenueCents: number; spentCents: number; currency: ActiveCompany["currency"] }) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const money = (cents: number) => formatMoney(cents, currency);
+  const maxIn = Math.max(0, ...buckets.map((row) => row.inCents));
+  const maxOut = Math.max(0, ...buckets.map((row) => row.outCents));
+  const perCent = 112 / Math.max(1, maxIn + maxOut);
+  const focus = picked === null ? null : buckets[picked];
+  const height = (cents: number) => (cents ? Math.max(3, Math.round(cents * perCent)) : 0);
   return (
-    <div>
-      <div className="flex items-baseline justify-between text-[13px]">
-        <span className="text-(--m-muted)">{label}</span>
-        <span className={cn("num font-semibold", tone === "in" && "text-(--m-positive)")} data-testid={testId}>{value}</span>
+    <div className="px-4 pb-4">
+      <div className="mt-4 flex items-end justify-between gap-3">
+        <div className="flex gap-5">
+          <span>
+            <span className="flex items-center gap-1.5 text-[12px] text-(--m-muted)"><span className="size-2 rounded-full bg-(--m-positive)" />Ingresos</span>
+            <span className="num text-[15px] font-semibold text-(--m-positive)" data-testid="fin-total-in">+{money(focus ? focus.inCents : revenueCents)}</span>
+          </span>
+          <span>
+            <span className="flex items-center gap-1.5 text-[12px] text-(--m-muted)"><span className="size-2 rounded-full bg-(--m-chart-out)" />Gastos</span>
+            <span className="num text-[15px] font-semibold" data-testid="fin-total-out">−{money(focus ? focus.outCents : spentCents)}</span>
+          </span>
+        </div>
+        <span className="num pb-0.5 text-right text-[12px] text-(--m-muted)" data-testid="fin-flow-range">
+          {focus ? `${formatShortDay(focus.from)} – ${formatShortDay(focus.to)}` : "Toca una barra"}
+        </span>
       </div>
-      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-(--m-sunken)">
-        <div className={cn("h-full rounded-full", tone === "in" ? "bg-(--m-positive)" : "bg-(--m-chart-out)")} style={{ width: `${Math.max(2, Math.round(width * 100))}%` }} />
+      <div className="mt-3 grid grid-cols-5 gap-2" role="group" aria-label="Ingresos y gastos por periodo">
+        {buckets.map((row, index) => {
+          const dim = picked !== null && picked !== index;
+          return (
+            <button
+              key={row.from}
+              type="button"
+              aria-pressed={picked === index}
+              aria-label={`${formatShortDay(row.from)} a ${formatShortDay(row.to)}: ingresos ${money(row.inCents)}, gastos ${money(row.outCents)}`}
+              onClick={() => setPicked(picked === index ? null : index)}
+              className={cn("flex flex-col items-center transition-opacity", dim && "opacity-35")}
+              data-testid="fin-flow-bar"
+            >
+              <span className="flex w-full items-end justify-center" style={{ height: Math.max(8, Math.round(maxIn * perCent)) }}>
+                <span className="w-full max-w-[34px] rounded-t-[6px] bg-(--m-positive)" style={{ height: height(row.inCents) }} />
+              </span>
+              <span className="h-px w-full bg-(--m-border)" />
+              <span className="flex w-full items-start justify-center" style={{ height: Math.max(8, Math.round(maxOut * perCent)) }}>
+                <span className="w-full max-w-[34px] rounded-b-[6px] bg-(--m-chart-out)" style={{ height: height(row.outCents) }} />
+              </span>
+              <span className={cn("num mt-1 text-[11px]", picked === index ? "font-semibold text-(--m-text)" : "text-(--m-muted)")}>{formatShortDay(row.from)}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

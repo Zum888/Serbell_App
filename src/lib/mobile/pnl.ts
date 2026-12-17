@@ -1,4 +1,4 @@
-import type { Day } from "@/lib/mobile/dates";
+import { addDays, type Day } from "@/lib/mobile/dates";
 import type { Transaction, TxKind } from "@/lib/mobile/demo";
 import { marginBps } from "@/lib/mobile/money";
 
@@ -69,6 +69,19 @@ export function monthlyFlows(transactions: Transaction[], today: Day, limit = 6)
     const inCents = rows.filter((tx) => tx.kind === "income").reduce((total, tx) => total + Math.abs(tx.amountCents), 0);
     const outCents = rows.filter((tx) => tx.kind === "cost" || tx.kind === "opex").reduce((total, tx) => total + Math.abs(tx.amountCents), 0);
     return { month: key, label: MONTHS[Number(key.slice(5, 7)) - 1], inCents, outCents };
+  });
+}
+
+/** Income and spending in equal consecutive slices ending on `to`, oldest first. Same kinds as the P&L. */
+export function flowBuckets(transactions: Transaction[], to: Day, days = 30, slices = 5) {
+  const size = Math.floor(days / slices);
+  return Array.from({ length: slices }, (_, index) => {
+    const end = addDays(to, -size * (slices - 1 - index));
+    const start = addDays(end, -(size - 1));
+    const rows = inRange(transactions, start, end);
+    const inCents = rows.filter((tx) => tx.kind === "income").reduce((total, tx) => total + Math.abs(tx.amountCents), 0);
+    const outCents = rows.filter((tx) => tx.kind === "cost" || tx.kind === "opex").reduce((total, tx) => total + Math.abs(tx.amountCents), 0);
+    return { from: start, to: end, inCents, outCents };
   });
 }
 
