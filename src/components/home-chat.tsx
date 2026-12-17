@@ -136,13 +136,13 @@ export function HomeChat({
           </div>
         ) : landedLine ? (
           <div className="mx-auto w-full max-w-2xl flex-1 space-y-3">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#3f6b4e]">Listo</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-(--w-positive)">Listo</p>
             <p className="text-[15px] leading-7 text-slate-800">{landedLine}</p>
             <button
               type="button"
               data-testid="empezar-otro"
               onClick={fresh}
-              className="rounded-full border border-[#e6e1d8] bg-white px-3 py-1.5 text-sm font-medium text-stone-800"
+              className="rounded-full border border-(--w-line) bg-white px-3 py-1.5 text-sm font-medium text-stone-800"
             >
               Empezar otro
             </button>
@@ -196,7 +196,7 @@ function FlowChip({ label, testId, onClick }: { label: string; testId: string; o
 function Composer({ text, setText, onSubmit, wide = false }: { text: string; setText: (value: string) => void; onSubmit: () => void; wide?: boolean }) {
   return (
     <form
-      className="flex items-center gap-2 rounded-full border border-[#e6e1d8] bg-white px-3 py-2 shadow-sm"
+      className="flex items-center gap-2 rounded-full border border-(--w-line) bg-white px-3 py-2 shadow-sm"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
@@ -213,7 +213,7 @@ function Composer({ text, setText, onSubmit, wide = false }: { text: string; set
       <span className="grid size-8 place-items-center text-slate-400" aria-hidden>
         <Mic className="size-4" />
       </span>
-      <button type="submit" aria-label="Enviar" className="grid size-9 place-items-center rounded-full bg-stone-900 text-[#f7f6f4]">
+      <button type="submit" aria-label="Enviar" className="grid size-9 place-items-center rounded-full bg-stone-900 text-(--w-on-ink)">
         <ArrowUp className="size-4" />
       </button>
     </form>

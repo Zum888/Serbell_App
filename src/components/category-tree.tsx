@@ -107,7 +107,7 @@ export function CategoryTree({
                   setAdding(parent.id);
                   setDraft("");
                 }}
-                className="grid size-7 place-items-center rounded-full text-slate-500 hover:bg-[#efede8]"
+                className="grid size-7 place-items-center rounded-full text-slate-500 hover:bg-(--w-sunken)"
               >
                 <Plus className="size-4" />
               </button>
@@ -144,7 +144,7 @@ export function CategoryTree({
                         setAdding(child.id);
                         setDraft("");
                       }}
-                      className="grid size-7 place-items-center rounded-full text-slate-400 hover:bg-[#efede8]"
+                      className="grid size-7 place-items-center rounded-full text-slate-400 hover:bg-(--w-sunken)"
                     >
                       <Plus className="size-4" />
                     </button>
@@ -218,7 +218,7 @@ function AddRow({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-8 min-w-0 flex-1 rounded-lg border border-[#e6e1d8] px-2 text-sm"
+        className="h-8 min-w-0 flex-1 rounded-lg border border-(--w-line) px-2 text-sm"
       />
       <button type="submit" className="text-sm font-medium text-stone-800">
         Agregar

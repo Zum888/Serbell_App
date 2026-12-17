@@ -3,8 +3,9 @@
 import { Check, ChevronDown, ChevronRight, Plus, Search } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { pathOf, type CategoryNode } from "@/lib/category-path";
 
-export type CategoryNode = { id: string; name: string; children?: CategoryNode[] };
+export { pathOf, type CategoryNode };
 
 type Flat = { id: string; path: string[]; ids: string[] };
 
@@ -16,15 +17,6 @@ function flatten(nodes: CategoryNode[], trail: CategoryNode[] = []): Flat[] {
     const self = trail.length > 0 ? [{ id: node.id, path: chain.map((item) => item.name), ids: chain.map((item) => item.id) }] : [];
     return [...self, ...flatten(node.children ?? [], chain)];
   });
-}
-
-export function pathOf(nodes: CategoryNode[], id: string): CategoryNode[] {
-  for (const node of nodes) {
-    if (node.id === id) return [node];
-    const inner = pathOf(node.children ?? [], id);
-    if (inner.length) return [node, ...inner];
-  }
-  return [];
 }
 
 export function CategoryMenu({

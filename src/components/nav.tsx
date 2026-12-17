@@ -50,7 +50,7 @@ export function SideNav({ firm, collapsed = false }: { firm: boolean; collapsed?
               "flex w-full items-center rounded-xl py-2 text-sm",
               collapsed ? "justify-center px-2" : "gap-3 px-3",
               "text-slate-600",
-              active && "bg-[#efede8] font-medium text-stone-900",
+              active && "bg-(--w-sunken) font-medium text-stone-900",
             )}
           >
             {create ? (

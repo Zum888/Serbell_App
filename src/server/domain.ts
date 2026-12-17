@@ -2,6 +2,7 @@ import { dayKey, isDay } from "@/lib/dates";
 import { CAT, COMPANY, TX } from "@/lib/ids";
 import { MISSING_RECEIPTS } from "@/lib/missing-receipts";
 import { AppError } from "@/lib/errors";
+import { sameName, templateById, type TemplateNode } from "@/lib/category-templates";
 import { isTalk, talkReply } from "@/lib/briefing";
 import { NOTE_REPLY, UNSUPPORTED_REPLY, parseIntent } from "@/lib/intent";
 import type { MatchResult } from "@/lib/matching";
@@ -1526,6 +1527,30 @@ export async function addCategory(
     data: { id: nid("cat"), companyId: input.companyId, parentId: input.parentId, name },
   });
   return { id: created.id, name: created.name, parentId: created.parentId };
+}
+
+export async function applyCategoryTemplate(db: Db, actor: Actor, input: { companyId: string; templateId: string }) {
+  assertCompanyAccess(actor, input.companyId);
+  const template = templateById(input.templateId);
+  if (!template) throw new AppError("No existe esa plantilla.", 400, "TEMPLATE_INVALID");
+  const rows = await db.accountingCategory.findMany({ where: { companyId: input.companyId }, select: { id: true, name: true, parentId: true } });
+  let added = 0;
+  async function merge(nodes: TemplateNode[], parentId: string | null, depth: number) {
+    for (const node of nodes) {
+      let match = rows.find((row) => row.parentId === parentId && sameName(row.name, node.name));
+      if (!match) {
+        match = await db.accountingCategory.create({
+          data: { id: nid("cat"), companyId: input.companyId, parentId, name: node.name },
+          select: { id: true, name: true, parentId: true },
+        });
+        rows.push(match);
+        added += 1;
+      }
+      if (depth < 2 && node.children?.length) await merge(node.children, match.id, depth + 1);
+    }
+  }
+  await merge(template.categories, null, 0);
+  return { added, template: template.name };
 }
 
 export async function moveCategory(db: Db, actor: Actor, categoryId: string, parentId: string) {

@@ -7,6 +7,32 @@
   --border: #e6e1d8;
   --primary: #1c1917;
   --muted: #706d66;
+  --w-bg: #f7f6f4;
+  --w-paper: #fffdf8;
+  --w-sunken: #efede8;
+  --w-line: #e6e1d8;
+  --w-line-soft: #f3f1ec;
+  --w-faint: #a8a29e;
+  --w-on-ink: #f7f6f4;
+  --w-positive: #3f6b4e;
+  --w-negative: #8c3a32;
+  --w-accent: #4f7596;
+  --w-accent-light: #6f93b3;
+  --w-accent-tint: #eef4f8;
+  --w-accent-soft: #d7e5f0;
+  --w-accent-mid: #c5d7e6;
+  --w-accent-strong: #8eafc8;
+  --w-chart-in: #39765b;
+  --w-chart-out: #b65542;
+  --w-chart-balance: #24577d;
+  --w-brand: #24577d;
+  --w-on-brand: #ffffff;
+  --w-slice-1: #8eafc8;
+  --w-slice-2: #a9c4da;
+  --w-slice-3: #c5d7e6;
+  --w-slice-4: #d7e5f0;
+  --w-slice-5: #e8f1f6;
+  --w-slice-none: #cbd5e1;
 }
 
 @theme inline {
@@ -17,6 +43,288 @@
   --color-primary: var(--primary);
   --color-muted: var(--muted);
   --font-sans: var(--font-geist-sans);
+}
+
+/* Web dark theme, same palette as the mobile app's dark mode. The mobile app
+   (body containing .serbell-app) keeps its own theme. */
+html[data-web-theme="dark"] body:not(:has(.serbell-app)) {
+  color-scheme: dark;
+  --background: #0a0a0b;
+  --foreground: #eef1f4;
+  --card: #17181a;
+  --border: #2c2f33;
+  --primary: #eef1f4;
+  --muted: #99a2ab;
+  --w-bg: #0a0a0b;
+  --w-paper: #1a1b1d;
+  --w-sunken: #222427;
+  --w-line: #2c2f33;
+  --w-line-soft: #222427;
+  --w-faint: #5b636a;
+  --w-on-ink: #0a0a0b;
+  --w-positive: #6cc196;
+  --w-negative: #ef8a76;
+  --w-accent: #82b4dc;
+  --w-accent-light: #9cc3e2;
+  --w-accent-tint: #1a2632;
+  --w-accent-soft: #223647;
+  --w-accent-mid: #2d4a61;
+  --w-accent-strong: #4f85b3;
+  --w-chart-in: #6cc196;
+  --w-chart-out: #ef8a76;
+  --w-chart-balance: #82b4dc;
+  --w-brand: #82b4dc;
+  --w-on-brand: #0a0a0b;
+  --w-slice-1: #82b4dc;
+  --w-slice-2: #5f93bf;
+  --w-slice-3: #46759c;
+  --w-slice-4: #355b7a;
+  --w-slice-5: #284559;
+  --w-slice-none: #3a3e43;
+  --color-white: #17181a;
+  --color-black: #000;
+  --color-slate-50: #1c1e21;
+  --color-slate-100: #222427;
+  --color-slate-200: #2c2f33;
+  --color-slate-300: #3a3e43;
+  --color-slate-400: #6b737b;
+  --color-slate-500: #99a2ab;
+  --color-slate-600: #b0b8c0;
+  --color-slate-700: #c9d0d6;
+  --color-slate-800: #dde2e7;
+  --color-slate-900: #eef1f4;
+  --color-slate-950: #f7f9fa;
+  --color-stone-50: #1c1e21;
+  --color-stone-100: #222427;
+  --color-stone-200: #2c2f33;
+  --color-stone-300: #3a3e43;
+  --color-stone-400: #6b737b;
+  --color-stone-500: #99a2ab;
+  --color-stone-600: #b0b8c0;
+  --color-stone-700: #c9d0d6;
+  --color-stone-800: #dde2e7;
+  --color-stone-900: #eef1f4;
+  --color-stone-950: #f7f9fa;
+  --color-gray-50: #1c1e21;
+  --color-gray-100: #222427;
+  --color-gray-200: #2c2f33;
+  --color-gray-300: #3a3e43;
+  --color-gray-400: #6b737b;
+  --color-gray-500: #99a2ab;
+  --color-gray-600: #b0b8c0;
+  --color-gray-700: #c9d0d6;
+  --color-gray-800: #dde2e7;
+  --color-gray-900: #eef1f4;
+  --color-gray-950: #f7f9fa;
+  --color-zinc-50: #1c1e21;
+  --color-zinc-100: #222427;
+  --color-zinc-200: #2c2f33;
+  --color-zinc-300: #3a3e43;
+  --color-zinc-400: #6b737b;
+  --color-zinc-500: #99a2ab;
+  --color-zinc-600: #b0b8c0;
+  --color-zinc-700: #c9d0d6;
+  --color-zinc-800: #dde2e7;
+  --color-zinc-900: #eef1f4;
+  --color-zinc-950: #f7f9fa;
+  --color-neutral-50: #1c1e21;
+  --color-neutral-100: #222427;
+  --color-neutral-200: #2c2f33;
+  --color-neutral-300: #3a3e43;
+  --color-neutral-400: #6b737b;
+  --color-neutral-500: #99a2ab;
+  --color-neutral-600: #b0b8c0;
+  --color-neutral-700: #c9d0d6;
+  --color-neutral-800: #dde2e7;
+  --color-neutral-900: #eef1f4;
+  --color-neutral-950: #f7f9fa;
+  --color-emerald-50: color-mix(in srgb, #6cc196 12%, #17181a);
+  --color-emerald-100: color-mix(in srgb, #6cc196 18%, #17181a);
+  --color-emerald-200: color-mix(in srgb, #6cc196 30%, #17181a);
+  --color-emerald-300: color-mix(in srgb, #6cc196 50%, #17181a);
+  --color-emerald-400: #2f9c6b;
+  --color-emerald-500: #6cc196;
+  --color-emerald-600: #6cc196;
+  --color-emerald-700: #6cc196;
+  --color-emerald-800: #6cc196;
+  --color-emerald-900: #6cc196;
+  --color-emerald-950: #6cc196;
+  --color-green-50: color-mix(in srgb, #6cc196 12%, #17181a);
+  --color-green-100: color-mix(in srgb, #6cc196 18%, #17181a);
+  --color-green-200: color-mix(in srgb, #6cc196 30%, #17181a);
+  --color-green-300: color-mix(in srgb, #6cc196 50%, #17181a);
+  --color-green-400: #2f9c6b;
+  --color-green-500: #6cc196;
+  --color-green-600: #6cc196;
+  --color-green-700: #6cc196;
+  --color-green-800: #6cc196;
+  --color-green-900: #6cc196;
+  --color-green-950: #6cc196;
+  --color-teal-50: color-mix(in srgb, #6cc1b4 12%, #17181a);
+  --color-teal-100: color-mix(in srgb, #6cc1b4 18%, #17181a);
+  --color-teal-200: color-mix(in srgb, #6cc1b4 30%, #17181a);
+  --color-teal-300: color-mix(in srgb, #6cc1b4 50%, #17181a);
+  --color-teal-400: #2f9c8c;
+  --color-teal-500: #6cc1b4;
+  --color-teal-600: #6cc1b4;
+  --color-teal-700: #6cc1b4;
+  --color-teal-800: #6cc1b4;
+  --color-teal-900: #6cc1b4;
+  --color-teal-950: #6cc1b4;
+  --color-rose-50: color-mix(in srgb, #ef8a76 12%, #17181a);
+  --color-rose-100: color-mix(in srgb, #ef8a76 18%, #17181a);
+  --color-rose-200: color-mix(in srgb, #ef8a76 30%, #17181a);
+  --color-rose-300: color-mix(in srgb, #ef8a76 50%, #17181a);
+  --color-rose-400: #c4584a;
+  --color-rose-500: #ef8a76;
+  --color-rose-600: #ef8a76;
+  --color-rose-700: #ef8a76;
+  --color-rose-800: #ef8a76;
+  --color-rose-900: #ef8a76;
+  --color-rose-950: #ef8a76;
+  --color-red-50: color-mix(in srgb, #ef8a76 12%, #17181a);
+  --color-red-100: color-mix(in srgb, #ef8a76 18%, #17181a);
+  --color-red-200: color-mix(in srgb, #ef8a76 30%, #17181a);
+  --color-red-300: color-mix(in srgb, #ef8a76 50%, #17181a);
+  --color-red-400: #c4584a;
+  --color-red-500: #ef8a76;
+  --color-red-600: #ef8a76;
+  --color-red-700: #ef8a76;
+  --color-red-800: #ef8a76;
+  --color-red-900: #ef8a76;
+  --color-red-950: #ef8a76;
+  --color-pink-50: color-mix(in srgb, #ee8fb0 12%, #17181a);
+  --color-pink-100: color-mix(in srgb, #ee8fb0 18%, #17181a);
+  --color-pink-200: color-mix(in srgb, #ee8fb0 30%, #17181a);
+  --color-pink-300: color-mix(in srgb, #ee8fb0 50%, #17181a);
+  --color-pink-400: #c4587e;
+  --color-pink-500: #ee8fb0;
+  --color-pink-600: #ee8fb0;
+  --color-pink-700: #ee8fb0;
+  --color-pink-800: #ee8fb0;
+  --color-pink-900: #ee8fb0;
+  --color-pink-950: #ee8fb0;
+  --color-amber-50: color-mix(in srgb, #e2ab70 12%, #17181a);
+  --color-amber-100: color-mix(in srgb, #e2ab70 18%, #17181a);
+  --color-amber-200: color-mix(in srgb, #e2ab70 30%, #17181a);
+  --color-amber-300: color-mix(in srgb, #e2ab70 50%, #17181a);
+  --color-amber-400: #b07a3e;
+  --color-amber-500: #e2ab70;
+  --color-amber-600: #e2ab70;
+  --color-amber-700: #e2ab70;
+  --color-amber-800: #e2ab70;
+  --color-amber-900: #e2ab70;
+  --color-amber-950: #e2ab70;
+  --color-yellow-50: color-mix(in srgb, #e2c370 12%, #17181a);
+  --color-yellow-100: color-mix(in srgb, #e2c370 18%, #17181a);
+  --color-yellow-200: color-mix(in srgb, #e2c370 30%, #17181a);
+  --color-yellow-300: color-mix(in srgb, #e2c370 50%, #17181a);
+  --color-yellow-400: #b0943e;
+  --color-yellow-500: #e2c370;
+  --color-yellow-600: #e2c370;
+  --color-yellow-700: #e2c370;
+  --color-yellow-800: #e2c370;
+  --color-yellow-900: #e2c370;
+  --color-yellow-950: #e2c370;
+  --color-orange-50: color-mix(in srgb, #eb9c6a 12%, #17181a);
+  --color-orange-100: color-mix(in srgb, #eb9c6a 18%, #17181a);
+  --color-orange-200: color-mix(in srgb, #eb9c6a 30%, #17181a);
+  --color-orange-300: color-mix(in srgb, #eb9c6a 50%, #17181a);
+  --color-orange-400: #b8683a;
+  --color-orange-500: #eb9c6a;
+  --color-orange-600: #eb9c6a;
+  --color-orange-700: #eb9c6a;
+  --color-orange-800: #eb9c6a;
+  --color-orange-900: #eb9c6a;
+  --color-orange-950: #eb9c6a;
+  --color-blue-50: color-mix(in srgb, #82b4dc 12%, #17181a);
+  --color-blue-100: color-mix(in srgb, #82b4dc 18%, #17181a);
+  --color-blue-200: color-mix(in srgb, #82b4dc 30%, #17181a);
+  --color-blue-300: color-mix(in srgb, #82b4dc 50%, #17181a);
+  --color-blue-400: #4f85b3;
+  --color-blue-500: #82b4dc;
+  --color-blue-600: #82b4dc;
+  --color-blue-700: #82b4dc;
+  --color-blue-800: #82b4dc;
+  --color-blue-900: #82b4dc;
+  --color-blue-950: #82b4dc;
+  --color-sky-50: color-mix(in srgb, #82c0dc 12%, #17181a);
+  --color-sky-100: color-mix(in srgb, #82c0dc 18%, #17181a);
+  --color-sky-200: color-mix(in srgb, #82c0dc 30%, #17181a);
+  --color-sky-300: color-mix(in srgb, #82c0dc 50%, #17181a);
+  --color-sky-400: #4f93b3;
+  --color-sky-500: #82c0dc;
+  --color-sky-600: #82c0dc;
+  --color-sky-700: #82c0dc;
+  --color-sky-800: #82c0dc;
+  --color-sky-900: #82c0dc;
+  --color-sky-950: #82c0dc;
+  --color-indigo-50: color-mix(in srgb, #9aa7ec 12%, #17181a);
+  --color-indigo-100: color-mix(in srgb, #9aa7ec 18%, #17181a);
+  --color-indigo-200: color-mix(in srgb, #9aa7ec 30%, #17181a);
+  --color-indigo-300: color-mix(in srgb, #9aa7ec 50%, #17181a);
+  --color-indigo-400: #6170c4;
+  --color-indigo-500: #9aa7ec;
+  --color-indigo-600: #9aa7ec;
+  --color-indigo-700: #9aa7ec;
+  --color-indigo-800: #9aa7ec;
+  --color-indigo-900: #9aa7ec;
+  --color-indigo-950: #9aa7ec;
+  --color-cyan-50: color-mix(in srgb, #7ccad6 12%, #17181a);
+  --color-cyan-100: color-mix(in srgb, #7ccad6 18%, #17181a);
+  --color-cyan-200: color-mix(in srgb, #7ccad6 30%, #17181a);
+  --color-cyan-300: color-mix(in srgb, #7ccad6 50%, #17181a);
+  --color-cyan-400: #3f9aa8;
+  --color-cyan-500: #7ccad6;
+  --color-cyan-600: #7ccad6;
+  --color-cyan-700: #7ccad6;
+  --color-cyan-800: #7ccad6;
+  --color-cyan-900: #7ccad6;
+  --color-cyan-950: #7ccad6;
+  --color-violet-50: color-mix(in srgb, #b9a6f0 12%, #17181a);
+  --color-violet-100: color-mix(in srgb, #b9a6f0 18%, #17181a);
+  --color-violet-200: color-mix(in srgb, #b9a6f0 30%, #17181a);
+  --color-violet-300: color-mix(in srgb, #b9a6f0 50%, #17181a);
+  --color-violet-400: #8670c9;
+  --color-violet-500: #b9a6f0;
+  --color-violet-600: #b9a6f0;
+  --color-violet-700: #b9a6f0;
+  --color-violet-800: #b9a6f0;
+  --color-violet-900: #b9a6f0;
+  --color-violet-950: #b9a6f0;
+  --color-purple-50: color-mix(in srgb, #c3a2ec 12%, #17181a);
+  --color-purple-100: color-mix(in srgb, #c3a2ec 18%, #17181a);
+  --color-purple-200: color-mix(in srgb, #c3a2ec 30%, #17181a);
+  --color-purple-300: color-mix(in srgb, #c3a2ec 50%, #17181a);
+  --color-purple-400: #9270c4;
+  --color-purple-500: #c3a2ec;
+  --color-purple-600: #c3a2ec;
+  --color-purple-700: #c3a2ec;
+  --color-purple-800: #c3a2ec;
+  --color-purple-900: #c3a2ec;
+  --color-purple-950: #c3a2ec;
+  --color-fuchsia-50: color-mix(in srgb, #de9ae8 12%, #17181a);
+  --color-fuchsia-100: color-mix(in srgb, #de9ae8 18%, #17181a);
+  --color-fuchsia-200: color-mix(in srgb, #de9ae8 30%, #17181a);
+  --color-fuchsia-300: color-mix(in srgb, #de9ae8 50%, #17181a);
+  --color-fuchsia-400: #b064bf;
+  --color-fuchsia-500: #de9ae8;
+  --color-fuchsia-600: #de9ae8;
+  --color-fuchsia-700: #de9ae8;
+  --color-fuchsia-800: #de9ae8;
+  --color-fuchsia-900: #de9ae8;
+  --color-fuchsia-950: #de9ae8;
+  --color-lime-50: color-mix(in srgb, #a9d06c 12%, #17181a);
+  --color-lime-100: color-mix(in srgb, #a9d06c 18%, #17181a);
+  --color-lime-200: color-mix(in srgb, #a9d06c 30%, #17181a);
+  --color-lime-300: color-mix(in srgb, #a9d06c 50%, #17181a);
+  --color-lime-400: #7a9f3e;
+  --color-lime-500: #a9d06c;
+  --color-lime-600: #a9d06c;
+  --color-lime-700: #a9d06c;
+  --color-lime-800: #a9d06c;
+  --color-lime-900: #a9d06c;
+  --color-lime-950: #a9d06c;
 }
 
 body {
@@ -39,4 +347,38 @@ html[data-money="color"] .money-in {
 
 html[data-money="color"] .money-out {
   color: #e11d48;
+}
+
+html[data-web-theme="dark"] body:not(:has(.serbell-app)) .money-in {
+  color: #6cc196;
+}
+
+html[data-web-theme="dark"] body:not(:has(.serbell-app)) .money-out {
+  color: #ef8a76;
+}
+
+html[data-web-theme="dark"] body:not(:has(.serbell-app)) ::selection {
+  background: #2d4a61;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.web-theme-switching body *,
+  html.web-theme-switching body {
+    transition: background-color 220ms ease, border-color 220ms ease, color 220ms ease;
+  }
+}
+
+@keyframes w-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.w-fade-in {
+  animation: w-fade-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
